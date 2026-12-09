@@ -1,0 +1,26 @@
+const fs = require('node:fs'), vm = require('node:vm'), ts = require('typescript'), assert = require('node:assert/strict')
+const moduleObject = { exports: {} }
+vm.runInNewContext(ts.transpileModule(fs.readFileSync('lib/routine-completion.ts', 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText, { module: moduleObject, exports: moduleObject.exports })
+const { routineComplete, routineSlots, routineDueOnDay } = moduleObject.exports
+const twice = { id: 'twice', times_of_day: ['morning', 'evening'] }
+assert.equal(routineComplete(twice, new Set(['twice:morning'])), false)
+assert.equal(routineComplete(twice, new Set(['twice:evening'])), false)
+assert.equal(routineComplete(twice, new Set(['twice:once'])), false)
+assert.equal(routineComplete(twice, new Set(['twice:morning', 'twice:evening'])), true)
+assert.equal(routineComplete(twice, new Set(['another:morning', 'another:evening'])), false)
+assert.equal(routineComplete({ id: 'one', times_of_day: [] }, new Set(['one:once'])), true)
+assert.equal(routineComplete({ id: 'one', times_of_day: null }, new Set()), false)
+assert.equal(routineComplete({ id: 'one', times_of_day: ['morning', 'morning'] }, new Set(['one:morning'])), true)
+assert.equal(routineSlots(twice).length, 2)
+const triple = {id:'three',frequency:'three_times_daily',times_of_day:['morning']}
+assert.equal(routineSlots(triple).join(','),'morning,midday,evening')
+assert.equal(routineComplete(triple,new Set(['three:morning','three:evening'])),false)
+assert.equal(routineComplete(triple,new Set(['three:morning','three:midday','three:evening'])),true)
+assert.equal(routineDueOnDay({frequency:'weekly',weekly_day:2},'2026-12-08'),true)
+assert.equal(routineDueOnDay({frequency:'weekly',weekly_day:2},'2026-12-09'),false)
+assert.equal(routineDueOnDay({frequency:'weekly',started_at:'2026-12-01'},'2026-12-08'),true)
+assert.equal(routineDueOnDay({frequency:'weekly',weekly_day:0},'2027-01-03'),true)
+assert.equal(routineDueOnDay({frequency:'once_daily',started_at:'2026-12-09'},'2026-12-08'),false)
+assert.equal(routineDueOnDay({frequency:'as_needed'},'2026-12-08'),false)
+assert.equal(routineDueOnDay({frequency:'once_daily',is_active:false},'2026-12-08'),false)
+console.log('Passed full-slot routine completion, partial/repeated entries, owner-independent IDs and legacy unscheduled routine cases.')

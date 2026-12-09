@@ -24,11 +24,8 @@ export default function OfflinePage() {
       <div
         className="w-24 h-24 rounded-[28px] flex items-center justify-center mb-8"
         style={{
-          background: 'rgba(255,255,255,0.92)',
-          backdropFilter: 'blur(20px) saturate(1.8)',
-          WebkitBackdropFilter: 'blur(20px) saturate(1.8)',
-          border: '1px solid rgba(255,255,255,0.75)',
-          boxShadow: '0 8px 32px rgba(0,0,0,0.06)',
+          background: 'rgba(255,255,255,0.92)',          border: '1px solid rgba(255,255,255,0.75)',
+          boxShadow: 'none',
         }}
       >
         <svg width="42" height="42" viewBox="0 0 42 42" fill="none">
@@ -55,10 +52,7 @@ export default function OfflinePage() {
       <div
         className="w-full max-w-xs rounded-2xl text-left mb-8"
         style={{
-          background: 'rgba(255,255,255,0.80)',
-          backdropFilter: 'blur(12px)',
-          WebkitBackdropFilter: 'blur(12px)',
-          border: '1px solid rgba(255,255,255,0.7)',
+          background: 'rgba(255,255,255,0.80)',          border: '1px solid rgba(255,255,255,0.7)',
           padding: '16px 20px',
         }}
       >
@@ -79,8 +73,8 @@ export default function OfflinePage() {
         onClick={() => window.location.reload()}
         className="flex items-center gap-2 px-6 py-3.5 rounded-2xl text-sm font-semibold text-white transition-opacity active:opacity-80"
         style={{
-          background: 'linear-gradient(135deg, #059669, #10b981)',
-          boxShadow: '0 6px 20px rgba(16,185,129,0.28)',
+          background: 'var(--brand-gradient)',
+          boxShadow: 'none',
         }}
       >
         <svg width="15" height="15" viewBox="0 0 15 15" fill="none">

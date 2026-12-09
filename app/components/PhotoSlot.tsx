@@ -1,9 +1,11 @@
 'use client'
 
-import { useRef, useState, useTransition } from 'react'
+import { useEffect, useRef, useState, useTransition } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
-import { uploadPhoto } from '@/app/actions/photos'
+import { uploadPhoto, deletePhoto } from '@/app/actions/photos'
+import { preparePhoto } from '@/lib/photo-upload'
+import { useRouter } from 'next/navigation'
 
 interface Props {
   angle:     string
@@ -13,76 +15,133 @@ interface Props {
   photoId:   string | null
 }
 
-export default function PhotoSlot({ angle, label, desc, photoUrl: initialUrl }: Props) {
+export default function PhotoSlot({ angle, label, desc, photoUrl: initialUrl, photoId: initialPhotoId }: Props) {
+  const router = useRouter()
   const [url, setUrl]         = useState(initialUrl)
-  const [pending, start]      = useTransition()
+  const [photoId, setPhotoId] = useState(initialPhotoId)
+  const [confirmRemoval, setConfirmRemoval] = useState(false)
+  const [removing, setRemoving] = useState(false)
+  const [uploadPending, start] = useTransition()
+  const [preparing, setPreparing] = useState(false)
+  const pending = preparing || uploadPending
   const [error, setError]     = useState('')
   const [preview, setPreview] = useState(false)
   const inputRef              = useRef<HTMLInputElement>(null)
+  const objectUrlRef = useRef<string | null>(null)
+  const busy = useRef(false)
+  const dialogRef = useRef<HTMLDialogElement>(null)
+  const previewTriggerRef = useRef<HTMLButtonElement>(null)
+  useEffect(() => {
+    if (!preview || !url) return
+    const dialog = dialogRef.current
+    const trigger = previewTriggerRef.current
+    dialog?.showModal()
+    return () => { dialog?.close(); trigger?.focus() }
+  }, [preview, url])
+  useEffect(() => {
+    if (!busy.current) { setUrl(initialUrl); setPhotoId(initialPhotoId) }
+  }, [initialUrl, initialPhotoId])
+  useEffect(() => () => { if (objectUrlRef.current) URL.revokeObjectURL(objectUrlRef.current) }, [])
 
-  const handleFile = (file: File) => {
+  const handleFile = async (file: File) => {
+    if (busy.current) return
+    busy.current = true
+    setPreparing(true)
     setError('')
-    if (file.size > 15 * 1024 * 1024) { setError('Max 15 MB'); return }
-
-    // Optimistic preview
-    const objectUrl = URL.createObjectURL(file)
+    const previousUrl = url
+    try {
+    const prepared = await preparePhoto(file)
+    const objectUrl = URL.createObjectURL(prepared)
+    objectUrlRef.current = objectUrl
     setUrl(objectUrl)
 
     const fd = new FormData()
-    fd.set('file', file)
+    fd.set('file', prepared)
     fd.set('angle', angle)
 
     start(async () => {
+      try {
       const res = await uploadPhoto(fd)
-      if (res?.error) {
+      if (res.photoId) {
+        setPhotoId(res.photoId)
+        setUrl(res.url ?? null)
+        if (res.error) setError(res.error)
+        router.refresh()
+      } else if (res?.error) {
         setError(res.error)
-        setUrl(initialUrl)
-      } else if (res?.url) {
+        setUrl(previousUrl)
+      }
+      } catch { setError('Photo could not be uploaded. Check your connection and try again.'); setUrl(previousUrl) }
+      finally {
         URL.revokeObjectURL(objectUrl)
-        setUrl(res.url)
+        objectUrlRef.current = null
+        busy.current = false
+        setPreparing(false)
       }
     })
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Photo could not be prepared.')
+      busy.current = false
+      setPreparing(false)
+    }
   }
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
-    if (file) handleFile(file)
+    if (file) void handleFile(file)
     e.target.value = ''
   }
 
   const handleDrop = (e: React.DragEvent) => {
     e.preventDefault()
     const file = e.dataTransfer.files?.[0]
-    if (file && file.type.startsWith('image/')) handleFile(file)
+    if (file && !pending && file.type.startsWith('image/')) void handleFile(file)
+  }
+
+  async function removeCurrentPhoto() {
+    if (!photoId || removing || busy.current || !confirmRemoval) return
+    setRemoving(true)
+    setError('')
+    try {
+      const result = await deletePhoto(photoId)
+      if (result.error) { setError(result.error); return }
+      setPreview(false)
+      setConfirmRemoval(false)
+      setUrl(null)
+      setPhotoId(null)
+      router.refresh()
+    } catch { setError('Photo could not be removed. Check your connection and try again.') }
+    finally { setRemoving(false) }
   }
 
   return (
     <>
       <div
-        role="button"
-        tabIndex={0}
-        onClick={() => !pending && inputRef.current?.click()}
-        onKeyDown={e => e.key === 'Enter' && inputRef.current?.click()}
         onDragOver={e => e.preventDefault()}
         onDrop={handleDrop}
         className={`relative rounded-2xl border overflow-hidden aspect-[4/5] flex flex-col cursor-pointer select-none
-          active:scale-[0.98] transition-transform
+          transition-transform
           ${url ? 'border-primary/20' : 'border-gray-100 bg-white'}`}
         style={{ borderWidth: '0.5px' }}
       >
         {/* Photo / placeholder area */}
         <div className="flex-1 relative overflow-hidden bg-gray-50">
+          <button type="button" disabled={pending} onClick={() => inputRef.current?.click()}
+            aria-label={`Add or replace ${label.toLowerCase()} photo`}
+            className="absolute inset-0 z-10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-3px] focus-visible:outline-primary">
+            <span className="sr-only">Add or replace {label.toLowerCase()} photo</span>
+          </button>
           {url ? (
             <Image src={url} alt={label} fill className="object-cover" sizes="50vw" unoptimized />
           ) : (
             <div className="absolute inset-0 flex flex-col items-center justify-center gap-2">
               <div className="w-12 h-12 rounded-2xl bg-gray-100 flex items-center justify-center">
-                <svg className="w-6 h-6 text-gray-300" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
+                <svg className="w-6 h-6 text-primary" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
                   <path strokeLinecap="round" strokeLinejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
                   <path strokeLinecap="round" strokeLinejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
                 </svg>
               </div>
-              <p className="text-[10px] text-gray-300 font-medium">Tap to add</p>
+              <p className="text-[10px] font-medium" style={{ color: 'var(--text-secondary)' }}>Tap to add</p>
             </div>
           )}
 
@@ -99,8 +158,10 @@ export default function PhotoSlot({ angle, label, desc, photoUrl: initialUrl }: 
           {/* Uploaded — view full button */}
           {url && !pending && (
             <button
-              onClick={e => { e.stopPropagation(); setPreview(true) }}
-              className="absolute top-2 right-2 w-7 h-7 rounded-lg bg-black/40 flex items-center justify-center active:scale-90 transition-transform"
+              ref={previewTriggerRef}
+              aria-label={`Preview ${label.toLowerCase()} photo`}
+              onClick={e => { e.stopPropagation(); setConfirmRemoval(false); setPreview(true) }}
+              className="absolute top-2 right-2 z-20 w-10 h-10 rounded-lg bg-black/40 flex items-center justify-center active:scale-90 transition-transform"
             >
               <svg className="w-3.5 h-3.5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                 <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0zM10 7v3m0 0v3m0-3h3m-3 0H7" />
@@ -110,7 +171,7 @@ export default function PhotoSlot({ angle, label, desc, photoUrl: initialUrl }: 
         </div>
 
         {/* Label bar */}
-        <div className="px-3 py-2.5 bg-white" style={{ borderTop: '0.5px solid #f3f4f6' }}>
+        <div className="px-3 py-2.5 bg-white" style={{ borderTop: '0.5px solid var(--bg-card-border)' }}>
           <div className="flex items-center justify-between">
             <div>
               <p className="text-xs font-semibold text-gray-800">{label}</p>
@@ -118,7 +179,7 @@ export default function PhotoSlot({ angle, label, desc, photoUrl: initialUrl }: 
             </div>
             {url
               ? <span className="text-[10px] text-primary font-semibold">✓ Done</span>
-              : <span className="text-[10px] text-gray-300">+ Add</span>
+              : <span className="text-[10px] text-primary font-medium">+ Add</span>
             }
           </div>
           {error === 'UPGRADE_REQUIRED' ? (
@@ -144,23 +205,41 @@ export default function PhotoSlot({ angle, label, desc, photoUrl: initialUrl }: 
 
       {/* Lightbox preview */}
       {preview && url && (
-        <div
-          className="fixed inset-0 z-50 bg-black/90 flex items-center justify-center p-4"
-          onClick={() => setPreview(false)}
+        <dialog
+          ref={dialogRef}
+          aria-label={`${label} photo preview`}
+          className="fixed inset-0 z-50 m-auto w-full max-w-md rounded-2xl border p-5 backdrop:bg-black/80"
+          style={{ background: 'var(--bg-card)', color: 'var(--text-primary)', borderColor: 'var(--bg-card-border)' }}
+          onCancel={event => { if (removing) event.preventDefault(); else { setPreview(false); setConfirmRemoval(false) } }}
         >
+          <div className="flex items-center justify-between mb-4">
+          <h2 className="text-sm font-semibold">{label} photo</h2>
           <button
-            className="absolute top-4 right-4 w-10 h-10 rounded-full bg-white/10 flex items-center justify-center text-white active:scale-90 transition-transform"
+            type="button"
+            aria-label="Close photo preview"
+            disabled={removing}
+            className="w-10 h-10 rounded-full flex items-center justify-center"
             onClick={() => setPreview(false)}
           >
             <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
               <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
             </svg>
           </button>
+          </div>
           <div className="relative w-full max-w-sm aspect-square rounded-2xl overflow-hidden" onClick={e => e.stopPropagation()}>
             <Image src={url} alt={label} fill className="object-cover" sizes="90vw" unoptimized />
           </div>
-          <p className="absolute bottom-10 left-0 right-0 text-center text-white/60 text-xs font-medium">{label} · tap outside to close</p>
-        </div>
+          {photoId && <div className="mt-4">
+            {confirmRemoval ? <>
+              <p className="text-sm leading-relaxed">Remove this photo from your account? This cannot be undone. Other photos stay in your history.</p>
+              <div className="flex gap-3 mt-3">
+                <button type="button" disabled={removing} onClick={() => setConfirmRemoval(false)} className="flex-1 rounded-xl border px-3 py-3 text-sm">Keep photo</button>
+                <button type="button" disabled={removing} onClick={() => void removeCurrentPhoto()} className="flex-1 rounded-xl px-3 py-3 text-sm font-semibold" style={{ background: 'var(--color-danger)', color: 'var(--bg-card)' }}>{removing ? 'Removing…' : 'Remove photo'}</button>
+              </div>
+            </> : <button type="button" onClick={() => setConfirmRemoval(true)} className="text-sm underline" style={{ color: 'var(--color-danger)' }}>Remove this photo</button>}
+          </div>}
+          {error && <p role="alert" className="mt-3 text-sm" style={{ color: 'var(--color-danger)' }}>{error}</p>}
+        </dialog>
       )}
     </>
   )

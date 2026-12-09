@@ -1,5 +1,13 @@
 import { Resend } from 'resend'
 
+export function escapeEmailText(value: string) {
+  return value.replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]!)
+}
+
+export function reminderSender() {
+  return process.env.REMINDER_FROM_EMAIL || 'HairMap <onboarding@resend.dev>'
+}
+
 export function getResend() {
   return new Resend(process.env.RESEND_API_KEY)
 }
@@ -16,14 +24,16 @@ export async function sendReminderEmail({
   streak: number
 }) {
   const resend = getResend()
+  const safeFirstName = escapeEmailText(firstName)
+  const safeTreatmentName = escapeEmailText(treatmentName)
   const streakLine = streak >= 2
-    ? `You&apos;re on a <strong>${streak}-day streak</strong> 🔥 Don&apos;t break it now.`
-    : `Every dose counts. Keep going 💪`
+    ? `You have recorded activity on <strong>${streak} consecutive days</strong>.`
+    : `Keep a record of the routine you actually follow.`
 
-  await resend.emails.send({
-    from: 'HairMap <onboarding@resend.dev>',
+  const { error } = await resend.emails.send({
+    from: reminderSender(),
     to,
-    subject: `💊 Time for your ${treatmentName}`,
+    subject: 'Your HairMap routine reminder',
     html: `
       <!DOCTYPE html>
       <html>
@@ -36,16 +46,16 @@ export async function sendReminderEmail({
               <tr>
                 <td style="background:#1D9E75;padding:24px 32px;">
                   <p style="margin:0;color:rgba(255,255,255,0.7);font-size:11px;letter-spacing:0.1em;text-transform:uppercase;">HairMap</p>
-                  <h1 style="margin:4px 0 0;color:#fff;font-size:22px;font-weight:600;">Treatment Reminder</h1>
+                  <h1 style="margin:4px 0 0;color:#fff;font-size:22px;font-weight:600;">Your routine reminder</h1>
                 </td>
               </tr>
 
               <!-- Body -->
               <tr>
                 <td style="padding:32px;">
-                  <p style="margin:0 0 8px;color:#374151;font-size:16px;">Hey ${firstName},</p>
+                  <p style="margin:0 0 8px;color:#374151;font-size:16px;">Hey ${safeFirstName},</p>
                   <p style="margin:0 0 24px;color:#6b7280;font-size:14px;line-height:1.6;">
-                    It&apos;s time for your <strong style="color:#111827;">${treatmentName}</strong>.<br/>
+                    It&apos;s time for your <strong style="color:#111827;">${safeTreatmentName}</strong>.<br/>
                     ${streakLine}
                   </p>
 
@@ -55,15 +65,14 @@ export async function sendReminderEmail({
                       <td style="background:#1D9E75;border-radius:12px;">
                         <a href="${process.env.NEXT_PUBLIC_APP_URL ?? 'https://hair-map.vercel.app'}/log"
                           style="display:inline-block;padding:14px 28px;color:#fff;font-size:14px;font-weight:600;text-decoration:none;">
-                          Log dose now →
+                          Open your routine →
                         </a>
                       </td>
                     </tr>
                   </table>
 
                   <p style="margin:24px 0 0;color:#9ca3af;font-size:12px;line-height:1.6;">
-                    Consistency is the #1 predictor of results with hair loss treatments.<br/>
-                    Users who log daily see 3× better progress tracking.
+                    Log what you actually take to keep an accurate record of your routine.
                   </p>
                 </td>
               </tr>
@@ -85,4 +94,5 @@ export async function sendReminderEmail({
       </html>
     `,
   })
+  if (error) throw new Error('Reminder email delivery failed')
 }

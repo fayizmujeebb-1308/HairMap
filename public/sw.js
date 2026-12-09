@@ -1,4 +1,4 @@
-const CACHE_NAME = 'hairmap-v2'
+const CACHE_NAME = 'hairmap-v3'
 const OFFLINE_URL = '/offline'
 
 const PRECACHE_URLS = [
@@ -17,13 +17,14 @@ self.addEventListener('install', event => {
 self.addEventListener('activate', event => {
   event.waitUntil(
     caches.keys().then(keys =>
-      Promise.all(keys.filter(k => k !== CACHE_NAME).map(k => caches.delete(k)))
+      Promise.all(keys.filter(k => k.startsWith('hairmap-') && k !== CACHE_NAME).map(k => caches.delete(k)))
     )
   )
   self.clients.claim()
 })
 
 self.addEventListener('fetch', event => {
+  if (event.request.method !== 'GET' || new URL(event.request.url).origin !== self.location.origin) return
   if (event.request.mode === 'navigate') {
     event.respondWith(
       fetch(event.request).catch(() =>
@@ -39,27 +40,35 @@ self.addEventListener('fetch', event => {
 })
 
 self.addEventListener('push', event => {
-  const data = event.data?.json() || {}
+  let data = {}
+  try { const payload = event.data?.json(); if (payload && typeof payload === 'object') data = payload } catch { /* Use a generic notification for malformed payloads. */ }
   event.waitUntil(
-    self.registration.showNotification(data.title || 'HairMap', {
-      body: data.body || '',
+    self.registration.showNotification(typeof data.title === 'string' ? data.title.slice(0, 100) : 'HairMap', {
+      body: typeof data.body === 'string' ? data.body.slice(0, 300) : '',
       icon: '/icons/icon-192x192.png',
       badge: '/icons/icon-192x192.png',
-      data: { url: data.url || '/log' },
+      data: { url: notificationUrl(data.url) },
     })
   )
 })
 
+function notificationUrl(value) {
+  try {
+    if (typeof value !== 'string') return self.location.origin + '/log'
+    const target = new URL(value, self.location.origin)
+    return target.origin === self.location.origin && !target.username && !target.password ? target.href : self.location.origin + '/log'
+  } catch { return self.location.origin + '/log' }
+}
+
 // Tap notification → open app at /log
 self.addEventListener('notificationclick', event => {
   event.notification.close()
-  const url = event.notification.data?.url || '/log'
+  const url = notificationUrl(event.notification.data?.url)
   event.waitUntil(
     clients.matchAll({ type: 'window', includeUncontrolled: true }).then(clientList => {
       for (const client of clientList) {
-        if (client.url.includes(self.location.origin) && 'focus' in client) {
-          client.navigate(url)
-          return client.focus()
+        if (new URL(client.url).origin === self.location.origin && 'focus' in client && 'navigate' in client) {
+          return client.navigate(url).then(() => client.focus())
         }
       }
       return clients.openWindow(url)

@@ -1,10 +1,12 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useRef } from 'react'
 import Link from 'next/link'
 
 function renderMarkdown(text: string) {
   return text
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#39;')
     .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
     .replace(/^- (.+)$/gm, '<li>$1</li>')
     .replace(/(<li>[\s\S]*?<\/li>(?:\s*<li>[\s\S]*?<\/li>)*)/g, '<ul class="list-disc list-inside space-y-1 mt-1">$1</ul>')
@@ -18,12 +20,16 @@ export default function AIAnalysis({ lastAnalysis, isPro, compact }: { lastAnaly
   const [result, setResult] = useState<string | null>(null)
   const [error, setError] = useState('')
   const [done, setDone] = useState(false)
+  const [consent, setConsent] = useState(false)
+  const busy = useRef(false)
 
   async function runAnalysis() {
+    if (!consent || busy.current) return
+    busy.current = true
     setLoading(true)
     setError('')
     try {
-      const res = await fetch('/api/ai-analysis', { method: 'POST' })
+      const res = await fetch('/api/ai-analysis', { method: 'POST', headers: { 'X-HairMap-AI-Consent': 'yes' } })
       const data = await res.json()
       if (data.error) { setError(data.error); return }
       setResult(data.analysis)
@@ -31,6 +37,7 @@ export default function AIAnalysis({ lastAnalysis, isPro, compact }: { lastAnaly
     } catch {
       setError('Something went wrong. Try again.')
     } finally {
+      busy.current = false
       setLoading(false)
     }
   }
@@ -40,54 +47,20 @@ export default function AIAnalysis({ lastAnalysis, isPro, compact }: { lastAnaly
     ? new Date(lastAnalysis.created_at).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })
     : null
 
-  if (!isPro) {
-    if (compact) {
-      return (
-        <div className="rounded-2xl px-5 py-4 shadow-glow-green flex items-center justify-between gap-4"
-          style={{ background: 'linear-gradient(135deg, #065f46 0%, #10b981 60%, #16a34a 100%)' }}>
-          <div>
-            <p className="text-sm font-bold text-white">All 6 angles captured 🎉</p>
-            <p className="text-xs text-white/60 mt-0.5">Unlock AI analysis to see what your photos reveal</p>
-          </div>
-          <Link href="/pricing"
-            className="shrink-0 bg-white text-primary text-xs font-bold px-4 py-2 rounded-xl active:scale-95 transition-transform">
-            Upgrade
-          </Link>
-        </div>
-      )
-    }
-    return (
-      <div className="bg-white rounded-2xl shadow-card px-5 py-6 text-center">
-        <div className="w-10 h-10 rounded-2xl bg-amber-50 flex items-center justify-center mb-3 mx-auto">
-          <svg className="w-5 h-5 text-amber-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-            <path strokeLinecap="round" strokeLinejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
-          </svg>
-        </div>
-        <p className="text-sm font-semibold text-gray-900 mb-1">AI Analysis · Pro feature</p>
-        <p className="text-xs text-gray-400 mb-4 leading-relaxed max-w-[220px] mx-auto">
-          Get a plain-English review of your photos, adherence and progress — every 30 days.
-        </p>
-        <Link href="/pricing"
-          className="inline-block bg-primary text-white text-xs font-semibold px-5 py-2.5 rounded-xl active:scale-95 transition-transform">
-          Upgrade to Pro
-        </Link>
-        <p className="text-[10px] text-gray-300 mt-2">7-day free trial · cancel anytime</p>
-      </div>
-    )
-  }
+  if (!isPro) return <section className={compact ? 'border-t py-4' : 'border-y py-5'} style={{borderColor:'var(--bg-card-border)'}}><p className="text-sm font-semibold text-gray-900">Progress summary</p><p className="mt-1 text-sm text-gray-500">Optional AI summaries of your saved tracking records are included with Pro.</p><Link href="/upgrade" className="mt-3 inline-block text-sm font-medium text-primary underline underline-offset-4">View features and pricing</Link></section>
 
   return (
-    <div className={`bg-white rounded-2xl shadow-card px-5 py-5 space-y-4 ${compact ? '' : ''}`}>
+    <div className={`bg-white rounded-2xl  px-5 py-5 space-y-4 ${compact ? '' : ''}`}>
 
       {/* Header */}
       <div className="flex items-start justify-between">
         <div>
-          <p className="text-xs font-semibold text-gray-700">AI Analysis</p>
+          <p className="text-xs font-semibold text-gray-700">AI Progress Summary</p>
           {analysisDate && !done && (
             <p className="text-[10px] text-gray-400 mt-0.5">Last run {analysisDate}</p>
           )}
         </div>
-        <span className="text-xs bg-primary/10 text-primary font-semibold px-2 py-0.5 rounded-full">GPT-4o</span>
+        <span className="text-xs text-gray-500">Optional</span>
       </div>
 
       {/* Result */}
@@ -100,15 +73,20 @@ export default function AIAnalysis({ lastAnalysis, isPro, compact }: { lastAnaly
 
       {/* Error */}
       {error && (
-        <p className="text-xs text-red-500">{error}</p>
+        <p role="alert" className="text-xs text-red-500">{error}</p>
       )}
 
       {/* CTA */}
+      {!done && <label className="flex items-start gap-2 text-xs leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
+        <input type="checkbox" checked={consent} onChange={event => setConsent(event.target.checked)} disabled={loading} className="mt-0.5 shrink-0" />
+        <span>I agree to send up to six saved progress photos, their dates and angles, and photo/routine entry counts to OpenRouter and its AI model provider to create this summary. This is optional. <Link href="/privacy" className="underline">Privacy details</Link></span>
+      </label>}
       {!done && (
         <button
+          type="button"
           onClick={runAnalysis}
-          disabled={loading}
-          className="w-full bg-primary disabled:opacity-50 text-white text-sm font-semibold py-3 rounded-xl active:scale-95 transition-all flex items-center justify-center gap-2"
+          disabled={loading || !consent}
+          className="w-full bg-primary disabled:opacity-50 text-white text-sm font-semibold py-3 rounded-xl  transition-all flex items-center justify-center gap-2"
         >
           {loading ? (
             <>
@@ -133,13 +111,13 @@ export default function AIAnalysis({ lastAnalysis, isPro, compact }: { lastAnaly
 
       {displayAnalysis && (
         <p className="text-[10px] text-gray-300 leading-relaxed border-t pt-3" style={{ borderTopWidth: '0.5px', borderColor: '#f3f4f6' }}>
-          HairMap AI provides general progress observations based on your tracking data and photos. It is not a medical tool and does not provide diagnosis, prognosis, or medical advice. Results are for informational purposes only. Always consult a qualified healthcare professional before making any changes to your treatment.
+          AI summaries describe your saved records and are not a medical assessment or treatment advice. For health concerns, speak with a healthcare professional.
         </p>
       )}
 
       {!displayAnalysis && !loading && (
         <p className="text-[10px] text-gray-400 leading-relaxed">
-          Our AI reviews your photos, treatment history, and adherence to give you a plain-English summary of your progress.
+          The AI summarizes your saved photos and tracking activity. It does not assess medical conditions or treatment results.
         </p>
       )}
     </div>

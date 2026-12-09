@@ -142,19 +142,12 @@ function Column({ items, selected, onChange, label }: ColProps) {
         onPointerLeave={stopDrag}
         onWheel={onWheel}
       >
-        {/* top fade */}
-        <div className="pointer-events-none absolute inset-x-0 top-0 z-10"
-          style={{ height: ITEM_H * 1.2, background: 'linear-gradient(to bottom,white 20%,transparent)' }} />
-        {/* bottom fade */}
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10"
-          style={{ height: ITEM_H * 1.2, background: 'linear-gradient(to top,white 20%,transparent)' }} />
-
         {/* selection band */}
         <div className="pointer-events-none absolute inset-x-1.5 z-0 rounded-xl"
           style={{
             top: ITEM_H, height: ITEM_H,
-            background: 'linear-gradient(135deg,rgba(29,158,117,.07),rgba(29,158,117,.13))',
-            border: '0.5px solid rgba(29,158,117,.22)',
+            background: 'var(--bg-surface)',
+            border: '1px solid var(--bg-card-border)',
           }} />
 
         <div style={{ transform: `translateY(${ty}px)`, willChange: 'transform' }}>
@@ -174,7 +167,7 @@ function Column({ items, selected, onChange, label }: ColProps) {
               >
                 <span style={{
                   fontSize: isSel ? 16 : dist === 1 ? 13 : 11,
-                  color: isSel ? '#10b981' : '#6b7280',
+                  color: isSel ? 'var(--color-primary)' : '#6b7280',
                   fontWeight: isSel ? 600 : 400,
                   display: 'inline-block',
                   transform: isHov ? 'scale(1.11)' : isSel ? 'scale(1.04)' : 'scale(1)',
@@ -239,7 +232,7 @@ export default function DateScrollPicker({ value, onChange }: DateScrollPickerPr
 
   return (
     <div className="rounded-2xl bg-white overflow-hidden"
-      style={{ border: '0.5px solid #e5e7eb', boxShadow: '0 1px 8px rgba(0,0,0,0.05)' }}>
+      style={{ border: '0.5px solid #e5e7eb', boxShadow: 'none' }}>
 
       <div className="flex divide-x divide-gray-100">
         <Column items={MONTHS} selected={month} onChange={hM} label="Month" />

@@ -1,15 +1,12 @@
 import Link from 'next/link'
 
 const glassCard = {
-  background: 'var(--bg-card)',
-  backdropFilter: 'blur(20px) saturate(1.8)',
-  WebkitBackdropFilter: 'blur(20px) saturate(1.8)',
-  border: '1px solid var(--bg-card-border)',
-  boxShadow: '0 4px 24px rgba(0,0,0,0.06)',
-  borderRadius: 24,
+  background: 'var(--bg-card)',  border: '1px solid var(--bg-card-border)',
+  boxShadow: 'none',
+  borderRadius: 12,
 } as const
 
-const LAST_UPDATED = 'November 2, 2026'
+const LAST_UPDATED = 'November 17, 2026'
 
 export default function PrivacyPage() {
   return (
@@ -22,7 +19,7 @@ export default function PrivacyPage() {
         <Link href="/" className="flex items-center gap-2">
           <div
             className="w-8 h-8 rounded-xl flex items-center justify-center"
-            style={{ background: 'linear-gradient(135deg, #059669, #10b981)' }}
+            style={{ background: 'var(--brand-gradient)' }}
           >
             <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
               <circle cx="8" cy="8" r="3" fill="white" />
@@ -65,7 +62,7 @@ export default function PrivacyPage() {
         <div style={{ ...glassCard, padding: '32px 28px' }} className="space-y-10">
 
           <Section title="1. Who we are">
-            <p>HairMap (&quot;we,&quot; &quot;us,&quot; or &quot;our&quot;) is a personal hair health tracking application operated by its founder. Our app is available at hair-map.vercel.app and through our mobile progressive web app.</p>
+            <p>HairMap (&quot;we,&quot; &quot;us,&quot; or &quot;our&quot;) is a personal hair health tracking application operated by its founder. HairMap is available on the web and as an Android app that connects to our hosted service.</p>
             <p>For privacy questions, contact us at: <a href="mailto:fayizmujeebb@gmail.com" className="text-primary underline">fayizmujeebb@gmail.com</a></p>
           </Section>
 
@@ -74,10 +71,10 @@ export default function PrivacyPage() {
             <ul className="list-disc pl-5 space-y-2">
               <li><strong>Account information:</strong> Email address and authentication credentials when you create an account.</li>
               <li><strong>Profile data:</strong> Norwood stage, treatment start date, and other hair health information you choose to provide.</li>
-              <li><strong>Progress photos:</strong> Images you upload for tracking. Photos are stored using anonymous UUIDs in file paths — your name never appears in a file path.</li>
+              <li><strong>Progress photos:</strong> Images you upload for tracking. File paths use account and image identifiers. These identifiers link photos to your account and are not anonymous.</li>
               <li><strong>Treatment logs:</strong> Records of when you log your treatments, including timestamps.</li>
-              <li><strong>Usage data:</strong> Basic analytics about how you use the app (pages visited, features used) to help us improve the product.</li>
-              <li><strong>Payment information:</strong> We use Paddle as our payment processor. We do not store your card details — Paddle handles all payment data directly.</li>
+              <li><strong>Operational data:</strong> Requests and errors processed by our hosting and service providers to operate and troubleshoot the app.</li>
+              <li><strong>Payment information:</strong> Web payments are processed by Paddle and Android subscriptions by Google Play. HairMap does not receive or store your full card details.</li>
             </ul>
           </Section>
 
@@ -89,37 +86,39 @@ export default function PrivacyPage() {
               <li>To process payments and manage your subscription.</li>
               <li>To respond to your support requests.</li>
             </ul>
-            <p>We do not sell your personal data to third parties. We do not use your health data to train AI models without your explicit consent.</p>
+            <p>We do not sell your personal data. We do not use your health data to train AI models. When you choose an AI feature, the information needed for that request is sent to OpenRouter for processing, as described below.</p>
           </Section>
 
           <Section title="4. AI analysis">
-            <p>When you tap &quot;Analyse my hair,&quot; your most recent photo is sent to our AI provider (via OpenRouter) for analysis. This analysis runs on our server — your photo is never sent directly from your device to an AI service.</p>
-            <p>AI analysis results are stored in your account so you can reference them later. You can delete your photos and analysis history at any time from your account settings.</p>
+            <p>When you request a progress summary, up to six selected progress photos, their dates and angle labels, and counts of saved photos and routine log entries are sent from our server to OpenRouter. The summary describes your tracking record and photo framing, lighting, or angle comparability; it does not assess hair loss or treatment results. When you use the AI coach, your message and recent conversation history are sent to OpenRouter. The coach does not automatically receive your profile, treatment names, or photo history.</p>
+            <p>AI analysis results are stored in your account so you can reference them later. You can delete your account and associated active service data from Account settings. See our <Link href="/delete-account" className="text-primary underline">account deletion page</Link> for the web instructions.</p>
             <p><strong>Important:</strong> AI analysis is not a medical diagnosis. Results are for informational purposes only.</p>
           </Section>
 
           <Section title="5. Photos and health data">
-            <p>Your progress photos are stored securely using anonymous identifiers. File paths use your account UUID and photo UUID — never your name, email, or any other identifying information.</p>
-            <p>Access to your photos is strictly limited to you and the HairMap service. If you are on a Clinic plan, your assigned clinician may view your progress with your explicit consent.</p>
-            <p>You may delete any or all of your photos at any time. Deleted photos are permanently removed from our systems within 30 days.</p>
+            <p>Your progress photos are linked to your HairMap account. The app requests time-limited links to display stored photos. Anyone who possesses a valid photo link may be able to open it while it remains valid, so do not share those links.</p>
+            <p>When you request an AI photo analysis, selected photos are also sent for processing as described in section 4. The app does not automatically share your progress photos with a clinician.</p>
+            <p>You can remove a displayed photo by opening its preview on the Photos page and choosing “Remove this photo.” Contact support if you need help removing another photo. Account deletion removes stored progress photos from the active service.</p>
+            <p>We store reminder dispatch identifiers and outcome records to prevent duplicate reminders. These records are removed with your account. Provider delivery records may have separate retention periods.</p>
           </Section>
 
           <Section title="6. Data retention">
             <p>We retain your data for as long as your account is active. If you delete your account:</p>
             <ul className="list-disc pl-5 space-y-2">
-              <li>Your personal data and photos are deleted within 30 days.</li>
-              <li>Anonymized, aggregated usage statistics (with no personal identifiers) may be retained for analytics.</li>
-              <li>Payment records are retained for the period required by law.</li>
+              <li>Successful account deletion removes your stored photos and associated account records from the active HairMap service.</li>
+              <li>Service-provider backups and operational logs may have separate retention periods. Contact support for information about a specific deletion request.</li>
+              <li>Google Play and Paddle maintain payment records under their own retention policies. Deleting HairMap does not cancel a subscription with either provider.</li>
             </ul>
           </Section>
 
           <Section title="7. Third-party services">
             <p>We use the following third-party services:</p>
             <ul className="list-disc pl-5 space-y-2">
-              <li><strong>Supabase:</strong> Database and authentication. Data is stored in the US. <a href="https://supabase.com/privacy" target="_blank" rel="noopener noreferrer" className="text-primary underline">Supabase Privacy Policy</a></li>
+              <li><strong>Supabase:</strong> Database, authentication, and photo storage. <a href="https://supabase.com/privacy" target="_blank" rel="noopener noreferrer" className="text-primary underline">Supabase Privacy Policy</a></li>
               <li><strong>Vercel:</strong> Hosting and serverless functions. <a href="https://vercel.com/legal/privacy-policy" target="_blank" rel="noopener noreferrer" className="text-primary underline">Vercel Privacy Policy</a></li>
-              <li><strong>Paddle:</strong> Payment processing. We never receive your full card details. <a href="https://www.paddle.com/legal/privacy" target="_blank" rel="noopener noreferrer" className="text-primary underline">Paddle Privacy Policy</a></li>
-              <li><strong>OpenRouter:</strong> AI model access for hair analysis. Photos sent for analysis are not retained by OpenRouter beyond the API call. <a href="https://openrouter.ai/privacy" target="_blank" rel="noopener noreferrer" className="text-primary underline">OpenRouter Privacy Policy</a></li>
+              <li><strong>Paddle and Google Play:</strong> Payment processing for web and Android subscriptions respectively. We do not receive your full card details.</li>
+              <li><strong>OpenRouter:</strong> AI model access for hair analysis and coaching. Information you submit for an AI request is sent to OpenRouter for processing and is subject to its current data handling terms. <a href="https://openrouter.ai/privacy" target="_blank" rel="noopener noreferrer" className="text-primary underline">OpenRouter Privacy Policy</a></li>
+              <li><strong>Resend and Upstash:</strong> Email reminder delivery and scheduled reminder processing. Email reminders may include the treatment name you chose to track.</li>
             </ul>
           </Section>
 
@@ -129,15 +128,15 @@ export default function PrivacyPage() {
               <li><strong>Access:</strong> Request a copy of all personal data we hold about you.</li>
               <li><strong>Correction:</strong> Ask us to correct inaccurate data.</li>
               <li><strong>Deletion:</strong> Request deletion of your account and all associated data.</li>
-              <li><strong>Export:</strong> Download all your data in a portable format (available in Pro plan).</li>
+              <li><strong>Data copy:</strong> Contact support to request a copy of your account information.</li>
               <li><strong>Opt-out:</strong> Unsubscribe from non-essential communications at any time.</li>
             </ul>
-            <p>To exercise any of these rights, contact us at <a href="mailto:fayizmujeebb@gmail.com" className="text-primary underline">fayizmujeebb@gmail.com</a>. We will respond within 30 days.</p>
+            <p>To request account deletion, use <Link href="/delete-account" className="text-primary underline">hair-map.vercel.app/delete-account</Link>. You can also contact us at <a href="mailto:fayizmujeebb@gmail.com" className="text-primary underline">fayizmujeebb@gmail.com</a>.</p>
           </Section>
 
           <Section title="9. Cookies and tracking">
             <p>We use minimal cookies necessary for authentication and session management. We do not use advertising cookies or cross-site tracking.</p>
-            <p>We use privacy-respecting analytics that do not fingerprint individual users or sell data to advertisers.</p>
+            <p>We also save your selected appearance on your device so it can be restored when you return.</p>
           </Section>
 
           <Section title="10. Children's privacy">
@@ -160,6 +159,8 @@ export default function PrivacyPage() {
         {/* Footer links */}
         <div className="flex gap-4 justify-center mt-10">
           <Link href="/terms" className="text-sm text-gray-400 hover:text-gray-600 transition-colors">Terms of Service</Link>
+          <span className="text-gray-200">·</span>
+          <Link href="/delete-account" className="text-sm text-gray-400 hover:text-gray-600 transition-colors">Delete account</Link>
           <span className="text-gray-200">·</span>
           <Link href="/" className="text-sm text-gray-400 hover:text-gray-600 transition-colors">Back to HairMap</Link>
         </div>

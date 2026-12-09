@@ -27,7 +27,7 @@ export default function UpgradeGate({ feature, description, children }: Props) {
         <p className="text-sm font-semibold text-gray-900 mb-1">{feature}</p>
         <p className="text-xs text-gray-400 mb-4 leading-relaxed max-w-[220px]">{description}</p>
         <Link href="/pricing"
-          className="bg-primary text-white text-xs font-semibold px-5 py-2.5 rounded-xl active:scale-95 transition-transform">
+          className="bg-primary text-white text-xs font-semibold px-5 py-2.5 rounded-xl  transition-transform">
           Upgrade to Pro
         </Link>
         <p className="text-[10px] text-gray-300 mt-2">7-day free trial · cancel anytime</p>

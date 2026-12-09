@@ -16,6 +16,7 @@ create table if not exists treatment_stack (
   dose            text,
   frequency       text not null default 'once_daily',
   times_of_day    text[] default '{"once"}',
+  weekly_day      integer check(weekly_day between 0 and 6),
   started_at      date default current_date,
   is_active       boolean not null default true,
   created_at      timestamptz default now(),

@@ -4,7 +4,15 @@ import { NextResponse } from 'next/server'
 export async function GET(request: Request) {
   const { searchParams, origin } = new URL(request.url)
   const code = searchParams.get('code')
-  const next = searchParams.get('next') ?? '/dashboard'
+  const requestedNext = searchParams.get('next') ?? '/dashboard'
+  // Only allow an ordinary path on this app. Concatenating an untrusted
+  // value such as @example.com to the origin can redirect to another host.
+  let next = '/dashboard'
+  if (requestedNext.startsWith('/') && !requestedNext.startsWith('//') && !requestedNext.includes('\\')) {
+    const destination = new URL(requestedNext, origin)
+    // URL parsing removes tabs/newlines, so check the parsed origin too.
+    if (destination.origin === origin) next = `${destination.pathname}${destination.search}${destination.hash}`
+  }
 
   if (code) {
     const supabase = await createClient()
@@ -22,9 +30,12 @@ export async function GET(request: Request) {
           return NextResponse.redirect(`${origin}/onboarding`)
         }
       }
-      return NextResponse.redirect(`${origin}${next}`)
+      if (user) return NextResponse.redirect(new URL(next, origin))
     }
   }
 
-  return NextResponse.redirect(`${origin}/auth/login?error=auth_error`)
+  const login = new URL('/login', origin)
+  login.searchParams.set('error', 'auth_error')
+  if (next !== '/dashboard') login.searchParams.set('next', next)
+  return NextResponse.redirect(login)
 }

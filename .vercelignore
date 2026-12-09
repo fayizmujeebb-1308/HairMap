@@ -1,0 +1,26 @@
+# Keep local verification artifacts, native build output, and chat diagnostics
+# out of the hosted web application's source upload.
+android/
+android-verification/
+billing-verification/
+theme-verification/
+audit-verification/
+play-store-assets/
+.claude/
+.codex/
+.agents/
+chat-log-*.json
+scripts/
+supabase/
+*.aab
+*.apk
+*.jks
+*.keystore
+*.tsbuildinfo
+.env*
+PENDING.md
+POINT-3-STATUS.md
+RELEASE-CHECKLIST.md
+AUDIT-*.md
+REPAIRS-*.md
+push.bat

@@ -1,0 +1,13 @@
+const fs = require('node:fs'), vm = require('node:vm'), assert = require('node:assert/strict'), ts = require('typescript')
+const source = fs.readFileSync('app/components/AIAnalysis.tsx', 'utf8')
+const start = source.indexOf('function renderMarkdown(')
+const end = source.indexOf('\nexport default', start)
+const code = ts.transpileModule(source.slice(start, end), { compilerOptions: { target: ts.ScriptTarget.ES2017 } }).outputText
+const context = {}; vm.createContext(context); vm.runInContext(code, context)
+const html = context.renderMarkdown('**Progress**\n\n- <img src=x onerror=alert(1)>\n- <script>alert(2)</script>\n\nText & details')
+assert.ok(html.includes('<strong>Progress</strong>'))
+assert.ok(html.includes('<li>&lt;img'))
+assert.ok(html.includes('&lt;script&gt;'))
+assert.ok(html.includes('Text &amp; details'))
+assert.ok(!/<(?:img|script)\b/i.test(html))
+console.log('Passed analysis text escaping with hostile HTML while preserving supported bold and list formatting.')

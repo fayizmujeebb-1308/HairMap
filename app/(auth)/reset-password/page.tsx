@@ -40,7 +40,7 @@ export default function ResetPasswordPage() {
 
   return (
     <div className="w-full max-w-md">
-      <div className="bg-white rounded-card border border-gray-200 p-8 shadow-sm" style={{ borderWidth: '0.5px' }}>
+      <div className="bg-white rounded-card border border-gray-200 p-8 " style={{ borderWidth: '0.5px' }}>
         <h1 className="font-serif text-2xl text-gray-900 mb-1">Set new password</h1>
         <p className="text-gray-500 text-sm mb-8">Choose a strong password for your account</p>
 
@@ -50,7 +50,7 @@ export default function ResetPasswordPage() {
           </div>
         )}
 
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form method="post" onSubmit={handleSubmit} className="space-y-4">
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1.5">New password</label>
             <input

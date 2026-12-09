@@ -1,7 +1,10 @@
 import type { Metadata, Viewport } from 'next'
 import { DM_Sans, DM_Serif_Display } from 'next/font/google'
 import './globals.css'
+import { themeScript } from '@/lib/themes'
+import ThemeSync from '@/app/components/ThemeSync'
 import ServiceWorkerRegistrar from '@/app/components/ServiceWorkerRegistrar'
+import TrackingTimezone from '@/app/components/TrackingTimezone'
 
 const dmSans = DM_Sans({
   subsets: ['latin'],
@@ -15,12 +18,13 @@ const dmSerif = DM_Serif_Display({
 })
 
 export const metadata: Metadata = {
-  title: 'HairMap — Track & Restore Your Hair',
-  description: 'Professional hair health tracking, AI-powered photo analysis, and long-term progress monitoring for men fighting hair loss.',
+  metadataBase: new URL('https://hair-map.vercel.app'),
+  title: 'HairMap — Hair Care Tracker',
+  description: 'Track hair-care routines, reminders, and progress photos over time with HairMap.',
   manifest: '/manifest.json',
   openGraph: {
-    title: 'HairMap — Track & Restore Your Hair',
-    description: 'AI-powered hair health tracking. Log treatments, monitor progress with photos, and get personalised coaching.',
+    title: 'HairMap — Hair Care Tracker',
+    description: 'Track hair-care routines, reminders, and progress photos over time with HairMap.',
     url: 'https://hair-map.vercel.app',
     siteName: 'HairMap',
     images: [
@@ -28,7 +32,7 @@ export const metadata: Metadata = {
         url: 'https://hair-map.vercel.app/opengraph-image',
         width: 1200,
         height: 630,
-        alt: 'HairMap — Professional hair health tracking',
+        alt: 'HairMap — Hair care routine and progress tracking',
       },
     ],
     locale: 'en_US',
@@ -36,8 +40,8 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'HairMap — Track & Restore Your Hair',
-    description: 'AI-powered hair health tracking. Log treatments, monitor progress, get coaching.',
+    title: 'HairMap — Hair Care Tracker',
+    description: 'Track hair-care routines, reminders, and progress photos over time with HairMap.',
     images: ['https://hair-map.vercel.app/opengraph-image'],
   },
   appleWebApp: {
@@ -61,24 +65,9 @@ export const viewport: Viewport = {
   viewportFit: 'cover',
 }
 
-// Inline script: apply saved theme before first paint — prevents any flash.
-// Valid themes: blossom (default), clinical, mint, calm-blue, lavender, sand,
-//               dark, midnight, high-contrast, system
-const themeScript = `
-  try {
-    var VALID = ['blossom','clinical','mint','calm-blue','lavender','sand','dark','midnight','high-contrast','system'];
-    var t = localStorage.getItem('hairmap-theme');
-    // Default to blossom when no preference saved
-    var theme = (t && VALID.indexOf(t) !== -1) ? t : 'blossom';
-    document.documentElement.setAttribute('data-theme', theme);
-  } catch(e) {
-    document.documentElement.setAttribute('data-theme', 'blossom');
-  }
-`
-
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
       <head>
         {/* Anti-FOUT theme script */}
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
@@ -96,6 +85,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       </head>
       <body className={`${dmSans.variable} ${dmSerif.variable} font-sans antialiased`}>
         <ServiceWorkerRegistrar />
+        <ThemeSync />
+        <TrackingTimezone />
         {children}
       </body>
     </html>

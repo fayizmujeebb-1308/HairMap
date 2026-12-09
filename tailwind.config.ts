@@ -10,10 +10,10 @@ const config: Config = {
     extend: {
       colors: {
         primary: {
-          DEFAULT: "#10b981",
-          dark: "#059669",
-          light: "#d1fae5",
-          dim: "rgba(16,185,129,0.10)",
+          DEFAULT: "rgb(var(--color-primary-rgb) / <alpha-value>)",
+          dark: "rgb(var(--color-primary-dark-rgb) / <alpha-value>)",
+          light: "rgb(var(--color-primary-light-rgb) / <alpha-value>)",
+          dim: "var(--color-primary-dim)",
         },
       },
       fontFamily: {
@@ -30,8 +30,8 @@ const config: Config = {
       boxShadow: {
         card:     '0 1px 3px rgba(0,0,0,0.06), 0 1px 2px rgba(0,0,0,0.04)',
         'card-md':'0 4px 16px rgba(0,0,0,0.08), 0 1px 3px rgba(0,0,0,0.04)',
-        'glow-green': '0 4px 20px rgba(29,158,117,0.18)',
-        'glow-amber': '0 4px 16px rgba(245,158,11,0.18)',
+        'glow-green': 'none',
+        'glow-amber': 'none',
       },
       keyframes: {
         'fade-in-up': {

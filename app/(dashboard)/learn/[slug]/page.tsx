@@ -3,16 +3,13 @@ import Link from 'next/link'
 import { createClient } from '@/lib/supabase/server'
 import { redirect } from 'next/navigation'
 import { getArticle, ARTICLES } from '@/app/lib/articles'
-import { getCallout, personalizeArticles, type UserContext } from '@/app/lib/personalize'
+import { getCallout, personalizeArticles } from '@/app/lib/personalize'
 import ReadingProgress from '@/app/components/ReadingProgress'
 
 const glassCard = {
-  background: 'var(--bg-card)',
-  backdropFilter: 'blur(20px) saturate(1.8)',
-  WebkitBackdropFilter: 'blur(20px) saturate(1.8)',
-  border: '1px solid var(--bg-card-border)',
-  boxShadow: '0 4px 24px rgba(0,0,0,0.07)',
-  borderRadius: 24,
+  background: 'var(--bg-card)',  border: '1px solid var(--bg-card-border)',
+  boxShadow: 'none',
+  borderRadius: 12,
 } as const
 
 export function generateStaticParams() {
@@ -35,46 +32,20 @@ const CATEGORY_ICON: Record<string, string> = {
   Science: '🔬', Treatments: '💊', Progress: '📈',
 }
 
-export default async function ArticlePage({ params }: { params: { slug: string } }) {
+export default async function ArticlePage({ params }: { params: Promise<{ slug: string }> }) {
+  const { slug } = await params
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) redirect('/login')
 
-  const article = getArticle(params.slug)
+  const article = getArticle(slug)
   if (!article) notFound()
 
-  const monthStart = new Date()
-  monthStart.setDate(1)
-
-  const [{ data: profile }, { data: stack }, { data: logs }] = await Promise.all([
-    supabase.from('profiles').select('norwood_stage, created_at').eq('user_id', user.id).single(),
-    supabase.from('treatment_stack').select('treatment_name').eq('user_id', user.id).eq('is_active', true),
-    supabase.from('treatment_logs').select('taken_at').eq('user_id', user.id).gte('taken_at', monthStart.toISOString()),
-  ])
-
-  const treatmentNames = (stack ?? []).map(s => s.treatment_name.toLowerCase())
-  const daysTracked    = profile?.created_at
-    ? Math.max(1, Math.floor((Date.now() - new Date(profile.created_at).getTime()) / 86400000))
-    : 1
-  const logDays     = new Set((logs ?? []).map(l => l.taken_at.split('T')[0])).size
-  const adherence   = Math.min(100, Math.round((logDays / new Date().getDate()) * 100))
-
-  const ctx: UserContext = {
-    norwoodStage:     profile?.norwood_stage ?? null,
-    daysTracked,
-    adherence,
-    treatmentNames,
-    isOnFinasteride:  treatmentNames.some(n => n.includes('finasteride') || n.includes('propecia')),
-    isOnMinoxidil:    treatmentNames.some(n => n.includes('minoxidil') || n.includes('rogaine')),
-    isOnKetoconazole: treatmentNames.some(n => n.includes('ketoconazole') || n.includes('nizoral')),
-    streak:           0,
-  }
-
-  const callout = getCallout(article.slug, ctx)
+  const callout = getCallout(article.slug)
   const meta    = CATEGORY_META[article.category] ?? { color: 'text-gray-500', bg: 'bg-gray-50', border: 'border-gray-100', pill: 'bg-gray-100 text-gray-500' }
 
-  // Related: personalised, same category first, max 2
-  const scored  = personalizeArticles(ctx)
+  // Related reading is selected from the guide library and does not use health data.
+  const scored  = personalizeArticles()
   const related = scored.filter(a => a.slug !== article.slug).slice(0, 2)
 
   return (
@@ -85,7 +56,7 @@ export default async function ArticlePage({ params }: { params: { slug: string }
       <div className="pt-2 pb-5 flex items-center justify-between">
         <Link href="/learn"
           className="inline-flex items-center gap-1.5 text-xs font-semibold transition-colors active:opacity-70"
-          style={{ color: '#059669' }}>
+          style={{ color: 'var(--color-primary-dark)' }}>
           <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
             <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
           </svg>
@@ -105,7 +76,7 @@ export default async function ArticlePage({ params }: { params: { slug: string }
         <p className="text-sm text-gray-500 leading-relaxed">{article.subtitle}</p>
       </div>
 
-      {/* Personalised callout — shown before body if present */}
+      {/* Practical tracking note — shown before body if present */}
       {callout && (() => {
         const cs = CALLOUT_STYLE[callout.style]
         return (
@@ -164,7 +135,7 @@ export default async function ArticlePage({ params }: { params: { slug: string }
           <path strokeLinecap="round" strokeLinejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
         </svg>
         <p className="text-[10px] text-gray-400 leading-relaxed">
-          For general educational purposes only — not medical advice. Always consult a qualified dermatologist or healthcare professional before starting, stopping, or changing any treatment.
+          HairMap guides help organize personal records; they do not provide medical assessment or treatment advice.
         </p>
       </div>
 
@@ -177,7 +148,7 @@ export default async function ArticlePage({ params }: { params: { slug: string }
               const relMeta = CATEGORY_META[rel.category] ?? { color: 'text-gray-500', bg: 'bg-gray-50', border: 'border-gray-100', pill: 'bg-gray-100 text-gray-500' }
               return (
                 <Link key={rel.slug} href={`/learn/${rel.slug}`}
-                  className="flex items-center gap-3 bg-white rounded-2xl border px-4 py-3.5 active:scale-[0.99] transition-transform"
+                  className="flex items-center gap-3 bg-white rounded-2xl border px-4 py-3.5 transition-transform"
                   style={{ borderWidth: '0.5px', borderColor: '#f3f4f6' }}>
                   <div className={`w-9 h-9 rounded-xl ${relMeta.bg} flex items-center justify-center shrink-0`}>
                     <span className="text-sm">{CATEGORY_ICON[rel.category] ?? '📄'}</span>
@@ -186,7 +157,7 @@ export default async function ArticlePage({ params }: { params: { slug: string }
                     <p className="text-xs font-semibold text-gray-900 leading-snug line-clamp-2">{rel.title}</p>
                     <div className="flex items-center gap-1.5 mt-0.5">
                       {rel.tag && (
-                        <span className={`text-[9px] font-semibold`} style={{ color: rel.tag.style === 'green' ? '#10b981' : rel.tag.style === 'amber' ? '#d97706' : '#2563eb' }}>
+                        <span className={`text-[9px] font-semibold`} style={{ color: rel.tag.style === 'green' ? 'var(--color-primary)' : rel.tag.style === 'amber' ? '#d97706' : '#2563eb' }}>
                           {rel.tag.label}
                         </span>
                       )}

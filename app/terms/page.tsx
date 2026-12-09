@@ -1,15 +1,12 @@
 import Link from 'next/link'
 
 const glassCard = {
-  background: 'var(--bg-card)',
-  backdropFilter: 'blur(20px) saturate(1.8)',
-  WebkitBackdropFilter: 'blur(20px) saturate(1.8)',
-  border: '1px solid var(--bg-card-border)',
-  boxShadow: '0 4px 24px rgba(0,0,0,0.06)',
-  borderRadius: 24,
+  background: 'var(--bg-card)',  border: '1px solid var(--bg-card-border)',
+  boxShadow: 'none',
+  borderRadius: 12,
 } as const
 
-const LAST_UPDATED = 'November 2, 2026'
+const LAST_UPDATED = 'November 4, 2026'
 
 export default function TermsPage() {
   return (
@@ -22,7 +19,7 @@ export default function TermsPage() {
         <Link href="/" className="flex items-center gap-2">
           <div
             className="w-8 h-8 rounded-xl flex items-center justify-center"
-            style={{ background: 'linear-gradient(135deg, #059669, #10b981)' }}
+            style={{ background: 'var(--brand-gradient)' }}
           >
             <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
               <circle cx="8" cy="8" r="3" fill="white" />
@@ -66,7 +63,7 @@ export default function TermsPage() {
 
           <Section title="1. Agreement to terms">
             <p>By accessing or using HairMap (&quot;the Service&quot;), you agree to be bound by these Terms of Service (&quot;Terms&quot;). If you do not agree, do not use the Service.</p>
-            <p>These Terms apply to all users of the Service, including free users, Pro subscribers, and Clinic plan subscribers.</p>
+            <p>These Terms apply to all users of the Service, including free users and Pro subscribers.</p>
           </Section>
 
           <Section title="2. Description of the service">
@@ -111,10 +108,10 @@ export default function TermsPage() {
 
           <Section title="6. Subscription and payment">
             <p><strong>Free plan:</strong> Available to all users at no charge, with the limitations described on our pricing page.</p>
-            <p><strong>Pro plan:</strong> $12/month or $99/year (billed annually). Provides unlimited photos, AI analysis, and the full article library.</p>
-            <p><strong>Clinic plan:</strong> $49/month per clinic. Includes patient management features for up to 50 patients.</p>
-            <p>Payments are processed by Paddle. By subscribing, you agree to Paddle&apos;s terms of service. Subscriptions automatically renew unless cancelled.</p>
-            <p><strong>Refund policy:</strong> We offer a 7-day money-back guarantee for first-time Pro subscribers. Contact us within 7 days of your first payment to request a full refund. Subsequent billing periods are non-refundable.</p>
+            <p><strong>Pro plan:</strong> Web pricing is $12/month or $99/year. Android pricing is shown in Google Play and may vary by region. Pro provides unlimited photos, AI analysis every 30 days, and the full article library.</p>
+            <p>Clinic features and subscriptions are not currently available.</p>
+            <p>Web payments are processed by Paddle. Android in-app subscriptions are processed by Google Play. Subscriptions automatically renew unless cancelled through the payment provider used to subscribe.</p>
+            <p><strong>Refund policy:</strong> Web Pro subscriptions have a 7-day money-back guarantee for first-time subscribers. Refunds for Google Play purchases follow Google Play&apos;s refund process.</p>
             <p>We reserve the right to change subscription prices with 30 days&apos; notice. Existing subscribers will be notified by email before any price change takes effect.</p>
           </Section>
 
@@ -125,7 +122,7 @@ export default function TermsPage() {
               <li>Upload content that is illegal, harmful, threatening, or abusive.</li>
               <li>Attempt to reverse-engineer, hack, or otherwise tamper with the Service.</li>
               <li>Use automated tools to scrape or abuse the Service.</li>
-              <li>Share your account credentials with others (each subscription covers one user unless you are on the Clinic plan).</li>
+              <li>Share your account credentials with others (each subscription covers one user ).</li>
               <li>Upload photos that are not of yourself or that you do not have the right to upload.</li>
             </ul>
           </Section>
@@ -152,7 +149,7 @@ export default function TermsPage() {
           </Section>
 
           <Section title="11. Termination">
-            <p>You may delete your account at any time from your account settings.</p>
+            <p>You may delete your account from Account settings or request deletion at hair-map.vercel.app/delete-account. Deleting your HairMap account does not cancel a subscription. Cancel web subscriptions through Paddle and Android subscriptions in Google Play separately before deleting your account.</p>
             <p>We may suspend or terminate your access if you violate these Terms, engage in fraudulent activity, or abuse the Service. In such cases, we may or may not provide a refund at our discretion.</p>
           </Section>
 

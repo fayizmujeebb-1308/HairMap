@@ -2,8 +2,13 @@ export const dynamic = 'force-dynamic'
 
 import { createClient } from '@/lib/supabase/server'
 import { NextResponse } from 'next/server'
+import { claimAIRequest, releaseAnalysisRequest } from '@/lib/ai-quota'
+import { readAllRows, type PhotoHistoryRow } from '@/lib/history'
 
-export async function POST() {
+export async function POST(request: Request) {
+  if (request.headers.get('x-hairmap-ai-consent') !== 'yes') {
+    return NextResponse.json({ error: 'Confirm photo and tracking-data sharing before requesting an AI summary.' }, { status: 400 })
+  }
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
@@ -36,7 +41,7 @@ export async function POST() {
   if (!isWhitelisted) {
     const thirtyDaysAgo = new Date()
     thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30)
-    const { data: recentAnalysis } = await supabase
+    const { data: recentAnalysis, error: historyError } = await supabase
       .from('ai_analyses')
       .select('id, created_at')
       .eq('user_id', user.id)
@@ -44,6 +49,7 @@ export async function POST() {
       .limit(1)
       .maybeSingle()
 
+    if (historyError) return NextResponse.json({ error: 'Your summary history could not be checked.' }, { status: 503 })
     if (recentAnalysis) {
       const nextAvailable = new Date(recentAnalysis.created_at)
       nextAvailable.setDate(nextAvailable.getDate() + 30)
@@ -53,27 +59,18 @@ export async function POST() {
     }
   }
 
+  const quota = await claimAIRequest(supabase, 'analysis')
+  if (quota.error || !quota.requestId) return NextResponse.json({ error: quota.error }, { status: quota.status })
+  let saved = false
+  try {
   // Fetch everything needed
-  const [{ data: profile }, { data: photos }, { data: logs }, { data: stack }] = await Promise.all([
-    supabase.from('profiles').select('first_name, norwood_stage, created_at').eq('user_id', user.id).single(),
-    supabase.from('progress_photos').select('taken_at, angle, storage_path').eq('user_id', user.id).order('taken_at', { ascending: true }),
-    supabase.from('treatment_logs').select('taken_at').eq('user_id', user.id).order('taken_at', { ascending: false }),
-    supabase.from('treatment_stack').select('treatment_name, frequency').eq('user_id', user.id).eq('is_active', true),
+  const [photos, logs] = await Promise.all([
+    readAllRows<PhotoHistoryRow>((from, to) => supabase.from('progress_photos').select('id, taken_at, angle, storage_path').eq('user_id', user.id).order('taken_at').order('id').range(from, to)),
+    readAllRows<{ taken_at: string }>((from, to) => supabase.from('treatment_logs').select('taken_at').eq('user_id', user.id).eq('skipped', false).eq('entry_kind', 'completed').order('id').range(from, to)),
   ])
 
-  // Calculate stats
-  const logDates = new Set((logs ?? []).map((l: { taken_at: string }) => l.taken_at.split('T')[0]))
-  const daysTracked = Math.max(1, Math.floor((Date.now() - new Date(profile?.created_at ?? Date.now()).getTime()) / 86400000))
-  const adherence = Math.min(100, Math.round((logDates.size / daysTracked) * 100))
-
-  // Streak
-  let streak = 0
-  const d = new Date()
-  while (logDates.has(d.toISOString().split('T')[0])) { streak++; d.setDate(d.getDate() - 1) }
-
-  const treatments = (stack ?? []).map((s: { treatment_name: string; frequency: string }) => s.treatment_name).join(', ') || 'None logged'
+  // Use routine log counts and photo metadata only; never send treatment names or health classifications.
   const photoCount = (photos ?? []).length
-  const norwood = profile?.norwood_stage ? `Stage ${profile.norwood_stage}` : 'Not assessed'
 
   // Get signed URLs for up to 6 photos (spread across timeline)
   const selectedPhotos = photos && photos.length > 0
@@ -87,44 +84,37 @@ export async function POST() {
   }
 
   // Build prompt
-  const statsText = `
-User: ${profile?.first_name ?? 'User'}
-Starting Norwood stage: ${norwood}
-Days tracked: ${daysTracked}
-Treatment adherence: ${adherence}%
-Current streak: ${streak} days
-Total doses logged: ${logs?.length ?? 0}
-Active treatments: ${treatments}
-Progress photos taken: ${photoCount}
-  `.trim()
+  const photoDates = selectedPhotos
+    .map((photo: { taken_at: string; angle: string }) => `${photo.angle}: ${new Date(photo.taken_at).toLocaleDateString('en-US')}`)
+    .join('; ') || 'None'
+  const statsText = `Routine log entries: ${logs?.length ?? 0}\nProgress photos saved: ${photoCount}\nSelected photo dates and angles: ${photoDates}`
 
   const messages: { role: string; content: unknown }[] = [
     {
       role: 'system',
-      content: `You are a hair loss progress analyst for HairMap, a men's hair tracking app.
-Your job is to give a specific, honest, useful analysis — not generic advice.
-${photoUrls.length > 0 ? `You have been given progress photos. Look carefully at each one and describe what you actually see: hair density, hairline shape, crown coverage, any visible thinning patterns, scalp visibility. Be specific about what you observe in the images — do not be vague.` : ''}
-Structure your response in exactly these sections with bold headers:
-- **What I See** (describe specifically what the photos show OR if no photos, what the tracking data reveals about their habits)
-- **Treatment Adherence** (specific comment on their ${adherence}% adherence and ${streak}-day streak — is this good or bad?)
-- **What's Working** (specific positives — be honest, don't invent positives if there aren't any)
-- **What to Watch** (specific concern or area to improve — no diagnoses, no medical claims)
-- **Your Next 30 Days** (one concrete, specific action they should take)
-Be direct and specific. No filler sentences. No "it's great that you're tracking". Under 280 words.`,
+      content: `You create a non-medical progress summary for HairMap, a personal hair-care tracking app.
+Use only the saved dates, photo count, angle labels, and logging activity provided. If photos are present, comment only on whether their framing, angle, or lighting appears comparable. Do not describe hair density, scalp visibility, hair loss, symptoms, or physical changes.
+Do not diagnose, assess a health condition, infer whether a treatment is working, or recommend starting, stopping, or changing any product or treatment. Do not call adherence good or bad. If the user needs medical interpretation, briefly suggest discussing it with a healthcare professional.
+Structure the response in exactly these sections with bold headers:
+- **Your Photo Record** (dates, angles, and any limits to comparing the photos)
+- **Your Tracking Activity** (factual counts and dates only)
+- **A Useful Next Step** (one practical photo or logging step, not treatment advice)
+Be concise, specific, neutral, and under 180 words.`,
     },
     {
       role: 'user',
       content: photoUrls.length > 0
         ? [
-            { type: 'text', text: `My hair loss tracking data:\n\n${statsText}\n\nAnalyse my progress based on this data and the photos below. Be specific about what you see in the photos.` },
+            { type: 'text', text: `My personal tracking data:\n\n${statsText}\n\nSummarize this record using the instructions above. Do not assess medical conditions or treatment results.` },
             ...photoUrls.map(url => ({ type: 'image_url', image_url: { url } })),
           ]
-        : `My hair loss tracking data:\n\n${statsText}\n\nNo photos uploaded yet. Analyse my progress based on the tracking data only and be specific about what the numbers mean.`,
+        : `My personal tracking data:\n\n${statsText}\n\nNo photos are available. Summarize the tracking dates and counts only, using the instructions above.`,
     },
   ]
 
   const response = await fetch('https://openrouter.ai/api/v1/chat/completions', {
     method: 'POST',
+    signal: AbortSignal.timeout(45000),
     headers: {
       'Authorization': `Bearer ${process.env.OPENROUTER_API_KEY}`,
       'Content-Type': 'application/json',
@@ -139,23 +129,27 @@ Be direct and specific. No filler sentences. No "it's great that you're tracking
   })
 
   if (!response.ok) {
-    const err = await response.text()
-    console.error('OpenRouter error:', err)
+    console.error('AI summary provider returned status:', response.status)
     return NextResponse.json({ error: 'AI service unavailable' }, { status: 502 })
   }
 
   const result = await response.json()
-  const analysis = result.choices?.[0]?.message?.content ?? ''
+  const analysis = result.choices?.[0]?.message?.content
+  if (typeof analysis !== 'string' || !analysis.trim()) return NextResponse.json({ error: 'The summary could not be generated. Please try again.' }, { status: 502 })
 
   // Save analysis to DB
-  await supabase.from('ai_analyses').insert({
+  const { error: saveError } = await supabase.from('ai_analyses').insert({
     user_id: user.id,
     analysis,
-    adherence,
-    streak,
     photo_count: photoCount,
-    treatments,
   }).select()
+  if (saveError) return NextResponse.json({ error: 'Your summary could not be saved. Please try again later.' }, { status: 503 })
+  saved = true
 
-  return NextResponse.json({ analysis, adherence, streak, daysTracked })
+  return NextResponse.json({ analysis })
+  } catch {
+    return NextResponse.json({ error: 'Your summary could not be generated. Please try again later.' }, { status: 502 })
+  } finally {
+    if (!saved) await releaseAnalysisRequest(quota.requestId, user.id)
+  }
 }

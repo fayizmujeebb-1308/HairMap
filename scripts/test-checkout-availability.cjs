@@ -1,0 +1,52 @@
+const fs = require('fs')
+const vm = require('vm')
+const assert = require('node:assert/strict')
+const React = require('react')
+const {renderToStaticMarkup} = require('react-dom/server')
+const ts = require('typescript')
+const source = ts.transpileModule(fs.readFileSync('app/upgrade/UpgradeClient.tsx','utf8'), {
+  compilerOptions: {module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.React,esModuleInterop:true},
+}).outputText
+function render({native=true,annual=false,products=[],paddle=true,monthly='web-monthly',yearly='web-yearly',account=true}={}) {
+  let hook=0,notice='',purchaseCalls=0
+  const states=[annual,paddle,false,native,products,'']
+  const hooks={...React,useEffect:()=>{},useState:()=>{
+    const index=hook++
+    return [states[index],value=>{if(index===5)notice=value}]
+  }}
+  const module={exports:{}}
+  vm.runInNewContext(source,{module,exports:module.exports,React,
+    require:name=>name==='react'?hooks:name==='next/link'?{__esModule:true,default:({children,...props})=>React.createElement('a',props,children)}:{isNativeApp:()=>native,playBilling:{purchase:()=>{purchaseCalls++}}},
+    process:{env:{}},window:{},
+  })
+  const tree=module.exports.default({userEmail:'',userId:'fixture-user',priceIdMonthly:monthly,priceIdYearly:yearly,paddleAccount:account?{hairmap_user_id:'fixture-user',hairmap_account_signature:'fixture-signature'}:null})
+  let checkout
+  function walk(node){
+    if(Array.isArray(node)){node.forEach(walk);return}
+    if(!React.isValidElement(node))return
+    if(node.type==='button'&&node.props.onClick?.name==='handleCheckout')checkout=node
+    walk(node.props.children)
+  }
+  walk(tree)
+  assert.ok(checkout)
+  return {disabled:checkout.props.disabled,html:renderToStaticMarkup(tree),click:checkout.props.onClick,getNotice:()=>notice,getPurchaseCalls:()=>purchaseCalls}
+}
+let unavailable=render()
+assert.equal(unavailable.disabled,true)
+assert.match(unavailable.html,/Subscriptions unavailable/)
+assert.match(unavailable.html,/href="\/dashboard"[^>]*>Continue with free features/)
+assert.doesNotMatch(unavailable.html,/\$12|\$99/)
+unavailable.click()
+assert.equal(unavailable.getPurchaseCalls(),0)
+assert.match(unavailable.getNotice(),/free features/)
+assert.equal(render({products:[{productId:'hairmap_pro_monthly',price:'$11.99'}]}).disabled,false)
+assert.equal(render({annual:true,products:[{productId:'hairmap_pro_monthly',price:'$11.99'}]}).disabled,true)
+assert.equal(render({annual:true,products:[{productId:'hairmap_pro_yearly',price:'$99.99'}]}).disabled,false)
+assert.equal(render({products:[{productId:'hairmap_pro_monthly',price:'  '}]}).disabled,true)
+assert.equal(render({native:false,monthly:'',yearly:''}).disabled,true)
+assert.equal(render({native:false,paddle:false}).disabled,true)
+assert.equal(render({native:false}).disabled,false)
+assert.equal(render({native:false,account:false}).disabled,true)
+assert.match(render({native:false,annual:true}).html,/\$99<\/span>/)
+assert.doesNotMatch(render({native:false,annual:true}).html,/\$8\.25<\/span>/)
+console.log('Passed checkout availability, real-price rendering, missing-price blocking, and unavailable-purchase guard checks.')

@@ -1,14 +1,14 @@
 'use client'
 import Link from 'next/link'
 import { useState } from 'react'
+import { useEffect } from 'react'
+import { isNativeApp, playBilling, type PlayProduct } from '@/lib/billing/native'
 
 const glassCard = {
   background: 'var(--bg-card)',
-  backdropFilter: 'blur(20px) saturate(1.8)',
-  WebkitBackdropFilter: 'blur(20px) saturate(1.8)',
   border: '1px solid var(--bg-card-border)',
-  boxShadow: 'var(--bg-card-shadow)',
-  borderRadius: 24,
+  boxShadow: 'none',
+  borderRadius: 12,
 } as const
 
 const FREE_FEATURES = [
@@ -21,29 +21,17 @@ const FREE_FEATURES = [
 
 const PRO_FEATURES = [
   'Unlimited progress photos',
-  'AI hair analysis (on-demand)',
-  'Full article library — 20+ guides',
+  'AI hair analysis every 30 days',
+  'Full article library',
   'Advanced streak & adherence analytics',
-  'Export your data anytime',
   'Priority support',
   'Early access to new features',
-]
-
-const CLINIC_FEATURES = [
-  'Everything in Pro',
-  'Up to 50 patient accounts',
-  'Clinic dashboard & overview',
-  'Patient progress reporting',
-  'Custom branding (logo + colors)',
-  'Bulk patient onboarding',
-  'Dedicated account manager',
-  'HIPAA-ready data handling',
 ]
 
 const FAQ = [
   {
     q: 'Can I cancel anytime?',
-    a: 'Yes — cancel from your account settings with one click, no questions asked. Your Pro access continues until the end of your billing period.',
+    a: 'Manage Android subscriptions in Google Play and web subscriptions through Paddle. Cancelling renewal keeps access until the end of the paid billing period.',
   },
   {
     q: 'Is there a free trial?',
@@ -51,30 +39,40 @@ const FAQ = [
   },
   {
     q: 'What does the AI analysis do?',
-    a: 'When you tap "Analyse my hair," our AI reviews your latest photo and gives you a detailed assessment of density, coverage, and regrowth progress — completely on-demand, never automatic.',
+    a: 'When you request an analysis, selected progress photos and tracking information are sent to OpenRouter for informational insights. Pro photo analysis is available once every 30 days; results are not a diagnosis.',
   },
   {
     q: 'Is my data private?',
-    a: 'Your photos and health data are stored securely and never shared with third parties. You can export or delete everything at any time.',
+    a: 'Your records are linked to your account. Requested AI features send selected photos, messages, and relevant tracking context to OpenRouter. You can delete your account in Settings or contact support about your data.',
   },
   {
     q: 'What payment methods do you accept?',
-    a: 'We accept all major credit and debit cards, Apple Pay, and Google Pay — processed securely via Paddle.',
+    a: 'Android subscriptions are securely processed by Google Play. Available payment options are shown at checkout.',
   },
   {
     q: 'Do you offer refunds?',
-    a: 'If you\'re not satisfied within 7 days of your first Pro payment, contact us and we\'ll refund you in full.',
+    a: 'Google Play purchases follow Google Play’s refund process. For web purchases, contact support about the web refund terms.',
   },
 ]
 
 export default function PricingPage() {
   const [annual, setAnnual] = useState(false)
   const [openFaq, setOpenFaq] = useState<number | null>(null)
+  const [native, setNative] = useState(false)
+  const [playProducts, setPlayProducts] = useState<PlayProduct[]>([])
+
+  useEffect(() => {
+    if (!isNativeApp()) return
+    setNative(true)
+    void playBilling.queryProducts().then(result => setPlayProducts(result.products)).catch(() => {})
+  }, [])
 
   const proMonthly = 12
   const proAnnual = 99
   const proAnnualPerMonth = (proAnnual / 12).toFixed(2)
   const savings = Math.round(100 - (proAnnual / (proMonthly * 12)) * 100)
+  const playMonthly = playProducts.find(product => product.productId === 'hairmap_pro_monthly')?.price
+  const playAnnual = playProducts.find(product => product.productId === 'hairmap_pro_yearly')?.price
 
   return (
     <div
@@ -86,7 +84,7 @@ export default function PricingPage() {
         <Link href="/" className="flex items-center gap-2">
           <div
             className="w-8 h-8 rounded-xl flex items-center justify-center"
-            style={{ background: 'linear-gradient(135deg, #059669, #10b981)' }}
+            style={{ background: 'var(--brand-gradient)' }}
           >
             <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
               <circle cx="8" cy="8" r="3" fill="white" />
@@ -98,7 +96,7 @@ export default function PricingPage() {
         <Link
           href="/login"
           className="text-sm font-semibold px-4 py-2 rounded-xl transition-opacity active:opacity-70"
-          style={{ color: '#059669' }}
+          style={{ color: 'var(--color-primary)' }}
         >
           Sign in
         </Link>
@@ -123,7 +121,7 @@ export default function PricingPage() {
           <button
             onClick={() => setAnnual(a => !a)}
             className="relative w-12 h-6 rounded-full transition-colors duration-200"
-            style={{ background: annual ? 'linear-gradient(135deg, #059669, #10b981)' : 'rgba(229,231,235,0.8)' }}
+            style={{ background: annual ? 'var(--brand-gradient)' : 'rgba(229,231,235,0.8)' }}
           >
             <span
               className="absolute top-1 w-4 h-4 rounded-full bg-white shadow transition-transform duration-200"
@@ -132,17 +130,17 @@ export default function PricingPage() {
           </button>
           <span className={`text-sm font-semibold ${annual ? 'text-gray-900' : 'text-gray-400'}`}>
             Annual
-            <span
+            {!native && <span
               className="ml-2 text-[10px] font-bold px-1.5 py-0.5 rounded-full"
-              style={{ background: 'rgba(16,185,129,0.12)', color: '#059669' }}
+              style={{ background: 'rgba(16,185,129,0.12)', color: 'var(--color-primary)' }}
             >
               Save {savings}%
-            </span>
+            </span>}
           </span>
         </div>
 
         {/* Pricing cards */}
-        <div className="grid md:grid-cols-3 gap-5 mb-16">
+        <div className="grid md:grid-cols-2 gap-5 mb-16">
 
           {/* Free */}
           <div style={{ ...glassCard, padding: '28px 24px' }}>
@@ -184,13 +182,13 @@ export default function PricingPage() {
               ...glassCard,
               padding: '28px 24px',
               border: '1.5px solid rgba(16,185,129,0.30)',
-              boxShadow: '0 8px 40px rgba(16,185,129,0.14)',
+              boxShadow: 'none',
             }}
           >
             {/* Popular badge */}
             <div
               className="absolute -top-3 left-1/2 -translate-x-1/2 px-3 py-1 rounded-full text-[10px] font-bold text-white"
-              style={{ background: 'linear-gradient(135deg, #059669, #10b981)' }}
+              style={{ background: 'var(--brand-gradient)' }}
             >
               Most popular
             </div>
@@ -198,20 +196,20 @@ export default function PricingPage() {
             <p className="text-[10px] text-primary font-bold uppercase tracking-widest mb-4">Pro</p>
             <div className="flex items-end gap-1 mb-1">
               <span className="font-serif text-4xl text-gray-900">
-                {annual ? `$${proAnnualPerMonth}` : `$${proMonthly}`}
+                {native ? (annual ? playAnnual ?? 'See price' : playMonthly ?? 'See price') : annual ? `$${proAnnualPerMonth}` : `$${proMonthly}`}
               </span>
-              <span className="text-sm text-gray-400 mb-1">/mo</span>
+              <span className="text-sm text-gray-400 mb-1">{native ? (annual ? '/year' : '/month') : '/mo'}</span>
             </div>
             <p className="text-xs text-gray-400 mb-8">
-              {annual ? `Billed annually ($${proAnnual}/yr)` : 'Billed monthly · or $99/yr'}
+              {native ? 'Subscription price and renewal terms are confirmed by Google Play.' : annual ? `Billed annually ($${proAnnual}/yr)` : 'Billed monthly · or $99/yr'}
             </p>
 
             <Link
               href="/upgrade"
               className="block w-full py-3.5 rounded-2xl text-sm font-semibold text-center text-white mb-8 transition-opacity active:opacity-80"
               style={{
-                background: 'linear-gradient(135deg, #059669, #10b981)',
-                boxShadow: '0 6px 20px rgba(16,185,129,0.32)',
+                background: 'var(--brand-gradient)',
+                boxShadow: 'none',
               }}
             >
               Upgrade to Pro
@@ -222,7 +220,7 @@ export default function PricingPage() {
                 <li key={f} className="flex items-start gap-2.5">
                   <div
                     className="w-4 h-4 rounded-full flex items-center justify-center shrink-0 mt-0.5"
-                    style={{ background: 'linear-gradient(135deg, #059669, #10b981)' }}
+                    style={{ background: 'var(--brand-gradient)' }}
                   >
                     <svg width="8" height="8" viewBox="0 0 8 8" fill="none">
                       <path d="M1.5 4l1.5 1.5L6.5 2" stroke="white" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" />
@@ -234,43 +232,7 @@ export default function PricingPage() {
             </ul>
           </div>
 
-          {/* Clinic */}
-          <div style={{ ...glassCard, padding: '28px 24px' }}>
-            <p className="text-[10px] text-gray-400 uppercase tracking-widest font-bold mb-4">Clinic</p>
-            <div className="flex items-end gap-1 mb-1">
-              <span className="font-serif text-4xl text-gray-900">$49</span>
-              <span className="text-sm text-gray-400 mb-1">/mo</span>
-            </div>
-            <p className="text-xs text-gray-400 mb-8">Per clinic · up to 50 patients</p>
 
-            <Link
-              href="/clinic"
-              className="block w-full py-3.5 rounded-2xl text-sm font-semibold text-center mb-8 transition-opacity active:opacity-70"
-              style={{
-                background: 'rgba(16,185,129,0.08)',
-                color: '#059669',
-                border: '1px solid rgba(16,185,129,0.20)',
-              }}
-            >
-              Learn more →
-            </Link>
-
-            <ul className="space-y-3">
-              {CLINIC_FEATURES.map(f => (
-                <li key={f} className="flex items-start gap-2.5">
-                  <div
-                    className="w-4 h-4 rounded-full flex items-center justify-center shrink-0 mt-0.5"
-                    style={{ background: 'rgba(16,185,129,0.10)' }}
-                  >
-                    <svg width="8" height="8" viewBox="0 0 8 8" fill="none">
-                      <path d="M1.5 4l1.5 1.5L6.5 2" stroke="#10b981" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" />
-                    </svg>
-                  </div>
-                  <span className="text-sm text-gray-600 leading-snug">{f}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
         </div>
 
         {/* Feature comparison table */}
@@ -284,8 +246,7 @@ export default function PricingPage() {
                 <tr style={{ borderBottom: '1px solid rgba(229,231,235,0.4)' }}>
                   <th className="text-left px-6 py-3 text-xs text-gray-400 font-semibold w-1/2">Feature</th>
                   <th className="text-center px-4 py-3 text-xs text-gray-400 font-semibold">Free</th>
-                  <th className="text-center px-4 py-3 text-xs font-bold" style={{ color: '#059669' }}>Pro</th>
-                  <th className="text-center px-4 py-3 text-xs text-gray-400 font-semibold">Clinic</th>
+                  <th className="text-center px-4 py-3 text-xs font-bold" style={{ color: 'var(--color-primary)' }}>Pro</th>
                 </tr>
               </thead>
               <tbody>
@@ -295,20 +256,15 @@ export default function PricingPage() {
                   ['Streak tracking', '✓', '✓', '✓'],
                   ['AI hair analysis', '—', '✓', '✓'],
                   ['Educational articles', '3/month', 'Unlimited', 'Unlimited'],
-                  ['Data export', '—', '✓', '✓'],
-                  ['Patient management', '—', '—', '✓'],
-                  ['Clinic dashboard', '—', '—', '✓'],
-                  ['Custom branding', '—', '—', '✓'],
                   ['Priority support', '—', '✓', '✓'],
-                ].map(([feature, free, pro, clinic], i) => (
+                ].map(([feature, free, pro], i) => (
                   <tr
                     key={feature}
                     style={{ borderBottom: i < 9 ? '1px solid rgba(229,231,235,0.3)' : undefined }}
                   >
                     <td className="px-6 py-3.5 text-sm text-gray-700">{feature}</td>
                     <td className="px-4 py-3.5 text-center text-sm text-gray-400">{free}</td>
-                    <td className="px-4 py-3.5 text-center text-sm font-semibold" style={{ color: '#059669' }}>{pro}</td>
-                    <td className="px-4 py-3.5 text-center text-sm text-gray-500">{clinic}</td>
+                    <td className="px-4 py-3.5 text-center text-sm font-semibold" style={{ color: 'var(--color-primary)' }}>{pro}</td>
                   </tr>
                 ))}
               </tbody>
@@ -325,7 +281,7 @@ export default function PricingPage() {
             {FAQ.map((item, i) => (
               <div
                 key={i}
-                style={{ ...glassCard, padding: 0, borderRadius: 16 }}
+                style={{ ...glassCard, padding: 0, borderRadius: 10 }}
                 className="overflow-hidden"
               >
                 <button
@@ -363,15 +319,15 @@ export default function PricingPage() {
             Start tracking today
           </p>
           <p className="text-sm text-gray-500 mb-8 max-w-xs mx-auto leading-relaxed">
-            Join thousands of men taking their hair recovery seriously.
+            Keep your hair-care routine and photo history in one place.
           </p>
           <div className="flex flex-col sm:flex-row gap-3 justify-center">
             <Link
               href="/login"
               className="px-8 py-3.5 rounded-2xl text-sm font-semibold text-white"
               style={{
-                background: 'linear-gradient(135deg, #059669, #10b981)',
-                boxShadow: '0 6px 20px rgba(16,185,129,0.32)',
+                background: 'var(--brand-gradient)',
+                boxShadow: 'none',
               }}
             >
               Get started free
@@ -381,7 +337,7 @@ export default function PricingPage() {
               className="px-8 py-3.5 rounded-2xl text-sm font-semibold"
               style={{
                 background: 'var(--bg-card)',
-                color: '#059669',
+                color: 'var(--color-primary)',
                 border: '1px solid rgba(16,185,129,0.20)',
               }}
             >

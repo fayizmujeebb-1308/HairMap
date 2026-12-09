@@ -33,7 +33,7 @@ export default function ForgotPasswordPage() {
   if (sent) {
     return (
       <div className="w-full max-w-md text-center">
-        <div className="bg-white rounded-card border border-gray-200 p-8 shadow-sm" style={{ borderWidth: '0.5px' }}>
+        <div className="bg-white rounded-card border border-gray-200 p-8 " style={{ borderWidth: '0.5px' }}>
           <div className="w-16 h-16 bg-primary-light rounded-full flex items-center justify-center mx-auto mb-6">
             <svg className="w-8 h-8 text-primary" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M5 13l4 4L19 7" />
@@ -51,7 +51,7 @@ export default function ForgotPasswordPage() {
 
   return (
     <div className="w-full max-w-md">
-      <div className="bg-white rounded-card border border-gray-200 p-8 shadow-sm" style={{ borderWidth: '0.5px' }}>
+      <div className="bg-white rounded-card border border-gray-200 p-8 " style={{ borderWidth: '0.5px' }}>
         <h1 className="font-serif text-2xl text-gray-900 mb-1">Reset your password</h1>
         <p className="text-gray-500 text-sm mb-8">Enter your email and we&apos;ll send you a reset link</p>
 
@@ -61,7 +61,7 @@ export default function ForgotPasswordPage() {
           </div>
         )}
 
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form method="post" onSubmit={handleSubmit} className="space-y-4">
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1.5">Email</label>
             <input

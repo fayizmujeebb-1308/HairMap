@@ -25,7 +25,7 @@ export default async function WelcomePage() {
       {/* Header */}
       <header className="px-6 py-5 flex items-center justify-between border-b border-gray-100" style={{ borderWidth: '0.5px' }}>
         <div className="flex items-center gap-2">
-          <div className="w-8 h-8 rounded-xl flex items-center justify-center shadow-sm" style={{ background: '#3a9d7f' }}>
+          <div className="w-8 h-8 rounded-xl flex items-center justify-center " style={{ background: '#3a9d7f' }}>
             <svg width="22" height="22" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
               <rect x="18" y="12" width="14" height="76" rx="7" fill="white"/>
               <rect x="68" y="12" width="14" height="76" rx="7" fill="white"/>
@@ -46,15 +46,15 @@ export default async function WelcomePage() {
       <section className="flex-1 flex flex-col items-center justify-center px-6 py-20 text-center">
         <div className="inline-flex items-center gap-2 bg-primary-light text-primary text-xs font-medium px-3 py-1.5 rounded-full mb-8">
           <span className="w-1.5 h-1.5 rounded-full bg-primary"></span>
-          Professional Hair Health Platform
+          Personal hair-care tracking
         </div>
 
         <h1 className="font-serif text-4xl sm:text-5xl md:text-6xl text-gray-900 leading-tight mb-6 max-w-3xl">
-          Track, Preserve and Restore Your Hair
+          Keep your hair-care routine and progress together
         </h1>
 
         <p className="text-gray-500 text-lg sm:text-xl max-w-xl mb-10 leading-relaxed">
-          Professional hair health tracking and long-term progress monitoring. Know exactly what your hair will look like in the future.
+          Log treatments, set reminders, and compare consistent photos over time—all in one place.
         </p>
 
         <div className="flex flex-col sm:flex-row gap-3 w-full max-w-sm">
@@ -78,23 +78,23 @@ export default async function WelcomePage() {
       <section className="px-6 py-12 border-t border-gray-100" style={{ borderWidth: '0.5px' }}>
         <div className="max-w-3xl mx-auto grid grid-cols-3 gap-8 text-center">
           <div>
-            <p className="font-serif text-3xl text-gray-900">7</p>
+            <p className="font-serif text-3xl text-gray-900">6</p>
             <p className="text-gray-500 text-sm mt-1">Photo angles tracked</p>
           </div>
           <div>
-            <p className="font-serif text-3xl text-gray-900">AI</p>
-            <p className="text-gray-500 text-sm mt-1">Powered analysis</p>
+            <p className="font-serif text-2xl text-gray-900">Routine</p>
+            <p className="text-gray-500 text-sm mt-1">Treatments and reminders</p>
           </div>
           <div>
-            <p className="font-serif text-3xl text-gray-900">10yr</p>
-            <p className="text-gray-500 text-sm mt-1">Hair forecasting</p>
+            <p className="font-serif text-2xl text-gray-900">Progress</p>
+            <p className="text-gray-500 text-sm mt-1">Photos over time</p>
           </div>
         </div>
       </section>
 
       {/* Footer */}
       <footer className="px-6 py-5 border-t border-gray-100 flex items-center justify-between text-xs text-gray-400" style={{ borderWidth: '0.5px' }}>
-        <span>© 2025 HairMap</span>
+        <span>© 2026 HairMap</span>
         <div className="flex gap-4">
           <Link href="/privacy" className="hover:text-gray-600 transition-colors">Privacy</Link>
           <Link href="/terms" className="hover:text-gray-600 transition-colors">Terms</Link>

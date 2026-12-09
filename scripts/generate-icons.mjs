@@ -1,40 +1,52 @@
 /**
- * Run once: node scripts/generate-icons.mjs
- * Generates PNG icons for PWA using sharp (already in most Next.js projects).
- * If sharp is missing: npm install sharp --save-dev
+ * Regenerate the PWA and Android launcher icons from the approved brand mark.
+ * Run with: node scripts/generate-icons.mjs
  */
-import { createRequire } from 'module'
-import fs from 'fs'
-import path from 'path'
-import { fileURLToPath } from 'url'
+import { createRequire } from 'node:module'
+import fs from 'node:fs/promises'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url))
-const outDir    = path.join(__dirname, '..', 'public', 'icons')
-if (!fs.existsSync(outDir)) fs.mkdirSync(outDir, { recursive: true })
-
-const SIZES = [192, 512, 180, 152]
-
-// Build an SVG for each size then rasterise with sharp
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
+const source = path.join(root, 'android', 'hairmap_icon_v2.png')
 const require = createRequire(import.meta.url)
-let sharp
-try { sharp = require('sharp') } catch { console.error('Install sharp: npm i -D sharp'); process.exit(1) }
+const sharp = require('sharp')
+const green = { r: 29, g: 158, b: 117 }
 
-for (const size of SIZES) {
-  const pad   = Math.round(size * 0.20)
-  const thick = Math.round(size * 0.12)
-  const mid   = size / 2
-  const r     = Math.round(size * 0.22)
-
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">
-  <rect width="${size}" height="${size}" rx="${r}" fill="#1D9E75"/>
-  <rect x="${pad}" y="${pad}" width="${thick}" height="${size - pad * 2}" fill="white"/>
-  <rect x="${size - pad - thick}" y="${pad}" width="${thick}" height="${size - pad * 2}" fill="white"/>
-  <rect x="${pad + thick}" y="${mid - thick / 2}" width="${size - (pad + thick) * 2}" height="${thick}" fill="white"/>
-</svg>`
-
-  const outFile = path.join(outDir, `icon-${size}x${size}.png`)
-  await sharp(Buffer.from(svg)).png().toFile(outFile)
-  console.log(`✓ ${outFile}`)
+async function generatePwaIcons() {
+  const output = path.join(root, 'public', 'icons')
+  await fs.mkdir(output, { recursive: true })
+  for (const size of [152, 180, 192, 512]) {
+    await sharp(source).resize(size, size).png().toFile(path.join(output, `icon-${size}x${size}.png`))
+  }
 }
 
-console.log('Icons generated.')
+async function generateAndroidIcons() {
+  const { data, info } = await sharp(source).ensureAlpha().raw().toBuffer({ resolveWithObject: true })
+  const foreground = Buffer.alloc(info.width * info.height * 4)
+  for (let i = 0; i < data.length; i += 4) {
+    const whiteness = Math.min(data[i], data[i + 1], data[i + 2])
+    const alpha = Math.max(0, Math.min(255, Math.round((whiteness - 110) * 255 / 145)))
+    foreground[i] = foreground[i + 1] = foreground[i + 2] = 255
+    foreground[i + 3] = alpha
+  }
+
+  const res = path.join(root, 'android', 'app', 'src', 'main', 'res')
+  const densities = { mdpi: 48, hdpi: 72, xhdpi: 96, xxhdpi: 144, xxxhdpi: 192 }
+  for (const [density, size] of Object.entries(densities)) {
+    const dir = path.join(res, `mipmap-${density}`)
+    const fg = await sharp(foreground, { raw: { width: info.width, height: info.height, channels: 4 } })
+      .resize(size, size).png().toBuffer()
+    const launcher = await sharp({ create: { width: size, height: size, channels: 3, background: green } })
+      .composite([{ input: fg }]).png().toBuffer()
+    await Promise.all([
+      fs.writeFile(path.join(dir, 'ic_launcher_foreground.png'), fg),
+      fs.writeFile(path.join(dir, 'ic_launcher.png'), launcher),
+      fs.writeFile(path.join(dir, 'ic_launcher_round.png'), launcher),
+    ])
+  }
+}
+
+await generatePwaIcons()
+await generateAndroidIcons()
+console.log('PWA and Android launcher icons generated.')

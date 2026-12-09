@@ -1,68 +1,19 @@
 'use client'
 
-import { useState, useTransition } from 'react'
+import { useState, useRef } from 'react'
+import HealthIcon from '@/app/components/HealthIcon'
 import { useRouter } from 'next/navigation'
-import { addToStack, applyTemplate, removeFromStack } from '@/app/actions/treatment'
+import { addToStack, removeFromStack } from '@/app/actions/treatment'
 import { createClient } from '@/lib/supabase/client'
 import { useEffect } from 'react'
 
-/* ────── Protocol templates ────── */
-const TEMPLATES = [
-  {
-    id: 'gold',
-    name: 'Gold Standard',
-    description: 'Dermatologist-endorsed first-line protocol for androgenetic alopecia',
-    badge: '⭐ Most recommended',
-    badgeColor: 'bg-primary/10 text-primary',
-    treatments: [
-      { treatment_name: 'Finasteride', generic_name: 'finasteride 1mg', treatment_type: 'oral', dose: '1mg', frequency: 'once_daily', times_of_day: ['morning'] },
-      { treatment_name: 'Minoxidil', generic_name: 'minoxidil 5%', treatment_type: 'topical', dose: '1ml', frequency: 'twice_daily', times_of_day: ['morning', 'evening'] },
-    ],
-  },
-  {
-    id: 'conservative',
-    name: 'Conservative Start',
-    description: 'Monotherapy for those cautious about oral DHT inhibitors',
-    badge: '🌿 Low-risk entry',
-    badgeColor: 'bg-green-50 text-green-700',
-    treatments: [
-      { treatment_name: 'Minoxidil', generic_name: 'minoxidil 5%', treatment_type: 'topical', dose: '1ml', frequency: 'twice_daily', times_of_day: ['morning', 'evening'] },
-      { treatment_name: 'Ketoconazole Shampoo', generic_name: 'ketoconazole 2%', treatment_type: 'shampoo', dose: '', frequency: 'weekly', times_of_day: ['morning'] },
-    ],
-  },
-  {
-    id: 'aggressive',
-    name: 'Aggressive Protocol',
-    description: 'Maximum evidence-based approach for rapid progression or NW4+',
-    badge: '⚡ For NW4+ / fast loss',
-    badgeColor: 'bg-orange-50 text-orange-700',
-    treatments: [
-      { treatment_name: 'Dutasteride', generic_name: 'dutasteride 0.5mg', treatment_type: 'oral', dose: '0.5mg', frequency: 'once_daily', times_of_day: ['morning'] },
-      { treatment_name: 'Minoxidil', generic_name: 'minoxidil 5%', treatment_type: 'topical', dose: '1ml', frequency: 'twice_daily', times_of_day: ['morning', 'evening'] },
-      { treatment_name: 'Ketoconazole Shampoo', generic_name: 'ketoconazole 2%', treatment_type: 'shampoo', dose: '', frequency: 'weekly', times_of_day: ['morning'] },
-    ],
-  },
-  {
-    id: 'post_transplant',
-    name: 'Post-Transplant',
-    description: 'Support protocol for hair transplant recovery and graft survival',
-    badge: '🏥 Post-surgery',
-    badgeColor: 'bg-blue-50 text-blue-700',
-    treatments: [
-      { treatment_name: 'Finasteride', generic_name: 'finasteride 1mg', treatment_type: 'oral', dose: '1mg', frequency: 'once_daily', times_of_day: ['morning'] },
-      { treatment_name: 'Minoxidil', generic_name: 'minoxidil 5%', treatment_type: 'topical', dose: '1ml', frequency: 'once_daily', times_of_day: ['evening'] },
-      { treatment_name: 'Biotin', generic_name: '', treatment_type: 'supplement', dose: '5000mcg', frequency: 'once_daily', times_of_day: ['morning'] },
-    ],
-  },
-]
-
 const TYPE_OPTIONS = [
-  { value: 'oral',       label: '💊 Oral (pill/tablet)' },
-  { value: 'topical',    label: '💧 Topical (liquid/foam)' },
-  { value: 'supplement', label: '🌿 Supplement / vitamin' },
-  { value: 'shampoo',    label: '🧴 Shampoo / wash' },
-  { value: 'device',     label: '⚡ Device (LLLT/laser)' },
-  { value: 'other',      label: '🔬 Other' },
+  { value: 'oral',       label: 'Oral (pill/tablet)' },
+  { value: 'topical',    label: 'Topical (liquid/foam)' },
+  { value: 'supplement', label: 'Supplement / vitamin' },
+  { value: 'shampoo',    label: 'Shampoo / wash' },
+  { value: 'device',     label: 'Device (LLLT/laser)' },
+  { value: 'other',      label: 'Other' },
 ]
 
 const FREQ_OPTIONS = [
@@ -73,9 +24,6 @@ const FREQ_OPTIONS = [
   { value: 'as_needed',         label: 'As needed' },
 ]
 
-const TYPE_ICON: Record<string, string> = {
-  oral: '💊', topical: '💧', supplement: '🌿', device: '⚡', shampoo: '🧴', other: '🔬',
-}
 
 interface StackItem {
   id: string
@@ -85,6 +33,7 @@ interface StackItem {
   frequency: string
   times_of_day: string[]
   is_active: boolean
+  weekly_day?: number | null
 }
 
 export default function SetupPage() {
@@ -92,77 +41,80 @@ export default function SetupPage() {
   const [stack, setStack] = useState<StackItem[]>([])
   const [loading, setLoading] = useState(true)
   const [tab, setTab] = useState<'stack' | 'templates' | 'add'>('stack')
-  const [pending, start] = useTransition()
+  const [pending, setPending] = useState(false)
+  const busy = useRef(false)
   const [addMsg, setAddMsg] = useState('')
-  const [templateApplying, setTemplateApplying] = useState<string | null>(null)
 
   // Form state
   const [name, setName]     = useState('')
   const [type, setType]     = useState('oral')
   const [dose, setDose]     = useState('')
   const [freq, setFreq]     = useState('once_daily')
+  const [weeklyDay, setWeeklyDay] = useState(() => new Date().getDay())
   const [morn, setMorn]     = useState(true)
   const [eve, setEve]       = useState(false)
 
   useEffect(() => {
     const load = async () => {
       const supabase = createClient()
-      const { data } = await supabase
+      const { data: { user } } = await supabase.auth.getUser()
+      if (!user) { setLoading(false); setAddMsg('Sign in again to load your routines.'); return }
+      const { data, error } = await supabase
         .from('treatment_stack')
         .select('*')
+        .eq('user_id', user.id)
         .eq('is_active', true)
         .order('created_at')
+      if (error) { setLoading(false); setAddMsg('Your routines could not be loaded. Please try again.'); return }
       setStack(data ?? [])
       setLoading(false)
       if ((data?.length ?? 0) === 0) setTab('templates')
     }
-    load()
+    void load().catch(() => { setLoading(false); setAddMsg('Your routines could not be loaded. Please try again.') })
   }, [])
 
-  const handleRemove = (id: string) => {
-    start(async () => {
-      await removeFromStack(id)
-      setStack(s => s.filter(x => x.id !== id))
-    })
-  }
-
-  const handleTemplate = (templateId: string) => {
-    const t = TEMPLATES.find(x => x.id === templateId)
-    if (!t) return
-    setTemplateApplying(templateId)
-    start(async () => {
-      const res = await applyTemplate(t.treatments)
-      if (!res?.error) {
-        // Reload
-        const supabase = createClient()
-        const { data } = await supabase.from('treatment_stack').select('*').eq('is_active', true).order('created_at')
-        setStack(data ?? [])
-        setTab('stack')
-      }
-      setTemplateApplying(null)
-    })
+  const handleRemove = async (id: string) => {
+    if (busy.current) return
+    busy.current = true
+    setPending(true)
+      try {
+        const result = await removeFromStack(id)
+        if (result.error) { setAddMsg(result.error); return }
+        setStack(s => s.filter(x => x.id !== id))
+      } catch { setAddMsg('The routine could not be removed. Please try again.') }
+      finally { busy.current = false; setPending(false) }
   }
 
   const handleAdd = () => {
+    if (busy.current) return
     if (!name.trim()) { setAddMsg('Treatment name is required'); return }
     const fd = new FormData()
     fd.set('treatment_name', name.trim())
     fd.set('treatment_type', type)
     fd.set('dose', dose)
     fd.set('frequency', freq)
+    if (freq === 'weekly') fd.set('weekly_day', String(weeklyDay))
     if (morn) fd.set('morning', '1')
     if (eve)  fd.set('evening', '1')
 
-    start(async () => {
+    busy.current = true
+    setPending(true)
+    void (async () => {
+      try {
       const res = await addToStack(fd)
       if (res?.error) { setAddMsg(res.error); return }
       const supabase = createClient()
-      const { data } = await supabase.from('treatment_stack').select('*').eq('is_active', true).order('created_at')
+      const { data: { user } } = await supabase.auth.getUser()
+      if (!user) { setAddMsg('Saved. Sign in again to refresh your routines.'); return }
+      const { data, error } = await supabase.from('treatment_stack').select('*').eq('user_id', user.id).eq('is_active', true).order('created_at')
+      if (error) { setAddMsg('Saved, but the routine list could not refresh. Reload this page.'); return }
       setStack(data ?? [])
       setName(''); setDose(''); setType('oral'); setFreq('once_daily'); setMorn(true); setEve(false)
       setAddMsg('✓ Added')
-      setTimeout(() => { setAddMsg(''); setTab('stack') }, 1200)
-    })
+      setTab('stack')
+      } catch { setAddMsg('The routine could not be saved. Please try again.') }
+      finally { busy.current = false; setPending(false) }
+    })()
   }
 
   return (
@@ -171,14 +123,14 @@ export default function SetupPage() {
       {/* Header */}
       <div className="flex items-center gap-3 pt-2">
         <button onClick={() => router.back()}
-          className="w-8 h-8 rounded-xl bg-gray-100 flex items-center justify-center active:scale-95 transition-transform shrink-0">
+          className="w-8 h-8 rounded-xl bg-gray-100 flex items-center justify-center  transition-transform shrink-0">
           <svg className="w-4 h-4 text-gray-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
             <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
           </svg>
         </button>
         <div>
-          <h1 className="font-serif text-2xl text-gray-900">My Stack</h1>
-          <p className="text-[10px] text-gray-400 mt-0.5">{stack.length} active treatment{stack.length !== 1 ? 's' : ''}</p>
+          <h1 className="font-serif text-2xl text-gray-900">My Routine</h1>
+          <p className="text-[10px] text-gray-400 mt-0.5">{stack.length} routine item{stack.length !== 1 ? 's' : ''}</p>
         </div>
       </div>
 
@@ -187,9 +139,9 @@ export default function SetupPage() {
         {(['stack', 'templates', 'add'] as const).map(t => (
           <button key={t} onClick={() => setTab(t)}
             className={`py-2 rounded-xl text-xs font-semibold transition-all capitalize ${
-              tab === t ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-400'
+              tab === t ? 'bg-white text-gray-900 ' : 'text-gray-400'
             }`}>
-            {t === 'stack' ? '📋 My Stack' : t === 'templates' ? '⭐ Templates' : '+ Add Custom'}
+            {t === 'stack' ? '📋 My Routine' : t === 'templates' ? 'ℹ️ Start Here' : '+ Add Item'}
           </button>
         ))}
       </div>
@@ -207,18 +159,14 @@ export default function SetupPage() {
           )}
 
           {!loading && stack.length === 0 && (
-            <div className="bg-white rounded-2xl shadow-card px-5 py-8 text-center" >
-              <p className="text-3xl mb-3">💊</p>
-              <p className="text-sm font-semibold text-gray-900 mb-1">Stack is empty</p>
-              <p className="text-xs text-gray-400 mb-4">Start with a protocol template or add a custom treatment.</p>
+            <div className="bg-white rounded-2xl  px-5 py-8 text-center" >
+              <div className="flex justify-center mb-3 text-primary"><HealthIcon name="treatment" /></div>
+              <p className="text-sm font-semibold text-gray-900 mb-1">No routine items yet</p>
+              <p className="text-xs text-gray-400 mb-4">Add a product or treatment you already follow.</p>
               <div className="flex gap-2 justify-center">
-                <button onClick={() => setTab('templates')}
-                  className="bg-primary text-white text-xs font-semibold px-4 py-2 rounded-xl active:scale-95 transition-transform">
-                  Browse templates
-                </button>
                 <button onClick={() => setTab('add')}
-                  className="bg-gray-100 text-gray-700 text-xs font-semibold px-4 py-2 rounded-xl active:scale-95 transition-transform">
-                  Add custom
+                  className="bg-gray-100 text-gray-700 text-xs font-semibold px-4 py-2 rounded-xl  transition-transform">
+                  Add routine item
                 </button>
               </div>
             </div>
@@ -229,12 +177,13 @@ export default function SetupPage() {
               className="bg-white rounded-2xl border border-gray-100 px-4 py-3.5 flex items-center gap-4"
               style={{ borderWidth: '0.5px' }}>
               <div className="w-10 h-10 rounded-xl bg-primary/8 flex items-center justify-center text-lg shrink-0">
-                {TYPE_ICON[item.treatment_type] ?? '💊'}
+                <HealthIcon name="treatment" />
               </div>
               <div className="flex-1 min-w-0">
                 <p className="text-sm font-semibold text-gray-900 truncate">{item.treatment_name}</p>
                 <p className="text-[10px] text-gray-400 mt-0.5">
                   {item.dose && `${item.dose} · `}
+                  {item.frequency === 'weekly' && item.weekly_day != null && `${['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'][item.weekly_day]} · `}
                   {FREQ_OPTIONS.find(f => f.value === item.frequency)?.label ?? item.frequency}
                   {item.times_of_day?.length ? ` · ${item.times_of_day.join(' & ')}` : ''}
                 </p>
@@ -259,56 +208,23 @@ export default function SetupPage() {
 
       {/* ── TEMPLATES ── */}
       {tab === 'templates' && (
-        <div className="space-y-3">
-          <p className="text-xs text-gray-400 px-1 leading-relaxed">
-            These evidence-based protocols are used by dermatologists worldwide.
-            Applying a template adds treatments to your existing stack.
-          </p>
-          {TEMPLATES.map(t => (
-            <div key={t.id}
-              className="bg-white rounded-2xl border border-gray-100 overflow-hidden"
-              style={{ borderWidth: '0.5px' }}>
-              <div className="px-4 pt-4 pb-3">
-                <div className="flex items-start justify-between gap-3 mb-2">
-                  <div>
-                    <p className="text-sm font-semibold text-gray-900">{t.name}</p>
-                    <p className="text-[10px] text-gray-400 mt-0.5 leading-relaxed">{t.description}</p>
-                  </div>
-                  <span className={`text-[9px] font-semibold px-2 py-1 rounded-lg whitespace-nowrap shrink-0 ${t.badgeColor}`}>
-                    {t.badge}
-                  </span>
-                </div>
-                <div className="space-y-1 mt-3">
-                  {t.treatments.map((tr, i) => (
-                    <div key={i} className="flex items-center gap-2 text-[11px] text-gray-600">
-                      <span>{TYPE_ICON[tr.treatment_type]}</span>
-                      <span className="font-medium">{tr.treatment_name}</span>
-                      {tr.dose && <span className="text-gray-400">· {tr.dose}</span>}
-                      <span className="text-gray-300">·</span>
-                      <span className="text-gray-400">{FREQ_OPTIONS.find(f => f.value === tr.frequency)?.label}</span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-              <div className="border-t border-gray-50 px-4 py-3" style={{ borderWidth: '0.5px' }}>
-                <button onClick={() => handleTemplate(t.id)}
-                  disabled={pending}
-                  className="w-full bg-primary text-white text-xs font-semibold py-2 rounded-xl active:scale-95 transition-all disabled:opacity-50">
-                  {templateApplying === t.id ? 'Applying…' : 'Apply this protocol →'}
-                </button>
-              </div>
-            </div>
-          ))}
-
-          <p className="text-[10px] text-gray-300 text-center px-4 leading-relaxed pt-1">
-            Always consult your dermatologist before starting or changing any treatment.
-          </p>
+        <div className="bg-white rounded-2xl  px-5 py-6 space-y-4">
+          <div>
+            <p className="text-sm font-semibold text-gray-900 mb-2">Set up your own tracker</p>
+            <p className="text-xs text-gray-500 leading-relaxed">
+              Add the products or treatments that are already part of your routine. HairMap does not suggest treatment plans or doses. Follow product labeling and your healthcare professional&apos;s instructions.
+            </p>
+          </div>
+          <button onClick={() => setTab('add')}
+            className="w-full bg-primary text-white text-xs font-semibold py-3 rounded-xl  transition-transform">
+            Add a routine item
+          </button>
         </div>
       )}
 
       {/* ── ADD CUSTOM ── */}
       {tab === 'add' && (
-        <div className="bg-white rounded-2xl shadow-card overflow-hidden" >
+        <div className="bg-white rounded-2xl  overflow-hidden" >
           <div className="px-5 py-5 space-y-4">
 
             <div>
@@ -353,20 +269,21 @@ export default function SetupPage() {
 
             <div>
               <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">Time of day</label>
-              <div className="flex gap-2">
+              {freq === 'weekly' && <label className="block text-sm mb-3">Weekly day<select aria-label="Weekly day" value={weeklyDay} onChange={event => setWeeklyDay(Number(event.target.value))} className="block w-full mt-1 rounded-lg p-2">{['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'].map((day,index) => <option key={day} value={index}>{day}</option>)}</select></label>}
+              {['three_times_daily','twice_daily','as_needed'].includes(freq) ? <p className="text-xs text-gray-500">{freq === 'three_times_daily' ? 'Morning, midday and evening.' : freq === 'twice_daily' ? 'Morning and evening.' : 'Optional manual entry, up to once per day. No scheduled reminders.'}</p> : <div className="flex gap-2">
                 {[
-                  { key: 'morning', label: '🌅 Morning', val: morn, set: setMorn },
-                  { key: 'evening', label: '🌙 Evening', val: eve,  set: setEve  },
+                  { key: 'morning', label: 'Morning', val: morn, set: setMorn },
+                  { key: 'evening', label: 'Evening', val: eve,  set: setEve  },
                 ].map(({ key, label, val, set }) => (
-                  <button key={key} type="button" onClick={() => set(!val)}
+                  <button key={key} type="button" onClick={() => { set(!val); if (!val) { if (key === 'morning') setEve(false); else setMorn(false) } }}
                     className={`flex-1 py-2.5 rounded-xl border text-xs font-semibold transition-all ${
                       val ? 'bg-primary/8 border-primary/20 text-primary' : 'bg-gray-50 border-gray-100 text-gray-400'
                     }`} style={{ borderWidth: '0.5px' }}>
                     {label}
                   </button>
                 ))}
-              </div>
-              {!morn && !eve && <p className="text-[10px] text-gray-400 mt-1.5">No time set — will appear as &quot;Daily&quot; in log.</p>}
+              </div>}
+              {!morn && !eve && ['once_daily','weekly'].includes(freq) && <p className="text-[10px] text-gray-400 mt-1.5">No time set — one entry on the scheduled day.</p>}
             </div>
 
             {addMsg && (
@@ -374,7 +291,7 @@ export default function SetupPage() {
             )}
 
             <button onClick={handleAdd} disabled={pending || !name.trim()}
-              className="w-full bg-primary text-white text-sm font-semibold py-3 rounded-xl active:scale-95 transition-all disabled:opacity-40">
+              className="w-full bg-primary text-white text-sm font-semibold py-3 rounded-xl  transition-all disabled:opacity-40">
               {pending ? 'Adding…' : 'Add to my stack'}
             </button>
           </div>

@@ -20,13 +20,13 @@ export default async function CoachPage() {
     <div className="flex flex-col h-[calc(100vh-8rem)]">
 
       {/* ── Header ── */}
-      <div className="flex items-center justify-between pt-2 pb-4 shrink-0 animate-fade-in-up">
+      <div className="flex items-center justify-between pt-2 pb-4 shrink-0 ">
         <div>
           <p className="text-[10px] text-gray-400 uppercase tracking-widest font-semibold">AI</p>
-          <h1 className="font-serif text-[26px] text-gray-900 mt-0.5">Hair Coach</h1>
+          <h1 className="font-serif text-[26px] text-gray-900 mt-0.5">Routine Assistant</h1>
         </div>
         <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl"
-          style={{ background: 'rgba(16,185,129,0.08)', border: '1px solid rgba(16,185,129,0.15)' }}>
+          style={{ background: 'rgb(var(--color-primary-rgb) / 0.08)', border: '1px solid rgb(var(--color-primary-rgb) / 0.15)' }}>
           <div className="w-1.5 h-1.5 rounded-full bg-primary" style={{ animation: 'pulse 2s cubic-bezier(0.4,0,0.6,1) infinite' }} />
           <span className="text-[10px] font-semibold text-primary">GPT-4o mini</span>
         </div>
@@ -35,7 +35,7 @@ export default async function CoachPage() {
       {isPro ? (
         <CoachChat firstName={profile?.first_name ?? 'there'} />
       ) : (
-        <div className="flex-1 flex flex-col justify-center animate-fade-in-up delay-75">
+        <div className="flex-1 flex flex-col justify-center ">
           <CoachPaywall />
         </div>
       )}

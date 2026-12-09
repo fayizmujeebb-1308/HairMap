@@ -1,4 +1,5 @@
 import { createBrowserClient } from '@supabase/ssr'
+import { AUTH_STORAGE_KEY } from '@/lib/supabase/config'
 
 export function createClient() {
   return createBrowserClient(
@@ -6,10 +7,10 @@ export function createClient() {
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
     {
       auth: {
-        persistSession: true,        // store session in localStorage
+        persistSession: true,        // share the SSR session through cookies
         autoRefreshToken: true,      // silently refresh before expiry
         detectSessionInUrl: true,    // pick up OAuth callbacks
-        storageKey: 'hairmap-session',
+        storageKey: AUTH_STORAGE_KEY,
       },
     }
   )

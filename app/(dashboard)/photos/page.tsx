@@ -2,6 +2,9 @@ import { createClient } from '@/lib/supabase/server'
 import { redirect } from 'next/navigation'
 import PhotoSlot from '@/app/components/PhotoSlot'
 import AIAnalysis from '@/app/components/AIAnalysis'
+import HealthIcon from '@/app/components/HealthIcon'
+import { signedPhotoUrls } from '@/lib/photos'
+import { readAllRows, type PhotoHistoryRow } from '@/lib/history'
 
 const ANGLES = [
   { key: 'front',    label: 'Front',    desc: 'Face the mirror straight on' },
@@ -17,20 +20,25 @@ export default async function PhotosPage() {
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) redirect('/login')
 
-  const [{ data: photos }, { data: profile }, { data: lastAnalysis }] = await Promise.all([
-    supabase.from('progress_photos').select('id, angle, thumb_path, taken_at').eq('user_id', user.id).order('taken_at', { ascending: false }),
+  const [photos, { data: profile, error: profileError }, { data: lastAnalysis, error: analysisError }] = await Promise.all([
+    readAllRows<PhotoHistoryRow>((from, to) => supabase.from('progress_photos').select('id, angle, storage_path, taken_at').eq('user_id', user.id).order('taken_at', { ascending: false }).order('id').range(from, to)),
     supabase.from('profiles').select('subscription_status').eq('user_id', user.id).single(),
     supabase.from('ai_analyses').select('analysis, created_at').eq('user_id', user.id).order('created_at', { ascending: false }).limit(1).maybeSingle(),
   ])
+  if (profileError || !profile || analysisError) throw new Error('Your photo settings could not be loaded.')
 
   // Keep only most recent photo per angle
-  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!
+  const seen = new Set<string>()
+  const latestPhotos = photos.filter(photo => {
+    if (!ANGLES.some(angle => angle.key === photo.angle) || seen.has(photo.angle)) return false
+    seen.add(photo.angle)
+    return true
+  })
+  const photoUrls = await signedPhotoUrls(supabase, user.id, latestPhotos.map(p => p.storage_path))
   const latestByAngle: Record<string, { id: string; url: string }> = {}
-  for (const p of photos ?? []) {
+  for (const p of latestPhotos) {
     if (!latestByAngle[p.angle]) {
-      const url = p.thumb_path
-        ? `${supabaseUrl}/storage/v1/object/public/${p.thumb_path}`
-        : ''
+      const url = photoUrls.get(p.storage_path) ?? ''
       latestByAngle[p.angle] = { id: p.id, url }
     }
   }
@@ -43,12 +51,12 @@ export default async function PhotosPage() {
     <div className="space-y-5">
 
       {/* ── Header ── */}
-      <div className="flex items-start justify-between pt-2 animate-fade-in-up">
+      <div className="flex items-start justify-between pt-2 ">
         <div>
           <p className="text-[10px] text-gray-400 uppercase tracking-widest font-semibold">Progress</p>
           <h1 className="font-serif text-[26px] text-gray-900 mt-0.5">Photos</h1>
         </div>
-        <div className="text-right animate-scale-in">
+        <div className="text-right ">
           <p className="font-serif text-2xl text-gray-900">
             {doneCount}<span className="text-sm text-gray-300 font-sans font-normal">/6</span>
           </p>
@@ -57,69 +65,53 @@ export default async function PhotosPage() {
       </div>
 
       {/* ── Progress bar ── */}
-      <div className="space-y-1.5 animate-fade-in-up delay-75">
+      <div className="space-y-1.5 ">
         <div className="h-2 bg-gray-100 rounded-full overflow-hidden">
           <div
             className="h-full rounded-full transition-all duration-700"
             style={{
               width: `${progress}%`,
               background: progress === 100
-                ? 'linear-gradient(90deg, #059669, #10b981)'
-                : 'linear-gradient(90deg, #10b981, #34d399)',
+                ? 'var(--brand-gradient)'
+                : 'var(--brand-gradient)',
             }}
           />
         </div>
         <p className="text-[10px] text-gray-400">
           {doneCount === 6
-            ? 'All angles complete — AI analysis ready'
-            : `${6 - doneCount} angle${6 - doneCount !== 1 ? 's' : ''} remaining for full AI analysis`}
+            ? 'All six angles recorded'
+            : `${6 - doneCount} angle${6 - doneCount !== 1 ? 's' : ''} remaining for a complete photo set`}
         </p>
       </div>
 
       {/* ── Tip / AI Analysis banner ── */}
       {doneCount < 6 ? (
-        <div className="rounded-2xl px-4 py-3.5 flex items-center gap-3 animate-fade-in-up delay-100"
+        <div className="rounded-2xl px-4 py-3.5 flex items-center gap-3 "
           style={{
-            background: 'rgba(16,185,129,0.07)',
-            border: '1px solid rgba(16,185,129,0.15)',
+            background: 'rgb(var(--color-primary-rgb) / 0.07)',
+            border: '1px solid rgb(var(--color-primary-rgb) / 0.15)',
           }}>
-          <span className="text-xl shrink-0">💡</span>
+          <HealthIcon name="photo" className="w-5 h-5 shrink-0 text-primary" />
           <p className="text-xs text-gray-600 leading-relaxed">
             {doneCount === 0
-              ? 'Tap any slot to take or upload a photo. All 6 angles give the most accurate AI analysis.'
-              : `${6 - doneCount} angle${6 - doneCount > 1 ? 's' : ''} remaining. Complete all 6 for the full AI hair analysis.`}
+              ? 'Choose an angle to take or upload a photo. Use the same lighting and distance for future comparisons.'
+              : `${6 - doneCount} angle${6 - doneCount > 1 ? 's' : ''} remaining. Add the missing angles to complete this photo set.`}
           </p>
         </div>
       ) : (
-        <div className="animate-fade-in-up delay-100">
+        <div className="">
           <AIAnalysis lastAnalysis={lastAnalysis} isPro={isPro} compact />
         </div>
       )}
 
-      {/* ── Day 1 CTA card (empty state) ── */}
-      {doneCount === 0 && (
-        <div className="rounded-2xl px-5 py-6 text-center animate-fade-in-up delay-100"
-          style={{ background: 'linear-gradient(135deg, #059669, #10b981)', boxShadow: '0 8px 24px rgba(16,185,129,0.30)' }}>
-          <div className="text-4xl mb-3">📸</div>
-          <h2 className="text-white font-bold text-lg mb-1">Capture your Day 1 baseline</h2>
-          <p className="text-emerald-100 text-xs leading-relaxed mb-4">
-            Your first photos unlock AI analysis and give you a reference point for all future comparisons.
-          </p>
-          <a href="#photo-grid"
-            className="inline-block bg-white text-emerald-700 font-semibold text-sm px-5 py-2 rounded-full"
-            style={{ boxShadow: '0 2px 8px rgba(0,0,0,0.12)' }}>
-            Start →
-          </a>
-        </div>
-      )}
-
       {/* ── Angle grid ── */}
-      <div id="photo-grid" className="grid grid-cols-2 gap-3 animate-fade-in-up delay-150">
+      <div id="photo-grid" className="grid grid-cols-2 gap-3 ">
         {ANGLES.map((angle, i) => {
           const existing = latestByAngle[angle.key] ?? null
           return (
-            <div key={angle.key} className={`delay-${i * 75}`} style={doneCount === 0 ? { opacity: 0.5 } : undefined}>
+            <div key={angle.key} className={`delay-${i * 75}`}>
               <PhotoSlot
+                key={existing?.id ?? angle.key}
                 angle={angle.key}
                 label={angle.label}
                 desc={angle.desc}
@@ -132,27 +124,25 @@ export default async function PhotosPage() {
       </div>
 
       {/* ── Photo tips ── */}
-      <div className="rounded-2xl px-5 py-4 space-y-3 animate-fade-in-up delay-400"
+      <div className="rounded-2xl px-5 py-4 space-y-3 "
         style={{
           background: 'var(--bg-card)',
-          backdropFilter: 'blur(20px) saturate(1.8)',
-          WebkitBackdropFilter: 'blur(20px) saturate(1.8)',
           border: '1px solid var(--bg-card-border)',
-          boxShadow: '0 2px 12px rgba(0,0,0,0.05)',
+          boxShadow: 'none',
         }}>
         <div className="flex items-center gap-2">
-          <span className="text-base">📸</span>
+          <HealthIcon name="photo" className="w-4 h-4 text-primary" />
           <p className="text-xs font-semibold text-gray-700">Photo tips for best results</p>
         </div>
         <ul className="space-y-2.5">
           {[
-            ['🌞', 'Consistent lighting — natural light or bright bathroom'],
-            ['📏', 'Same distance each time — arm\'s length from mirror'],
-            ['💧', 'Dry hair — wet hair distorts density appearance'],
-            ['🚿', 'No styling products — they can hide thinning'],
-          ].map(([icon, tip], i) => (
+            'Consistent lighting — natural light or a bright room',
+            'Same distance and angle each time',
+            'Dry hair — wet hair changes its appearance',
+            'Avoid styling products for consistent comparisons',
+          ].map((tip, i) => (
             <li key={i} className="flex items-start gap-2.5 text-[11px] text-gray-500 leading-relaxed">
-              <span className="shrink-0 text-sm">{icon}</span>
+              <span className="shrink-0 text-primary font-semibold">{i + 1}.</span>
               {tip}
             </li>
           ))}

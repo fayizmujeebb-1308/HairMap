@@ -20,11 +20,9 @@ function getPasswordStrength(password: string): { score: number; label: string; 
 
 const glassCard = {
   background: 'var(--bg-card)',
-  backdropFilter: 'blur(20px) saturate(1.8)',
-  WebkitBackdropFilter: 'blur(20px) saturate(1.8)',
   border: '1px solid var(--bg-card-border)',
-  boxShadow: '0 4px 24px rgba(0,0,0,0.07)',
-  borderRadius: 24,
+  boxShadow: 'none',
+  borderRadius: 12,
   padding: 32,
 } as const
 
@@ -32,7 +30,7 @@ const inputBase: React.CSSProperties = {
   width: '100%',
   padding: '10px 12px',
   border: '1px solid rgba(209,213,219,0.6)',
-  borderRadius: 10,
+  borderRadius: 12,
   fontSize: 14,
   outline: 'none',
   background: 'var(--bg-input)',
@@ -41,7 +39,7 @@ const inputBase: React.CSSProperties = {
 
 const inputFocus: React.CSSProperties = {
   border: '1px solid rgba(16,185,129,0.45)',
-  boxShadow: '0 0 0 3px rgba(16,185,129,0.10)',
+  boxShadow: 'none',
 }
 
 export default function SignupPage() {
@@ -100,7 +98,7 @@ export default function SignupPage() {
       <div style={glassCard}>
 
         <div className="flex items-center gap-2.5 mb-6">
-          <div className="w-10 h-10 rounded-xl flex items-center justify-center shadow-sm" style={{ background: 'linear-gradient(135deg, #059669 0%, #10b981 100%)' }}>
+          <div className="w-10 h-10 rounded-xl flex items-center justify-center " style={{ background: 'var(--brand-gradient)' }}>
             <svg width="26" height="26" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
               <rect x="12" y="10" width="22" height="80" rx="11" fill="white"/>
               <rect x="66" y="10" width="22" height="80" rx="11" fill="white"/>
@@ -110,7 +108,7 @@ export default function SignupPage() {
           <span className="font-semibold text-gray-900 text-xl">HairMap</span>
         </div>
         <div className="flex items-center gap-2.5 mb-6">
-          <div className="w-10 h-10 rounded-xl flex items-center justify-center shadow-sm" style={{ background: '#3a9d7f' }}>
+          <div className="w-10 h-10 rounded-xl flex items-center justify-center " style={{ background: '#3a9d7f' }}>
             <svg width="26" height="26" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
               <rect x="18" y="12" width="14" height="76" rx="7" fill="white"/>
               <rect x="68" y="12" width="14" height="76" rx="7" fill="white"/>
@@ -128,7 +126,7 @@ export default function SignupPage() {
           </div>
         )}
 
-        <form onSubmit={handleSignup} className="space-y-4">
+        <form method="post" onSubmit={handleSignup} className="space-y-4">
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1.5">First name</label>
@@ -245,8 +243,8 @@ export default function SignupPage() {
             disabled={loading}
             className="w-full disabled:opacity-50 text-white font-semibold py-2.5 text-sm transition-opacity"
             style={{
-              background: 'linear-gradient(135deg, #059669, #10b981)',
-              boxShadow: '0 6px 20px rgba(16,185,129,0.32)',
+              background: 'var(--brand-gradient)',
+              boxShadow: 'none',
               borderRadius: 14,
             }}
           >

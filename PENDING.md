@@ -1,0 +1,152 @@
+# HairMap pending work — 8 December 2026
+
+## Release branch preparation — 9 December 2026
+
+All 20 regression suites and the production build passed again on 9 December. The staged source/assets scan found no credential patterns or generated/diagnostic artifacts (176 added/modified files, approximately 1.1 MB before this note). Signing key removal remains staged; its local ignored copy is preserved. Preparing codex/release-2026-12-09 for GitHub. Production promotion remains gated: today's schema-only readiness check still reports missing_local_configuration and no remote metadata request was made. Do not merge/promote this database-dependent code before the migration and live acceptance checks in RELEASE-CHECKLIST.md.
+
+## Play Console progress — verified 8 December
+
+Completed and verified in the live Console: privacy-policy URL, no-ads answer, not-government-app answer, no-financial-features answer, and Health & Fitness category with existing public support email and HTTPS website. Dashboard advanced from 0/12 to **5/12 setup tasks**. This percentage applies only to Console setup, not overall launch readiness.
+
+Saved the reviewed English title, short/full description, 512px icon and 1024x500 feature graphic as the default listing draft. Console confirmed “Your changes have been saved”; both graphics show 1/1 assets. The listing is still incomplete because genuine phone screenshots are missing. No release or declaration batch was sent for review.
+
+Fresh Console evidence: Draft app, production inactive, closed-test setup locked until app setup is complete, **0 testers opted in**. This account requires at least 12 testers opted in continuously for 14 days before applying for production. Remaining setup: app access/reviewer credentials, content rating, target audience, data safety, health declaration, trader status and complete store listing. Provider/owner-dependent answers must match the final deployed build; do not invent them.
+
+Fresh production/device checks: Vercel still reports the November production deployment; schema-only check reports missing_local_configuration (no remote request made); ADB has no connected device. Required order: authorized database metadata/backup review and migration, matching deployment, designated test account and phone QA/purchase checks/screenshots, remaining Console setup, closed-test rollout and tester period, production application/review. Version code 3 has already been used and cannot be uploaded again.
+
+## Latest design correction — green health-app identity
+
+Applied the user's request to restore colour and selected-tab motion: green actions/selection, white/ivory/charcoal appearances with distinct card surfaces, restrained category colours and consistent 12px corners. Removed the spreadsheet-like dashboard dividers. Selected bottom tab has a green capsule and short animation; reduced-motion override is included. Fixed the preview's always-You highlight and enabled sample navigation across all five tabs.
+
+Theme persistence and contrast checks pass (12 text pairs, minimum 4.90:1; selected icons about 6:1). Browser checks verify correct selected state for Home/Photos/Log/Assistant/You, 240ms selected animation and no checked phone-width overflow. Final build evidence: audit-verification/green-build-2026-12-08.txt. The sample-data preview remains running at http://127.0.0.1:3101/?screen=dashboard&theme=botanical. Earlier flat/monochrome directions below are historical; production deployment remains blocked by the documented database gate.
+
+## Latest flat visual pass
+
+Removed the remaining inline glow/shadows, backdrop blur, article/date/comparison decorative gradients, assistant simulation and progress ring. Opaque matching page/card surfaces, 6px corners, neutral tiles and ordinary list/number treatments now cover the reviewed app screens. Actual Dashboard/Log/Account and assistant information were checked at phone width: no horizontal overflow or rendered shadows/blur. All 20 suites, lint/TypeScript and production build pass; 12 sampled contrast pairs pass, minimum 4.84:1. Evidence: audit-verification/flat-*.json and flat-build-2026-12-08.txt.
+
+The user-facing local design preview is running at http://127.0.0.1:3101/?screen=dashboard&theme=botanical with fictional records, appearance switching and Dashboard/Log/You/Assistant navigation. Form submissions and cloud access are disabled. The preview is intentionally left running for review. Stop its node scripts/theme-preview.cjs process when no longer needed. The Android wrapper still loads the production website; these local changes have not been deployed.
+
+## Scheduling gap resolved locally — latest
+
+- Three-times-daily routines now have morning, midday and evening entries. Weekly routines have a weekday selector and appear only on their scheduled day; legacy weekly rows use their start/creation weekday. Future-start routines are not due early. The same rules run in the logging RPC and reminder worker.
+- As-needed routines appear in an optional section, do not count as pending, and do not generate scheduled reminders. The UI states the current manual-entry limit: one entry per routine per day. Two-times-daily schedules consistently use morning/evening. New once-daily/weekly items select at most one time.
+- `supabase/release_safety.sql` now includes `treatment_stack.weekly_day`, the updated logging RPC and progress-photo bucket privacy hardening. `supabase/verify_release_security.sql` inspects only policies, grants, schema and bucket configuration. Both scripts parse/run in the isolated PostgreSQL fixture; the hardening test preserves the unrelated avatars bucket.
+- All 20 regression suites and the 43-page production build pass, including weekly/no-send, three-slot, as-needed, future-start and migration-retry cases. Evidence: audit-verification/scheduling-regressions-2026-12-08.json and scheduling-build-2026-12-08.txt. The final bucket-hardening/read-only-audit extension also passes the PostgreSQL suite separately.
+- Production remains blocked by missing local database configuration and an uninstalled/unconnected Supabase plugin, reconfirmed today. No production rows or migrations were accessed. ADB reports zero devices; an existing Pixel_8 emulator is available, but physical-phone checks remain unperformed. Existing device-access evidence does not certify this local build.
+
+**Required external inputs:** add/connect Supabase for metadata verification and the reviewed migration; connect an authorized Android phone for final device and Play-installed purchase tests. Earlier uncommon-scheduling limitations below are superseded by this section.
+
+## Latest neutral-theme and deeper data review
+
+Visible themes are now Light, Warm and Dark: neutral grey/white, off-white/stone, and graphite. Existing stored preference IDs are preserved. Dashboard AI/upgrade banners, adherence ring and compulsory profile nudge are removed or replaced by ordinary rows; routine setup emoji decoration is replaced with shared icons. Real Google Play/App Store references and the actual dashboard fixture were reviewed.
+
+Fixed incomplete twice-daily routines showing as complete after one slot, capped/misclassified account totals, local-time log heading, silent profile/routine/analysis lookup failures and routine setup's premature loading state/duplicate-click window. All 20 regression suites pass; 12 sampled contrast pairs pass, minimum 5.06:1. Production build evidence is audit-verification/subtle-build-2026-12-08.txt.
+
+Still requires verification/design work: weekly/as-needed/three-times-daily frequency labels do not yet establish a complete calendar scheduling engine; the corrected full-slot calculation covers the configured morning/evening/once slots. Production migration/RLS/storage, real-device/purchase/reminder/deletion checks and Play requirements remain open. No deployment or public release was made.
+
+## Deep audit and visual cleanup — latest
+
+Fresh full dependency audit: zero known vulnerabilities. Fixed malformed/unbounded request handling in session, push, Play and coach routes; validated signed Paddle event shapes; preserved deleted/refreshed auth cookies through redirects; added Google billing network timeouts. Removed entrance/stagger/scale decoration, duplicate animation CSS, auth blobs and colored glows. Theme-aware form colors, 12px cards and visible focus controls are in place. All 18 suites, lint, TypeScript and the 43-page build pass; 12 sampled contrast pairs and phone-width fixture checks pass. Full findings, scope and evidence are in the latest sections of REPAIRS-2026-12-06.md.
+
+These are local repairs. Production database/storage/configuration, device/purchase/reminder/deletion flows, screenshots and Play submission/testing remain pending. No claim of a vulnerability-free app or final release approval is made.
+
+## Latest continuation — 8 December
+
+- Reminder save/remove controls now retain loading state for the full request, reject duplicate clicks, lock channel/time controls while saving and announce successful saves/removals. Push capability is detected after hydration, preventing a server-rendered unsupported state from remaining stuck.
+- Push setup checks for an active service worker rather than waiting indefinitely for one. Subscription persistence requests time out after 15 seconds and show an error instead of claiming success. Reminder actions validate routine/reminder IDs, time and timezone and use the owned routine's saved name.
+- Service-worker notification targets are restricted to the same origin, including notification-click handling. Malformed payloads fall back safely. Cache cleanup removes only obsolete HairMap caches; cross-origin and non-GET requests are left to the browser.
+- All 17 local regression suites pass, including new service-worker cases and expanded reminder-action failure tests. Evidence: `audit-verification/reminder-regressions-2026-12-08.json`. No real notification, account deletion or purchase was performed.
+- Production web build also passes, including lint/TypeScript and all 43 pages. The initial sandboxed build could not download existing Google Fonts; the network-enabled retry succeeded. Evidence: `audit-verification/reminder-build-2026-12-08.txt`.
+- Supabase is available in the plugin directory with schema/migration tools, but is not confirmed installed or connected. A connection option was offered to unblock the existing database gate. Production migration/deployment and device/provider/Play checks remain pending.
+
+## Latest continuation — 7 December
+
+**Submission preparation:** copy-ready store metadata and an asset/package checker are complete locally. Title/description limits and icon/feature-graphic formats pass; genuine screenshots are missing. Separate unchecked AI sharing controls and matching API guards are implemented and browser-tested with fake data. The connector still reads production metadata, so CLI login is not the sole deployment issue: the required production database migration remains unverified. No Android device is connected. Fresh public checks confirm production copy/header drift; no deployment or Console submission was performed. Final acceptance steps are in RELEASE-CHECKLIST.md.
+
+- Routine logging now resolves the saved routine name in PostgreSQL and returns the existing entry when the same daily slot is retried. Personal notes have a separate entry kind and do not count as completed or skipped routines. Child routine records reject another account's routine ID.
+- Routine/profile inputs are validated; unknown quota checks fail visibly. Profile edits stay on the form after a failed save. Logging and note controls guard duplicate submissions and show errors. Client-handled forms use POST so a JavaScript failure does not submit passwords or notes as URL parameters.
+- Deployment is still gated on applying the reviewed `supabase/release_safety.sql`, including `treatment_logs.entry_kind` and `record_routine_entry`. The read-only schema check could not run because required local configuration is missing; it did not access account records or certify production.
+- Today's Vercel CLI check found no existing credentials and could not start login. No deployment or public release was made. Real-device testing, subscription lifecycle checks, listing/declarations and closed testing remain open.
+- Verification evidence: `audit-verification/continuation-regressions-2026-12-07.json` and `audit-verification/continuation-build-2026-12-07.txt`. Earlier dated sections below are historical snapshots, including dependency findings subsequently repaired.
+
+## Complete release audit
+
+**Latest continuation:** 15 regression suites pass. Confirmed photo removal, keyboard dialog handling, paginated histories, skipped-log filtering, reminder duplicate protection and local-time check-ins are implemented. The local no-op reminder GET schedule is removed. `supabase/release_safety.sql` now also supplies service-only reminder dispatch functions and a private dispatch ledger. These are local changes awaiting the production database/deployment gate; actual provider delivery and device checks remain open.
+
+**Repair update:** `REPAIRS-2026-12-06.md` supersedes the audit's original findings for the work repaired locally. Web production build, lint, 13 test suites and Android debug compilation pass. Full dependency audit reports zero known vulnerabilities. The upload key is untracked but preserved. The database migration is tested in isolated PostgreSQL, not applied to production; do not deploy the dependent app changes before it. Production access, real-device/purchase testing and Play setup remain open.
+
+See `AUDIT-2026-12-06.md` for the A–Z coverage table, prioritised findings, evidence and live-test limitations. Public launch is not ready. Immediate priorities are the tracked upload keystore, the 15 MB photo UI versus 1 MB server-action default, count-based signup ID collisions, push SQL/conflict handling, and deployment drift. Fault injection reproduced fragmented AI text loss, false push-save success and a free routine quota bypass. All nine existing regression suites still pass; passing those tests does not resolve these findings. Audit evidence is excluded from Vercel source uploads.
+
+## Release preparation — 6 December
+
+- Final production build after this pass succeeds for all 43 pages, including lint and TypeScript checks. Remaining build notices concern webpack cache performance and the existing edge-runtime page's static-generation limitation.
+- All nine regression suites pass after compatible dependency security updates. Production dependency audit (`npm audit --omit=dev --audit-level=high`) reports zero known vulnerabilities. Full development dependency audit still reports six advisories (five moderate, one high), including Capacitor CLI's tar dependency and the older ESLint dependency chain. Do not describe the full toolchain as vulnerability-free or force a breaking ESLint upgrade without compatibility review.
+- Capacitor CLI is now a development dependency; it is a native build tool, not a hosted runtime requirement. Compatible updates include cross-spawn 7.1.2, glob 14.0.7, and minimatch 11.0.10.
+- Explicit Next.js output tracing root now points at HairMap, fixing the warning that selected the user folder because of an unrelated parent lockfile.
+- Privacy policy and the declaration worksheet now describe the current AI routes accurately: selected photos/dates/angles and record counts for summaries; messages/recent history for chat. These local edits are not yet deployed.
+- Verified store asset dimensions: icon 512×512 and feature graphic 1024×500. Genuine app screenshots and device QA remain pending.
+- Vercel connector confirms the linked hair-map project under its existing team, with the November production deployment READY. The local Vercel CLI login has expired; deployment via CLI cannot proceed until login is restored. No new deployment or Play release was made.
+- The old “Fix themes and Android app” chat was stopped and archived on 4 December through the app's Stop and archive action. Its oversized history was preserved; archiving did not reclaim its disk space.
+
+## Current publishing status — checked in Play Console on 4 December
+
+- Project integrity: git fsck returned exit 0 with no missing/corrupt objects. Existing APK/AAB checksums match the verified November artifacts. The old approximately 45 GB issue was the chat-history file, dominated by repeated image-containing snapshots, according to the saved diagnostics.
+- Recent local tracking-only AI summary edits left references to removed adherence/streak/treatments/daysTracked variables. Removed those obsolete optional database/response fields; this is a local fix, not a deployment of today's other edits.
+- Play Console currently shows Draft app, Production Inactive, 0 of 12 app-information/store-listing tasks complete, and 0 closed-test testers opted in. Apply for production is disabled.
+- Required next phase: finish app information/declarations and listing, roll out a closed test, recruit at least 12 testers and keep them opted in continuously for at least 14 days, then apply for production access. Internal testing does not fulfill this closed-test gate. Production-access review and release review follow separately.
+- The 12 setup tasks are privacy policy, sign-in details, ads, content rating, target audience, Data safety, government apps, financial features, health, trader status, app category/contact details, and store listing.
+- Paddle is a web-payment task, not a prerequisite for a Google-Play-only Android release. Merchant clearance and purchase lifecycle checks remain relevant before offering paid Android subscriptions. Reminder email/domain setup must be completed or the unavailable feature handled truthfully for launch.
+- Fresh Play evidence: billing-verification/play-readiness-2026-12-04.txt. Earlier completion records below describe their original verification dates.
+
+## Build completed — 24 November
+
+- Fresh production web build passed: 43 pages. All nine regression suites passed.
+- Android bundleRelease and assembleRelease succeeded for com.hairmap.app2, version 3 / 1.0.1. The AAB signature verifies; the APK v2 signature verifies and its certificate matches the AAB.
+- AAB SHA256 remains 5F61D4508C518C098BA2E3C0F99C36530E20D90231E1F48E280C014EA289302E, identical to the uploaded version. Do not upload version code 3 again. The hosted theme updates are already served by the existing app.
+- Production deployment dpl_34c8MZVZPnh4PWcnUqikdWUqCX2S was checked again and is READY. No new production deployment or public Play release was made.
+- Current BillDesk page still requests login through the emailed invitation link; merchant clearance is not verified.
+- Build evidence, artifact paths/hashes and non-blocking toolchain warnings: android-verification/build-report-2026-11-24.json.
+
+The implementation is built. The account/provider and end-to-end release gates below remain separate from build completion. Other external-account status below was last directly verified on 17 November unless noted.
+
+This is the current list. POINT-3-STATUS.md preserves the earlier audit history.
+
+## Completed
+
+- **Themes:** Botanical, Editorial and Midnight use a consistent health-tracking interface: sans-serif titles and tabular metrics, readable labels, matching line icons, quiet cards and conventional labeled navigation. Removed the floating log control, draggable navigation, decorative profile banner, oversized photo promotion and blurred analysis teaser.
+- **Production:** deployment dpl_34c8MZVZPnh4PWcnUqikdWUqCX2S is READY at https://hair-map.vercel.app with no alias error.
+- **Google subscriptions:** monthly-auto and yearly-auto are both ACTIVE under the existing hairmap_pro_monthly and hairmap_pro_yearly products, each in 175 countries/regions. US: $11.99 monthly / $99.99 yearly. India: ₹1,150 monthly / ₹9,300 yearly. Other regions use Google's converted prices. No public app rollout occurred.
+- **Save-error diagnosis:** today's yearly form displayed a valid ID but retained aria-invalid=true. Re-entering the original ID through the native control and blurring the field changed it to false; saving then succeeded. No replacement product or alternate plan ID was needed. This does not prove the cause of every earlier failure.
+- **Reminders:** verified an existing signed POST schedule every 15 minutes. Two identical QStash schedules existed; paused the later duplicate, leaving one active and one paused. Inspected a delivered worker request with HTTP 200. No inbox-delivery claim is made.
+- **Photo code:** private signed previews, owned paths, type/size/angle validation, save-failure cleanup, and storage/deletion error handling implemented and tested.
+- **Reminder code:** browser timezone, midnight-safe windows, warning channel preferences, escaped HTML and email provider error handling implemented and tested.
+- **Claims:** removed fabricated Clinic testimonials and unsupported clinic/HIPAA sales promises. Clinic is clearly in development; the pricing comparison covers available individual plans. Removed unsupported trial/export promises and clarified AI sharing, deletion and retention wording. AI analysis HTML is escaped before supported formatting.
+- **Android:** signed version 3 (1.0.1) is available to existing internal testers. A debug build installed on the cold-booted Pixel_8 emulator; package/version and Billing permission verified. Emulator closed afterward.
+- **Checks:** production build (43 pages), TypeScript, Play/Paddle billing, checkout guards, auth/session, theme persistence/race, photo, reminder, deletion and hostile analysis-HTML regression tests pass. Public pages return 200 and unauthenticated cron requests return 401.
+- **Store drafts:** listing, declaration worksheet, privacy review, approved icon and restrained 1024×500 feature graphic prepared. Final phone screenshots remain pending.
+
+## Remaining blockers and next actions
+
+| Work | Current evidence | What is needed |
+| --- | --- | --- |
+| Paddle checkout | Live checkout opens but returns transaction_checkout_not_enabled; seller dashboard requires login. | Complete existing seller onboarding / checkout enablement, then verify checkout, webhook and Pro activation. No payment was submitted. |
+| Reminder email sender | Resend Domains shows No domains yet; production lacks REMINDER_FROM_EMAIL. The current resend.dev sender is test-only. | An owned domain with DNS access, Resend verification and a sender address; then a designated-recipient delivery test. |
+| Merchant verification | BillDesk application 2611051418 was still unsubmitted in the last inspected Nov 16 reminder. Active Play plans do not establish merchant clearance. | Owner identity/bank verification and any required financial agreement/submission. No documents or bank details were invented or submitted. |
+| Database/storage review | Supabase dashboard redirects to GitHub login; no existing GitHub session available. | Authenticated dashboard access to verify private bucket, RLS, cascades, provider backup retention and optional theme constraint cleanup. |
+| Real Android purchase tests | Internal release and active plans exist; debug installation is verified. | A Play-installed test device/account: purchase, restore, renewal, cancellation, refund, hold/recovery and expiry, with acknowledgement and Pro state verified. |
+| Play refresh | Daily 08:15 UTC cron is Active; manual Run from Vercel returned HTTP 200 at 15:36:28 UTC on the latest deployment. | Exercise a real test purchase token. A successful request without confirmed purchase processing cannot prove workload identity exchange or Play permissions. |
+| Disposable-account flows | Upload/deletion behavior passes isolated tests; only the owner's live account is available in the browser. | A designated disposable account for real upload/removal/cascade verification. Do not delete the owner's account as a test. |
+| Final release QA | Latest signed-in browser checks cover all three palettes, dashboard, treatment log, photo screen, coach preview and upgrade. Editorial restored after reload. | Actual Android camera/photo permissions, login/back/offline flows, fresh-device remote theme restoration and genuine phone screenshots. |
+| Store declarations | Draft listing, health/data worksheet and privacy review are available. | Final truthful Data safety/health/audience/ads/content-rating/app-access declarations after provider and device checks; required closed testing/production-access steps if applicable. No public release. |
+
+## Evidence and limitations
+
+- Google: billing-verification/monthly-active-175-regions.jpg and yearly-active-175-regions.jpg.
+- Final persisted-price check: monthly India was corrected from Google's ₹1,100 conversion to the approved ₹1,150 using native field entry and blur; saved and reloaded successfully. Verified saved monthly US $11.99 and yearly US $99.99 / India ₹9,300 as well. Evidence: billing-verification/monthly-india-1150-saved.jpg.
+- Scheduler: billing-verification/reminder-schedule-deduplicated.jpg. Active schedule scd_5DMhXKeMbtgHD1qRPby3B7rtofpo; paused duplicate scd_5r7DWj2muxaPhJQcmgU5cB4GzytP.
+- Authenticated Play refresh: billing-verification/play-refresh-http-200.jpg; separate unauthenticated request returned 401.
+- Paddle: billing-verification/paddle-checkout-error-2026-11-17.jpg and provider-follow-up-drafts.md (drafts only, not sent).
+- Themes: theme-verification/health-botanical-dashboard.jpg, health-midnight-dashboard.jpg, health-editorial-log.jpg and health-editorial-photos.jpg. The browser viewport override did not apply: observed width remained 1280px. These are browser checks, not phone screenshots. The temporary override was reset.
+- Google support case 6-1937000042824 search still shows only the original acknowledgement. The base-plan task is now resolved; merchant clearance remains separate.
+- No actual purchases, new account deletion, real reminder test emails, domain purchase, financial verification or public Play rollout were performed.
+- Original five points: signing complete; signed build/upload complete; billing activation complete for Google with provider/test work above pending; Vercel deployment complete; internal distribution complete with device QA pending.

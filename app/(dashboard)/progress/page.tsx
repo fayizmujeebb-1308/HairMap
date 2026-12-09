@@ -1,3 +1,4 @@
+import HealthIcon from '@/app/components/HealthIcon'
 import { createClient } from '@/lib/supabase/server'
 import { redirect } from 'next/navigation'
 import Link from 'next/link'
@@ -5,67 +6,33 @@ import Image from 'next/image'
 import AIAnalysis from '@/app/components/AIAnalysis'
 import UpgradeGate from '@/app/components/UpgradeGate'
 import PhotoComparisonSlider from '@/app/components/PhotoComparisonSlider'
+import { signedPhotoUrls } from '@/lib/photos'
+import { calendarDay, currentStreak, recentDays, shiftDay } from '@/lib/calendar'
+import { getTrackingTimezone } from '@/lib/tracking-timezone'
+import { readAllRows, photoHistoryRanges, type PhotoHistoryRow } from '@/lib/history'
 
-function toDate(iso: string) { return iso.split('T')[0] }
-function today() { return new Date().toISOString().split('T')[0] }
 
-function calcStreak(logDates: Set<string>): number {
-  let streak = 0
-  const d = new Date()
-  while (true) {
-    if (logDates.has(d.toISOString().split('T')[0])) { streak++; d.setDate(d.getDate() - 1) }
-    else break
-  }
-  return streak
-}
-
-function last28Days(): string[] {
-  return Array.from({ length: 28 }, (_, i) => {
-    const d = new Date()
-    d.setDate(d.getDate() - (27 - i))
-    return d.toISOString().split('T')[0]
-  })
-}
-
-function last8Weeks(): { label: string; start: string; end: string }[] {
-  return Array.from({ length: 8 }, (_, i) => {
-    const end = new Date()
-    end.setDate(end.getDate() - i * 7)
-    const start = new Date(end)
-    start.setDate(start.getDate() - 6)
-    return {
-      label: end.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
-      start: start.toISOString().split('T')[0],
-      end:   end.toISOString().split('T')[0],
-    }
-  }).reverse()
-}
-
-type Milestone = { icon: string; label: string; done: boolean; progress?: number; total?: number }
+type Milestone = { icon: 'streak' | 'treatment' | 'photo'; label: string; done: boolean; progress?: number; total?: number }
 
 function milestones(daysTracked: number, streak: number, logCount: number, photoCount: number): Milestone[] {
   return [
-    { icon: '🌱', label: 'First day logged',      done: daysTracked >= 1 },
-    { icon: '🔥', label: '7-day streak',           done: streak >= 7,  progress: streak,     total: 7  },
-    { icon: '💊', label: '30 doses logged',        done: logCount >= 30, progress: logCount, total: 30 },
-    { icon: '📸', label: 'All 6 angles captured',  done: photoCount >= 6, progress: photoCount, total: 6 },
-    { icon: '🏆', label: '30-day streak',          done: streak >= 30, progress: streak,     total: 30 },
+    { icon: 'streak', label: 'First day logged',      done: logCount > 0 },
+    { icon: 'streak' as const, label: '7-day streak',           done: streak >= 7,  progress: streak,     total: 7  },
+    { icon: 'treatment' as const, label: '30 doses logged',        done: logCount >= 30, progress: logCount, total: 30 },
+    { icon: 'photo' as const, label: 'All 6 angles captured',  done: photoCount >= 6, progress: photoCount, total: 6 },
+    { icon: 'streak' as const, label: '30-day streak',          done: streak >= 30, progress: streak,     total: 30 },
   ]
 }
 
-const RING_R = 44
-const RING_CIRC = 2 * Math.PI * RING_R
 
 const glassCard = {
-  background: 'var(--bg-card)',
-  backdropFilter: 'blur(20px) saturate(1.8)',
-  WebkitBackdropFilter: 'blur(20px) saturate(1.8)',
-  border: '1px solid var(--bg-card-border)',
-  boxShadow: '0 2px 16px rgba(0,0,0,0.06)',
-  borderRadius: 20,
+  background: 'var(--bg-card)',  border: '1px solid var(--bg-card-border)',
+  boxShadow: 'none',
+  borderRadius: 12,
 } as const
 
 export default async function ProgressPage() {
+  const timezone = await getTrackingTimezone()
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) redirect('/login')
@@ -73,55 +40,57 @@ export default async function ProgressPage() {
   const thirtyDaysAgo = new Date()
   thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30)
 
-  const [{ data: profile }, { data: photos }, { data: logs }, { data: lastAnalysis }] = await Promise.all([
+  const [{ data: profile, error: profileError }, photos, logs, { data: lastAnalysis, error: analysisError }] = await Promise.all([
     supabase.from('profiles').select('created_at, norwood_stage, first_name, subscription_status').eq('user_id', user.id).single(),
-    supabase.from('progress_photos').select('taken_at, angle, thumb_path').eq('user_id', user.id).order('taken_at', { ascending: true }),
-    supabase.from('treatment_logs').select('taken_at').eq('user_id', user.id).order('taken_at', { ascending: false }),
+    readAllRows<PhotoHistoryRow>((from, to) => supabase.from('progress_photos').select('id, taken_at, angle, storage_path').eq('user_id', user.id).order('taken_at').order('id').range(from, to)),
+    readAllRows<{ taken_at: string }>((from, to) => supabase.from('treatment_logs').select('taken_at').eq('user_id', user.id).eq('skipped', false).eq('entry_kind', 'completed').order('id').range(from, to)),
     supabase.from('ai_analyses').select('analysis, created_at').eq('user_id', user.id).order('created_at', { ascending: false }).limit(1).maybeSingle(),
   ])
+  if (profileError || !profile || analysisError) throw new Error('Your progress settings could not be loaded.')
 
+  const ranges = photoHistoryRanges(photos)
+  const photoUrls = await signedPhotoUrls(supabase, user.id, Object.values(ranges).flatMap(range => [range.first.storage_path, range.latest.storage_path]))
   const photosByAngle: Record<string, { first: string; latest: string; count: number }> = {}
-  for (const p of photos ?? []) {
-    if (!p.thumb_path) continue
-    if (!photosByAngle[p.angle]) {
-      photosByAngle[p.angle] = { first: p.thumb_path, latest: p.thumb_path, count: 1 }
-    } else {
-      photosByAngle[p.angle].latest = p.thumb_path
-      photosByAngle[p.angle].count++
-    }
+  for (const [angle, range] of Object.entries(ranges)) {
+    const first = photoUrls.get(range.first.storage_path)
+    const latest = photoUrls.get(range.latest.storage_path)
+    if (first && latest) photosByAngle[angle] = { first, latest, count: range.count }
   }
   const comparisonAngles = Object.entries(photosByAngle).filter(([, v]) => v.count >= 2)
 
-  const todayStr    = today()
-  const logDates    = new Set((logs ?? []).map(l => toDate(l.taken_at)))
-  const streak      = calcStreak(logDates)
-  const photoCount  = new Set((photos ?? []).map(p => p.angle)).size
+  const todayStr    = calendarDay(new Date(), timezone)
+  const logDates    = new Set((logs ?? []).map(l => calendarDay(l.taken_at, timezone)))
+  const streak      = currentStreak(logDates, todayStr)
+  const photoCount  = new Set(photos.filter(p => ['front', 'top', 'crown', 'hairline', 'left', 'right'].includes(p.angle)).map(p => p.angle)).size
   const logCount    = logs?.length ?? 0
   const daysTracked = Math.max(1, Math.floor((Date.now() - new Date(profile?.created_at ?? Date.now()).getTime()) / 86400000))
   const adherence   = Math.min(100, Math.round((logDates.size / daysTracked) * 100))
-  const days28      = last28Days()
-  const weeks8      = last8Weeks()
+  const days28      = recentDays(todayStr, 28)
+  const weeks8      = Array.from({ length: 8 }, (_, index) => {
+    const end = shiftDay(todayStr, -(7 - index) * 7)
+    return { end, start: shiftDay(end, -6), label: new Date(`${end}T12:00:00Z`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' }) }
+  })
 
   const weeklyData = weeks8.map(w => {
-    const loggedDays = days28.filter(d => d >= w.start && d <= w.end && logDates.has(d)).length
+    const loggedDays = Array.from(logDates).filter(d => d >= w.start && d <= w.end).length
     const pct = Math.round((loggedDays / 7) * 100)
     return { ...w, pct, loggedDays }
   })
 
   const latestPhotos: Record<string, string> = {}
   for (const p of [...(photos ?? [])].reverse()) {
-    if (!latestPhotos[p.angle] && p.thumb_path) latestPhotos[p.angle] = p.thumb_path
+    const url = photoUrls.get(p.storage_path)
+    if (!latestPhotos[p.angle] && url) latestPhotos[p.angle] = url
   }
 
   const isPro = profile?.subscription_status === 'pro' || profile?.subscription_status === 'trialing'
   const ms = milestones(daysTracked, streak, logCount, photoCount)
-  const ringOffset = RING_CIRC * (1 - adherence / 100)
 
   const adherenceMessage =
     adherence >= 90 ? 'Outstanding — top tier consistency.' :
     adherence >= 75 ? 'Great consistency. Keep it up.' :
-    adherence >= 50 ? 'Good start. Aim for daily logging.' :
-    'Log daily to see your adherence grow.'
+    adherence >= 50 ? 'Your record is growing. Log when your routine is due.' :
+    'Record scheduled or optional entries when performed.'
 
   const photoAngles = ['front', 'top', 'crown', 'hairline', 'left', 'right']
 
@@ -129,44 +98,27 @@ export default async function ProgressPage() {
     <div className="space-y-4 pb-2">
 
       {/* ── Header ── */}
-      <div className="pt-2 animate-fade-in-up">
+      <div className="pt-2 ">
         <p className="text-[10px] text-gray-400 uppercase tracking-widest font-semibold">Your journey</p>
         <h1 className="font-serif text-[26px] text-gray-900 mt-0.5">Progress</h1>
       </div>
 
       {/* ── Hero adherence card ── */}
-      <div className="px-5 py-5 animate-scale-in delay-75" style={glassCard}>
+      <div className="px-5 py-5 " style={glassCard}>
         <div className="flex items-center gap-5">
-          {/* Animated ring */}
-          <div className="relative shrink-0 w-[110px] h-[110px]">
-            <svg width="110" height="110" viewBox="0 0 110 110">
-              <circle cx="55" cy="55" r={RING_R} fill="none" stroke="rgba(229,231,235,0.8)" strokeWidth="9" />
-              <circle cx="55" cy="55" r={RING_R} fill="none"
-                stroke="#10b981" strokeWidth="9"
-                strokeLinecap="round"
-                strokeDasharray={RING_CIRC}
-                strokeDashoffset={ringOffset}
-                transform="rotate(-90 55 55)"
-                style={{ transition: 'stroke-dashoffset 1.4s cubic-bezier(0.22,1,0.36,1)', filter: 'drop-shadow(0 0 6px rgba(16,185,129,0.4))' }}
-              />
-            </svg>
-            <div className="absolute inset-0 flex flex-col items-center justify-center">
-              <p className="font-serif text-2xl text-gray-900 leading-none">{adherence}<span className="text-sm text-gray-400">%</span></p>
-              <p className="text-[9px] text-gray-400 mt-0.5 uppercase tracking-widest">adherence</p>
-            </div>
-          </div>
+          <div className="pr-5 border-r" style={{borderColor:'var(--bg-card-border)'}}><p className="text-3xl font-semibold text-gray-900">{adherence}%</p><p className="text-xs text-gray-500 mt-1">Days with entries</p></div>
 
           {/* Stats */}
           <div className="flex-1 space-y-2.5">
             {[
-              { icon: '🔥', label: 'Current streak',  value: `${streak} days` },
-              { icon: '📅', label: 'Days tracked',    value: `${daysTracked} days` },
-              { icon: '💊', label: 'Doses logged',    value: logCount },
-              { icon: '📸', label: 'Angles captured', value: `${photoCount}/6` },
+              { icon: 'streak' as const, label: 'Current streak',  value: `${streak} days` },
+              { icon: 'streak' as const, label: 'Days tracked',    value: `${daysTracked} days` },
+              { icon: 'treatment' as const, label: 'Doses logged',    value: logCount },
+              { icon: 'photo' as const, label: 'Angles captured', value: `${photoCount}/6` },
             ].map(s => (
               <div key={s.label} className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <span className="text-sm">{s.icon}</span>
+                  <HealthIcon name={s.icon} />
                   <span className="text-xs text-gray-500">{s.label}</span>
                 </div>
                 <span className="text-xs font-semibold text-gray-900">{s.value}</span>
@@ -179,7 +131,7 @@ export default async function ProgressPage() {
       </div>
 
       {/* ── 28-day heatmap ── */}
-      <div className="px-5 py-4 animate-fade-in-up delay-150" style={glassCard}>
+      <div className="px-5 py-4 " style={glassCard}>
         <p className="text-xs font-semibold text-gray-700 mb-3">Last 28 days</p>
         <div className="grid grid-cols-7 gap-1.5">
           {days28.map(date => {
@@ -195,7 +147,7 @@ export default async function ProgressPage() {
                 }`}
                 style={{
                   background: logged
-                    ? (isToday ? '#10b981' : 'rgba(16,185,129,0.65)')
+                    ? (isToday ? 'var(--color-primary)' : 'rgb(var(--color-primary-rgb) / 0.65)')
                     : future ? 'rgba(249,250,251,0.5)' : 'rgba(229,231,235,0.8)',
                 }}
                 title={date}
@@ -206,8 +158,8 @@ export default async function ProgressPage() {
         <div className="flex items-center gap-3 mt-3">
           {[
             { color: 'rgba(229,231,235,0.8)', label: 'Missed' },
-            { color: 'rgba(16,185,129,0.65)', label: 'Logged' },
-            { color: '#10b981',               label: 'Today' },
+            { color: 'rgb(var(--color-primary-rgb) / 0.65)', label: 'Logged' },
+            { color: 'var(--color-primary)',               label: 'Today' },
           ].map(({ color, label }) => (
             <div key={label} className="flex items-center gap-1.5">
               <div className="w-3 h-3 rounded" style={{ background: color }} />
@@ -218,8 +170,8 @@ export default async function ProgressPage() {
       </div>
 
       {/* ── 8-week bar chart ── */}
-      <div className="px-5 py-4 animate-fade-in-up delay-200" style={glassCard}>
-        <p className="text-xs font-semibold text-gray-700 mb-4">Weekly adherence</p>
+      <div className="px-5 py-4 " style={glassCard}>
+        <p className="text-xs font-semibold text-gray-700 mb-4">Weekly logging</p>
         <div className="flex items-end gap-1.5 h-24">
           {weeklyData.map((w, i) => {
             const isLast = i === weeklyData.length - 1
@@ -232,9 +184,9 @@ export default async function ProgressPage() {
                     style={{
                       height,
                       background: isLast
-                        ? 'linear-gradient(180deg, #10b981, #059669)'
-                        : 'rgba(16,185,129,0.22)',
-                      boxShadow: isLast ? '0 4px 12px rgba(16,185,129,0.25)' : 'none',
+                        ? 'var(--brand-gradient)'
+                        : 'rgb(var(--color-primary-rgb) / 0.22)',
+                      boxShadow: 'none',
                     }}
                   />
                   {w.pct > 0 && (
@@ -254,36 +206,19 @@ export default async function ProgressPage() {
 
       {/* ── AI Analysis ── */}
       {photoCount < 2 ? (
-        <div className="animate-fade-in-up delay-300 relative" style={{ ...glassCard, overflow: 'hidden' }}>
-          {/* Blurred preview content */}
-          <div style={{ filter: 'blur(2px)', padding: '20px', pointerEvents: 'none', userSelect: 'none' }}>
-            <p className="text-xs font-semibold text-gray-700 mb-2">AI Hair Analysis</p>
-            <p className="text-sm text-gray-500 leading-relaxed">Your personalised AI analysis will appear here once you have before and after photos to compare. Track density changes, shedding patterns, and regrowth progress.</p>
-            <div className="mt-3 h-2 bg-gray-100 rounded-full w-3/4" />
-            <div className="mt-2 h-2 bg-gray-100 rounded-full w-1/2" />
-          </div>
-          {/* Lock overlay */}
-          <div className="absolute inset-0 flex flex-col items-center justify-center"
-            style={{ background: 'rgba(255,255,255,0.75)', backdropFilter: 'blur(4px)', WebkitBackdropFilter: 'blur(4px)' }}>
-            <span className="text-3xl mb-2">🔒</span>
-            <p className="text-sm font-semibold text-gray-700 text-center px-6 mb-3">
-              AI analysis unlocks after your first Before / After comparison
-            </p>
-            <Link href="/photos"
-              className="inline-block text-white text-xs font-semibold px-4 py-2 rounded-full"
-              style={{ background: 'linear-gradient(135deg, #059669, #10b981)' }}>
-              Add Photos →
-            </Link>
-          </div>
-        </div>
+        <section className="p-5 space-y-3" style={glassCard}>
+          <h2 className="text-sm font-semibold text-gray-900">Photo analysis</h2>
+          <p className="text-sm text-gray-600 leading-relaxed">Add progress photos to start a visual record. Pro includes informational AI photo analysis every 30 days.</p>
+          <Link href="/photos" className="inline-flex min-h-[44px] items-center text-sm font-semibold text-primary">Add progress photos →</Link>
+        </section>
       ) : (
-        <div className="animate-fade-in-up delay-300">
+        <div className="">
           <AIAnalysis lastAnalysis={lastAnalysis} isPro={isPro} />
         </div>
       )}
 
       {/* ── Milestones ── */}
-      <div className="px-5 py-4 animate-fade-in-up delay-350" style={glassCard}>
+      <div className="px-5 py-4 " style={glassCard}>
         <p className="text-xs font-semibold text-gray-700 mb-4">Milestones</p>
         <div className="space-y-3.5">
           {ms.map((m, i) => (
@@ -293,7 +228,7 @@ export default async function ProgressPage() {
                   ? 'bg-primary/10'
                   : 'bg-gray-50'
               }`}>
-                {m.icon}
+                <HealthIcon name={m.icon} />
               </div>
               <div className="flex-1 min-w-0">
                 <p className={`text-xs font-semibold ${m.done ? 'text-gray-900' : 'text-gray-400'}`}>{m.label}</p>
@@ -303,7 +238,7 @@ export default async function ProgressPage() {
                       className="h-full rounded-full transition-all duration-700"
                       style={{
                         width: `${Math.min(100, Math.round((m.progress / (m.total ?? 1)) * 100))}%`,
-                        background: 'linear-gradient(90deg, #10b981, #34d399)',
+                        background: 'var(--brand-gradient)',
                       }}
                     />
                   </div>
@@ -330,7 +265,7 @@ export default async function ProgressPage() {
 
       {/* ── Latest photos grid ── */}
       {photoCount > 0 && (
-        <div className="px-5 py-4 animate-fade-in-up delay-400" style={glassCard}>
+        <div className="px-5 py-4 " style={glassCard}>
           <div className="flex items-center justify-between mb-3">
             <p className="text-xs font-semibold text-gray-700">Latest photos</p>
             <Link href="/photos" className="text-[10px] text-primary font-semibold">View all →</Link>
@@ -350,7 +285,7 @@ export default async function ProgressPage() {
       {/* ── Before vs Now ── */}
       {comparisonAngles.length > 0 && (
         isPro ? (
-          <div className="px-5 py-4 animate-fade-in-up delay-450" style={glassCard}>
+          <div className="px-5 py-4 " style={glassCard}>
             <p className="text-xs font-semibold text-gray-700 mb-0.5">Before vs Now</p>
             <p className="text-[10px] text-gray-400 mb-4">Your first photo compared to your latest</p>
             <div className="space-y-5">
@@ -367,7 +302,7 @@ export default async function ProgressPage() {
             </div>
           </div>
         ) : (
-          <div className="animate-fade-in-up delay-450">
+          <div className="">
             <UpgradeGate
               feature="Before vs Now comparison"
               description="See your first photo side-by-side with your latest to measure real progress."
@@ -378,15 +313,15 @@ export default async function ProgressPage() {
 
       {/* ── Empty photo CTA ── */}
       {photoCount === 0 && (
-        <div className="px-5 py-6 text-center animate-fade-in-up delay-400" style={glassCard}>
-          <p className="text-2xl mb-2">📸</p>
+        <div className="px-5 py-6 text-center " style={glassCard}>
+          <div className="flex justify-center text-primary mb-3"><HealthIcon name="photo" className="w-7 h-7" /></div>
           <p className="text-sm font-semibold text-gray-900 mb-1">Add progress photos</p>
           <p className="text-xs text-gray-400 mb-4 leading-relaxed">
             Photos are the most powerful way to see real change over time.
           </p>
           <Link href="/photos"
-            className="inline-flex items-center gap-2 text-white text-xs font-semibold px-5 py-2.5 rounded-xl active:scale-95 transition-transform"
-            style={{ background: 'linear-gradient(135deg, #059669, #10b981)' }}>
+            className="inline-flex items-center gap-2 text-white text-xs font-semibold px-5 py-2.5 rounded-xl  transition-transform"
+            style={{ background: 'var(--brand-gradient)' }}>
             Take photos now
             <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
               <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />

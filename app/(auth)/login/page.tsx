@@ -1,17 +1,15 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 
 const glassCard = {
   background: 'var(--bg-card)',
-  backdropFilter: 'blur(20px) saturate(1.8)',
-  WebkitBackdropFilter: 'blur(20px) saturate(1.8)',
   border: '1px solid var(--bg-card-border)',
-  boxShadow: 'var(--bg-card-shadow)',
-  borderRadius: 24,
+  boxShadow: 'none',
+  borderRadius: 12,
   padding: 32,
 } as const
 
@@ -19,7 +17,7 @@ const inputBase: React.CSSProperties = {
   width: '100%',
   padding: '10px 12px',
   border: '1px solid var(--bg-input-border)',
-  borderRadius: 10,
+  borderRadius: 12,
   fontSize: 14,
   outline: 'none',
   background: 'var(--bg-input)',
@@ -29,7 +27,7 @@ const inputBase: React.CSSProperties = {
 
 const inputFocus: React.CSSProperties = {
   border: '1px solid rgba(16,185,129,0.45)',
-  boxShadow: '0 0 0 3px rgba(16,185,129,0.10)',
+  boxShadow: 'none',
 }
 
 export default function LoginPage() {
@@ -41,6 +39,12 @@ export default function LoginPage() {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [focusedField, setFocusedField] = useState<string | null>(null)
+
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get('error') === 'auth_error') {
+      setError('Google sign-in could not finish. Try again or sign in with your email and password.')
+    }
+  }, [])
 
   async function handleLogin(e: React.FormEvent) {
     e.preventDefault()
@@ -78,11 +82,19 @@ export default function LoginPage() {
   }
 
   async function handleGoogle() {
-    const supabase = createClient()
-    await supabase.auth.signInWithOAuth({
-      provider: 'google',
-      options: { redirectTo: `${window.location.origin}/auth/callback` },
-    })
+    setLoading(true)
+    setError('')
+    try {
+      const supabase = createClient()
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider: 'google',
+        options: { redirectTo: `${window.location.origin}/auth/callback` },
+      })
+      if (error) throw error
+    } catch {
+      setError('Google sign-in is unavailable. Try again or sign in with your email and password.')
+      setLoading(false)
+    }
   }
 
   return (
@@ -97,7 +109,7 @@ export default function LoginPage() {
           </div>
         )}
 
-        <form onSubmit={handleLogin} className="space-y-4">
+        <form method="post" onSubmit={handleLogin} className="space-y-4">
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1.5">Email</label>
             <input
@@ -156,8 +168,8 @@ export default function LoginPage() {
             disabled={loading}
             className="w-full disabled:opacity-50 text-white font-semibold py-2.5 text-sm transition-opacity"
             style={{
-              background: 'linear-gradient(135deg, #059669, #10b981)',
-              boxShadow: '0 6px 20px rgba(16,185,129,0.32)',
+              background: 'var(--brand-gradient)',
+              boxShadow: 'none',
               borderRadius: 14,
             }}
           >
@@ -174,7 +186,9 @@ export default function LoginPage() {
         </div>
 
         <button
+          type="button"
           onClick={handleGoogle}
+          disabled={loading}
           className="w-full flex items-center justify-center gap-3 rounded-xl py-2.5 text-sm font-medium text-gray-700 hover:bg-white/60 transition-colors"
           style={{ border: '1px solid rgba(209,213,219,0.6)' }}
         >

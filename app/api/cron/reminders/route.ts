@@ -1,201 +1,152 @@
 export const dynamic = 'force-dynamic'
 
-import { createClient } from '@/lib/supabase/server'
-import { sendReminderEmail } from '@/lib/resend'
+import { createAdminClient } from '@/lib/supabase/admin'
+import { sendReminderEmail, reminderSender, escapeEmailText } from '@/lib/resend'
 import webpush from 'web-push'
 import { NextResponse } from 'next/server'
 import { Receiver } from '@upstash/qstash'
+import { reminderClock, reminderIsDue } from '@/lib/reminders'
+import { calendarDay, currentStreak, shiftDay } from '@/lib/calendar'
+import { dispatchReminderOnce, reminderDispatchKey } from '@/lib/reminder-dispatch'
+import { isSupportedPushEndpoint } from '@/lib/push-endpoint'
+import { routineDueOnDay, type RoutineSchedule } from '@/lib/routine-completion'
+
+type Reminder = { id: string; user_id: string; stack_item_id: string; treatment_name: string; reminder_time: string; timezone: string; email_enabled: boolean; push_enabled: boolean; routine: RoutineSchedule | null }
 
 export async function POST(req: Request) {
-  // Verify request is from QStash
-  const receiver = new Receiver({
-    currentSigningKey: process.env.QSTASH_CURRENT_SIGNING_KEY!,
-    nextSigningKey: process.env.QSTASH_NEXT_SIGNING_KEY!,
-  })
-
+  if (!process.env.QSTASH_CURRENT_SIGNING_KEY || !process.env.QSTASH_NEXT_SIGNING_KEY) {
+    return NextResponse.json({ error: 'Reminder verification is not configured' }, { status: 503 })
+  }
+  const receiver = new Receiver({ currentSigningKey: process.env.QSTASH_CURRENT_SIGNING_KEY, nextSigningKey: process.env.QSTASH_NEXT_SIGNING_KEY })
   const body = await req.text()
-  const signature = req.headers.get('upstash-signature') ?? ''
+  if (!await receiver.verify({ body, url: req.url, signature: req.headers.get('upstash-signature') ?? '' }).catch(() => false)) {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  }
+  let client: ReturnType<typeof createAdminClient>
+  try { client = createAdminClient() } catch { return NextResponse.json({ error: 'Reminders are temporarily unavailable' }, { status: 503 }) }
+  const emailReady = !!process.env.REMINDER_FROM_EMAIL && !!process.env.RESEND_API_KEY
+  let pushReady = false
+  try {
+    if (process.env.VAPID_SUBJECT && process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY && process.env.VAPID_PRIVATE_KEY) {
+      webpush.setVapidDetails(process.env.VAPID_SUBJECT, process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY, process.env.VAPID_PRIVATE_KEY)
+      pushReady = true
+    }
+  } catch { /* A push configuration failure must not disable email. */ }
 
-  const isValid = await receiver.verify({ body, signature }).catch(() => false)
-  if (!isValid) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-
-  webpush.setVapidDetails(
-    process.env.VAPID_SUBJECT!,
-    process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY!,
-    process.env.VAPID_PRIVATE_KEY!,
-  )
-
-  const supabase = await createClient()
-
-  // Get current UTC time — check 15 min window
   const now = new Date()
-  const hh = now.getUTCHours().toString().padStart(2, '0')
-  const mm = (Math.floor(now.getUTCMinutes() / 15) * 15).toString().padStart(2, '0')
-  const nextMm = ((Math.floor(now.getUTCMinutes() / 15) * 15) + 15).toString().padStart(2, '0')
-  const currentTime = `${hh}:${mm}`
-  const nextTime = `${hh}:${nextMm}`
-
-  const { data: reminders } = await supabase
-    .from('reminder_settings')
-    .select('*')
-    .eq('is_active', true)
-    .gte('reminder_time', currentTime)
-    .lt('reminder_time', nextTime)
-
-  // Early warning alerts — run once daily around 20:00 UTC
-  if (hh === '20' && mm === '00') {
-    await sendEarlyWarnings(supabase)
+  const due: Reminder[] = []
+  const warningUsers = new Map<string, string>()
+  let cursor: string | null = null
+  while (true) {
+    let query = client.from('reminder_settings').select('*, routine:treatment_stack(frequency, weekly_day, started_at, created_at, is_active)').eq('is_active', true).order('id').limit(200)
+    if (cursor) query = query.gt('id', cursor)
+    const { data, error } = await query
+    if (error) return NextResponse.json({ error: 'Could not load reminders' }, { status: 503 })
+    for (const reminder of (data ?? []) as Reminder[]) {
+      const timezone = reminder.timezone || 'UTC'
+      if (!reminder.routine || !routineDueOnDay(reminder.routine, calendarDay(now, timezone))) continue
+      const clock = reminderClock(now, timezone)
+      if (reminderIsDue(reminder.reminder_time, now, timezone)) due.push(reminder)
+      if (clock && clock.minute >= 1200 && clock.minute < 1215) warningUsers.set(reminder.user_id, timezone)
+    }
+    if (!data || data.length < 200) break
+    cursor = data[data.length - 1].id
   }
 
-  if (!reminders?.length) return NextResponse.json({ sent: 0 })
-
-  let sent = 0
-
-  for (const reminder of reminders) {
-    const today = new Date().toISOString().split('T')[0]
-    const { data: alreadyLogged } = await supabase
-      .from('treatment_logs')
-      .select('id')
-      .eq('user_id', reminder.user_id)
-      .eq('stack_item_id', reminder.stack_item_id)
-      .gte('taken_at', `${today}T00:00:00Z`)
-      .limit(1)
-
-    if (alreadyLogged?.length) continue
-
-    // Get streak
-    const { data: logs } = await supabase
-      .from('treatment_logs')
-      .select('taken_at')
-      .eq('user_id', reminder.user_id)
-      .order('taken_at', { ascending: false })
-      .limit(60)
-
-    const days = new Set((logs ?? []).map((l: { taken_at: string }) => l.taken_at.split('T')[0]))
-    let streak = 0
-    const d = new Date()
-    while (days.has(d.toISOString().split('T')[0])) {
-      streak++
-      d.setDate(d.getDate() - 1)
+  const totals = { accepted: 0, skipped: 0, failed: 0 }
+  async function dispatch(userId: string, key: string, send: () => Promise<unknown>) {
+    try { totals[await dispatchReminderOnce(client, userId, key, send)]++ }
+    catch { totals.failed++ }
+  }
+  async function notify(userId: string, occurrence: string, title: string, text: string, emailEnabled: boolean, pushEnabled: boolean, scheduled?: { firstName: string; treatmentName: string; streak: number }) {
+    if (emailEnabled) {
+      if (!emailReady) totals.failed++
+      else {
+        const { data: { user }, error } = await client.auth.admin.getUserById(userId)
+        if (error || !user?.email) totals.failed++
+        else {
+          const email = user.email
+          const key = reminderDispatchKey(occurrence, 'email', email)
+          await dispatch(userId, key, async () => {
+            if (scheduled) return sendReminderEmail({ to: email, ...scheduled })
+            const { Resend } = await import('resend')
+            const { error: sendError } = await new Resend(process.env.RESEND_API_KEY).emails.send({
+              from: reminderSender(), to: email, subject: title,
+              html: '<p>' + escapeEmailText(text) + '</p><p><a href="https://hair-map.vercel.app/log">Open your routine</a></p>',
+            })
+            if (sendError) throw new Error('Reminder email was not accepted')
+          })
+        }
+      }
     }
-
-    const { data: { user } } = await supabase.auth.admin.getUserById(reminder.user_id)
-    const email = user?.email
-
-    const { data: profile } = await supabase
-      .from('profiles')
-      .select('first_name')
-      .eq('user_id', reminder.user_id)
-      .single()
-
-    const firstName = profile?.first_name ?? 'there'
-
-    if (reminder.email_enabled && email) {
-      try {
-        await sendReminderEmail({ to: email, firstName, treatmentName: reminder.treatment_name, streak })
-        sent++
-      } catch {}
-    }
-
-    if (reminder.push_enabled) {
-      const { data: subs } = await supabase
-        .from('push_subscriptions')
-        .select('subscription')
-        .eq('user_id', reminder.user_id)
-
-      for (const { subscription } of subs ?? []) {
-        try {
-          await webpush.sendNotification(subscription, JSON.stringify({
-            title: `💊 Time for your ${reminder.treatment_name}`,
-            body: streak >= 2
-              ? `${streak}-day streak 🔥 Don't break it! Tap to log.`
-              : `Every dose counts. Tap to log now.`,
-            url: '/log',
-          }))
-          sent++
-        } catch {}
+    if (pushEnabled) {
+      if (!pushReady) totals.failed++
+      else {
+        const { data: subs, error } = await client.from('push_subscriptions').select('subscription').eq('user_id', userId)
+        if (error) { totals.failed++; return }
+        for (const { subscription } of subs ?? []) {
+          // Database rows are also validated: clients can write their own rows
+          // directly, bypassing the HTTP registration route.
+          if (!isSupportedPushEndpoint(subscription?.endpoint)) { totals.failed++; continue }
+          const key = reminderDispatchKey(occurrence, 'push', subscription.endpoint)
+          await dispatch(userId, key, () => webpush.sendNotification(subscription, JSON.stringify({ title, body: text, url: '/log' })))
+        }
       }
     }
   }
 
-  return NextResponse.json({ sent })
-}
-
-async function sendEarlyWarnings(supabase: Awaited<ReturnType<typeof createClient>>) {
-  const today = new Date().toISOString().split('T')[0]
-  const yesterday = new Date(Date.now() - 86400000).toISOString().split('T')[0]
-  const sevenDaysAgo = new Date(Date.now() - 7 * 86400000).toISOString().split('T')[0]
-
-  // Get all users with an active treatment stack
-  const { data: profiles } = await supabase
-    .from('profiles')
-    .select('user_id, first_name')
-
-  if (!profiles?.length) return
-
-  for (const profile of profiles) {
-    const { data: logs } = await supabase
-      .from('treatment_logs')
-      .select('taken_at')
-      .eq('user_id', profile.user_id)
-      .gte('taken_at', `${sevenDaysAgo}T00:00:00Z`)
-
-    if (!logs?.length) continue
-
-    const logDates = new Set(logs.map((l: { taken_at: string }) => l.taken_at.split('T')[0]))
-    const loggedToday = logDates.has(today)
-    const loggedYesterday = logDates.has(yesterday)
-    const weeklyAdherence = Math.round((logDates.size / 7) * 100)
-
-    // Streak about to break: had streak yesterday, nothing today
-    const streakWarning = loggedYesterday && !loggedToday
-    // Low adherence
-    const adherenceWarning = weeklyAdherence < 70 && logDates.size >= 3
-
-    if (!streakWarning && !adherenceWarning) continue
-
-    const { data: { user } } = await supabase.auth.admin.getUserById(profile.user_id)
-    const email = user?.email
-    const firstName = profile.first_name ?? 'there'
-
-    const title = streakWarning ? '⚠️ Don\'t break your streak!' : '📉 Your adherence is slipping'
-    const body = streakWarning
-      ? `You haven\'t logged today yet, ${firstName}. Log now to keep your streak alive.`
-      : `Your adherence is ${weeklyAdherence}% this week. Daily consistency is key to results.`
-
-    // Push notification
-    const { data: subs } = await supabase
-      .from('push_subscriptions')
-      .select('subscription')
-      .eq('user_id', profile.user_id)
-
-    for (const { subscription } of subs ?? []) {
-      try {
-        await webpush.sendNotification(subscription, JSON.stringify({ title, body, url: '/log' }))
-      } catch {}
-    }
-
-    // Email
-    if (email) {
-      try {
-        const { Resend } = await import('resend')
-        const resend = new Resend(process.env.RESEND_API_KEY)
-        await resend.emails.send({
-          from: 'HairMap <reminders@hair-map.vercel.app>',
-          to: email,
-          subject: title,
-          html: `<p>${body}</p><p><a href="https://hair-map.vercel.app/log">Log now →</a></p>`,
-        })
-      } catch {}
-    }
+  for (const reminder of due) {
+    const timezone = reminder.timezone || 'UTC'
+    const today = calendarDay(now, timezone)
+    const { data: profile, error: profileError } = await client.from('profiles').select('first_name, notification_medication').eq('user_id', reminder.user_id).single()
+    if (profileError) { totals.failed++; continue }
+    if (profile?.notification_medication === false) continue
+    const { data: alreadyLogged, error: logsError } = await client.from('treatment_logs').select('taken_at')
+      .eq('user_id', reminder.user_id).eq('stack_item_id', reminder.stack_item_id).eq('skipped', false).eq('entry_kind', 'completed')
+      .gte('taken_at', new Date(now.getTime() - 48 * 3600000).toISOString()).limit(100)
+    if (logsError) { totals.failed++; continue }
+    const [hour, minute] = reminder.reminder_time.split(':').map(Number)
+    const scheduledMinute = hour * 60 + minute
+    if (alreadyLogged?.some(log => {
+      const clock = reminderClock(new Date(log.taken_at), timezone)
+      return clock?.date === today && clock.minute >= Math.max(0, scheduledMinute - 30) && clock.minute < scheduledMinute + 15
+    })) continue
+    const { data: logs } = await client.from('treatment_logs').select('taken_at').eq('user_id', reminder.user_id)
+      .eq('skipped', false).eq('entry_kind', 'completed').order('taken_at', { ascending: false }).limit(366)
+    const streak = currentStreak(new Set((logs ?? []).map(log => calendarDay(log.taken_at, timezone))), today)
+    const firstName = profile?.first_name || 'there'
+    await notify(reminder.user_id, reminder.id + ':' + today + ':' + reminder.reminder_time,
+      'Your HairMap routine reminder', 'Open HairMap to view your reminder and record your routine.',
+      reminder.email_enabled, reminder.push_enabled, { firstName, treatmentName: reminder.treatment_name, streak })
   }
+
+  // Only users currently in their local 20:00 window are considered.
+  const scheduledUsers = new Set(due.map(reminder => reminder.user_id))
+  for (const [userId, timezone] of warningUsers) {
+    if (scheduledUsers.has(userId)) continue
+    const { data: profile } = await client.from('profiles').select('first_name, notification_medication').eq('user_id', userId).single()
+    if (!profile?.notification_medication) continue
+    const { data: preferences } = await client.from('reminder_settings').select('email_enabled, push_enabled').eq('user_id', userId).eq('is_active', true)
+    const emailEnabled = preferences?.some(item => item.email_enabled) ?? false
+    const pushEnabled = preferences?.some(item => item.push_enabled) ?? false
+    if (!emailEnabled && !pushEnabled) continue
+    const today = calendarDay(now, timezone)
+    const { data: logs, error } = await client.from('treatment_logs').select('taken_at').eq('user_id', userId).eq('skipped', false).eq('entry_kind', 'completed')
+      .gte('taken_at', new Date(now.getTime() - 8 * 86400000).toISOString()).limit(1000)
+    if (error) { totals.failed++; continue }
+    const dates = new Set((logs ?? []).map(log => calendarDay(log.taken_at, timezone)))
+    if (dates.has(today) || !dates.has(shiftDay(today, -1))) continue
+    await notify(userId, 'evening-check-in:' + today, 'Your HairMap check-in',
+      'If you followed your routine today, you can add a note to your record. Only log what you actually did.',
+      emailEnabled, pushEnabled)
+  }
+  if (totals.failed) console.error('Reminder dispatch failures:', totals.failed)
+  return NextResponse.json(totals, { status: totals.failed && !totals.accepted && !totals.skipped ? 503 : 200 })
 }
 
-// Keep GET for manual testing
 export async function GET(req: Request) {
-  const auth = req.headers.get('authorization')
-  if (auth !== `Bearer ${process.env.CRON_SECRET}`) {
+  if (!process.env.CRON_SECRET || req.headers.get('authorization') !== 'Bearer ' + process.env.CRON_SECRET) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
-  return NextResponse.json({ ok: true, message: 'Use POST for actual cron execution' })
+  return NextResponse.json({ ok: true, executed: false, scheduler: 'QStash signed POST' })
 }
