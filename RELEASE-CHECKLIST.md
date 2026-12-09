@@ -1,5 +1,15 @@
 # HairMap release checklist
 
+## Additional acceptance evidence — 9 December 2026
+
+Live rollback-only synthetic transaction passed signup profile creation, authenticated profile update, onboarding/logging retry idempotency, administrator guard and service-only reminder RPC denial. No synthetic user or records persisted. Real phone/Storage/account deletion/purchase tests remain open.
+
+Supabase UI confirms Free plan: no scheduled project backups and no leaked-password protection without Pro. Email confirmation is disabled; verify sender/delivery and signup-confirmation behavior before enabling it. No paid upgrade or auth configuration change made.
+
+Android source now 4 / 1.0.2 after Console confirmed 3 is the latest uploaded version. assembleDebug passed; output metadata confirms com.hairmap.app2 / code 4. Release signing inputs are unavailable and no new signed AAB was built/uploaded. Existing release AAB is not evidence of version 4. ADB lists zero devices. APK evidence is in audit-verification/android-v4-debug-2026-12-09.txt and native-v4-2026-12-09.json.
+
+Play support email is updated/published as hairmap.support@gmail.com. Setup remains 6/12, testers 0. Finish terms/owner declarations, reviewer account and genuine screenshots before closed-test submission. The delivery ledger still has no real dispatch entries at the latest check.
+
 ## Production reminder cutover — 9 December 2026
 
 Database migration 20261209114735 applied and verified on the matched HairMap project. Production deployment dpl_FVhpHAgwuaycv9N1CNHzJzwT2et5 / application commit 6d7171b is READY and serves hair-map.vercel.app. New reminder worker accepts a signed QStash POST (HTTP 200, 17:22:48 IST); no reminders were due and no email was sent in the check. One 15-minute active schedule remains, with the duplicate paused. Preserve these settings; do not create another sender schedule.

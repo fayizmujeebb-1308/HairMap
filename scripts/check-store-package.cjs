@@ -36,7 +36,11 @@ async function main() {
   const report = {
     checkedAt: new Date().toISOString(), scope: 'Local store assets; no submission performed', checks,
     localAssetsValid: checks.every(item => item.passed), releaseReady: false,
-    native: { versionCode, requiresUnusedVersionForNextUpload: versionCode <= 3, existingBundleSha256: fs.existsSync(bundle) ? hash(bundle) : null },
+    native: { sourceVersionCode: versionCode, lastConsoleVersionCodeObserved: 3,
+      requiresUnusedVersionForNextUpload: versionCode <= 3,
+      existingBundleSha256: fs.existsSync(bundle) ? hash(bundle) : null,
+      existingBundleVersionVerified: false,
+      artifactWarning: 'Source version is not evidence of the existing bundle version. Verify the final signed bundle before upload.' },
     unverified: ['Screenshot authenticity and personal-data review', 'Final deployed app matches listing', 'Live privacy and deletion behavior', 'Production database, device and purchase tests', 'Console declarations, account eligibility and closed testing'],
     references: ['https://support.google.com/googleplay/android-developer/answer/9866151'],
   }
