@@ -1,6 +1,20 @@
 # HairMap pending work — 8 December 2026
 
+## Production reminder cutover completed — 9 December 2026
+
+Supabase connection verified against Vercel's existing public project URL: ydhszuftunqqyoqppoeq. Applied migration 20261209114735 / hairmap_release_safety_reminder_cutover transactionally, after local PostgreSQL regression/rerun checks and live schema/policy inspection. Verified weekly_day, entry_kind, generated push endpoint, RLS on reminder_dispatches, service-only dispatch RPC grants, private photo bucket and removal of the legacy public photo-read policy. Restricted direct execution of trigger functions and fixed the billing guard search path; replaced the recursive profile-update check with an owner policy backed by privilege guards. No user records/photos/purchases were deleted.
+
+Production deployment dpl_FVhpHAgwuaycv9N1CNHzJzwT2et5 is READY, built from application commit 6d7171b with production variables. The hair-map.vercel.app alias now points to it. Public home/privacy/deletion GET checks pass, cron GETs deny unauthenticated access, nosniff/frame DENY headers are present, and old forecast/restoration claims are absent. This deploy makes the local theme and application fixes live too; Play Store release remains separate.
+
+Preserved the existing sender explicitly as REMINDER_FROM_EMAIL=HairMap <onboarding@resend.dev> for production. It remains Resend's testing sender, NOT a verified custom domain; account-owner delivery is the current supported case. New routine/check-in messages have Reply-To hairmap.support@gmail.com. A custom sender and general-user delivery remain pending domain verification.
+
+QStash verified one active POST schedule scd_5DMhXKeMbtgHD1qRPby3B7rtofpo to the unchanged production reminder URL, every 15 minutes with three retries; duplicate schedule remains paused. No schedule or user reminder settings were changed. Before one manual signed worker check, aggregate-only queries showed zero due/evening-window candidates. QStash recorded that request DELIVERED / HTTP 200 at 17:22:48 IST on 9 December. No email was sent during this check; receipt of the next real due reminder is still unverified. Evidence: audit-verification/reminder-cutover-2026-12-09.json and public-release.json.
+
+Security advisor after migration: no anonymous privileged-function warning remains. Leaked-password protection is still disabled; authenticated claim_ai_request is intentionally SECURITY DEFINER with an auth.uid guard and restricted table grants. Provider backup settings and full device/purchase/account acceptance checks remain unverified; do not describe this reminder cutover as full Play launch readiness. Earlier access/migration/production blockers below are historical and superseded by this section.
+
 ## Reminder cutover — 9 December 2026
+
+After the user signed in, Resend Domains was inspected directly: it displays **No domains yet**. No emails/logs/API-key values were opened. Existing test-sender delivery is confirmed by the user's screenshot; a verified custom sender cannot yet be configured from this account's domain list. No sender or scheduler setting was changed. New reminder content and support Reply-To are deployed in preview commit 6d7171b (READY), not production. Supabase connector tools remain unavailable, so the required migration/cutover is still blocked.
 
 User-provided inbox screenshot confirms the old production worker delivered a scheduled message on 9 December from onboarding@resend.dev. This corrects any suggestion that the existing production reminders are entirely nonfunctional. The latest worker/template remains separate from that production deployment and still requires its migration and configured sender before cutover. Do not run a second schedule or disable the existing working schedule before verification.
 

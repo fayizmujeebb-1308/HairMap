@@ -1,5 +1,11 @@
 # HairMap release checklist
 
+## Production reminder cutover — 9 December 2026
+
+Database migration 20261209114735 applied and verified on the matched HairMap project. Production deployment dpl_FVhpHAgwuaycv9N1CNHzJzwT2et5 / application commit 6d7171b is READY and serves hair-map.vercel.app. New reminder worker accepts a signed QStash POST (HTTP 200, 17:22:48 IST); no reminders were due and no email was sent in the check. One 15-minute active schedule remains, with the duplicate paused. Preserve these settings; do not create another sender schedule.
+
+Existing Resend test sender is configured explicitly, preserving owner delivery; new messages use hairmap.support@gmail.com as Reply-To. General-user email delivery needs a verified domain. The next real reminder receipt remains to be checked. Public production pages and security headers pass. Migration/access/deployment blockers in older sections are superseded; physical-device, purchase lifecycle, reviewer access/declarations/screenshots, closed testing and production Play review remain open. Backups and leaked-password protection remain unverified/unfinished respectively.
+
 ## Preview and Console continuation — 9 December 2026
 
 Preview commit c40d23a is READY after correcting .vercelignore to retain lib/supabase and pinning Node 24. All nine unauthenticated page/endpoint checks behaved as expected, with security headers; empty login is blocked in the browser. This verifies only the public surface. Evidence: audit-verification/preview-http-2026-12-09.json and deployment-fix-2026-12-09.json.

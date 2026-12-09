@@ -2,6 +2,8 @@
 -- reminders.sql and google_play_billing.sql. Transactional: failure rolls back.
 -- No user records, purchases, photos or signing material are deleted.
 begin;
+set local lock_timeout = '5s';
+set local statement_timeout = '60s';
 
 lock table public.profiles in share row exclusive mode;
 create sequence if not exists public.hairmap_profile_number;
@@ -247,4 +249,31 @@ do $$ begin
     update storage.buckets set public=false where id='progress-photos';
   end if;
 end $$;
+-- Trigger entry points are not client RPCs. Preserve trigger execution while
+-- removing direct API invocation and fix the existing billing guard's path.
+revoke execute on function public.handle_new_user() from public, anon, authenticated;
+revoke execute on function public.guard_profile_privileges() from public, anon, authenticated;
+revoke execute on function public.guard_free_plan_limits() from public, anon, authenticated;
+revoke execute on function public.guard_routine_record_owner() from public, anon, authenticated;
+do $$ begin
+  if to_regprocedure('public.rls_auto_enable()') is not null then
+    revoke execute on function public.rls_auto_enable() from public, anon, authenticated;
+  end if;
+  if to_regprocedure('public.guard_profile_billing_fields()') is not null then
+    alter function public.guard_profile_billing_fields() set search_path = '';
+  end if;
+end $$;
+-- A legacy SELECT policy made private progress photos readable through the
+-- Storage API. Existing owner-scoped policies continue to permit access.
+do $$ begin
+  if to_regclass('storage.objects') is not null then
+    drop policy if exists "Public read progress photos" on storage.objects;
+  end if;
+end $$;
+-- The old UPDATE check recursively queried profiles. Admin changes are
+-- guarded by the trigger above; ownership must remain the policy boundary.
+drop policy if exists "Users can update own profile" on public.profiles;
+create policy "Users can update own profile" on public.profiles for update
+  to authenticated using ((select auth.uid()) = user_id)
+  with check ((select auth.uid()) = user_id);
 commit;
