@@ -77,7 +77,7 @@ export default function AccountDeletion({ accountEmail }: { accountEmail: string
         </button>
       </form>
       <p className="mt-3 text-[11px] text-gray-600">
-        Need help? <a className="underline" href="mailto:fayizmujeebb@gmail.com?subject=HairMap%20account%20deletion">Contact HairMap support</a>.
+        Need help? <a className="underline" href="mailto:hairmap.support@gmail.com?subject=HairMap%20account%20deletion">Contact HairMap support</a>.
       </p>
     </section>
   )

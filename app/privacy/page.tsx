@@ -63,7 +63,7 @@ export default function PrivacyPage() {
 
           <Section title="1. Who we are">
             <p>HairMap (&quot;we,&quot; &quot;us,&quot; or &quot;our&quot;) is a personal hair health tracking application operated by its founder. HairMap is available on the web and as an Android app that connects to our hosted service.</p>
-            <p>For privacy questions, contact us at: <a href="mailto:fayizmujeebb@gmail.com" className="text-primary underline">fayizmujeebb@gmail.com</a></p>
+            <p>For privacy questions, contact us at: <a href="mailto:hairmap.support@gmail.com" className="text-primary underline">hairmap.support@gmail.com</a></p>
           </Section>
 
           <Section title="2. What data we collect">
@@ -131,7 +131,7 @@ export default function PrivacyPage() {
               <li><strong>Data copy:</strong> Contact support to request a copy of your account information.</li>
               <li><strong>Opt-out:</strong> Unsubscribe from non-essential communications at any time.</li>
             </ul>
-            <p>To request account deletion, use <Link href="/delete-account" className="text-primary underline">hair-map.vercel.app/delete-account</Link>. You can also contact us at <a href="mailto:fayizmujeebb@gmail.com" className="text-primary underline">fayizmujeebb@gmail.com</a>.</p>
+            <p>To request account deletion, use <Link href="/delete-account" className="text-primary underline">hair-map.vercel.app/delete-account</Link>. You can also contact us at <a href="mailto:hairmap.support@gmail.com" className="text-primary underline">hairmap.support@gmail.com</a>.</p>
           </Section>
 
           <Section title="9. Cookies and tracking">
@@ -150,7 +150,7 @@ export default function PrivacyPage() {
 
           <Section title="12. Contact">
             <p>Questions or concerns about your privacy? We&apos;re here to help.</p>
-            <p>Email: <a href="mailto:fayizmujeebb@gmail.com" className="text-primary underline">fayizmujeebb@gmail.com</a></p>
+            <p>Email: <a href="mailto:hairmap.support@gmail.com" className="text-primary underline">hairmap.support@gmail.com</a></p>
             <p>We aim to respond to all privacy requests within 5 business days.</p>
           </Section>
 

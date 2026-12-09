@@ -20,6 +20,10 @@ async function main() {
   assert.equal(escapeEmailText('<&>'), '&lt;&amp;&gt;')
   const args = { to: 'fixture@example.invalid', firstName: '<script>', treatmentName: '<img>', streak: 0 }
   await sendReminderEmail(args)
+  assert.equal(payload.replyTo, 'hairmap.support@gmail.com')
+  assert.equal(payload.subject, 'Your HairMap routine reminder')
+  assert.ok(payload.html.includes('Your saved reminder for'))
+  assert.ok(!payload.html.includes('Every dose counts'))
   assert.ok(payload.html.includes('&lt;script&gt;')); assert.ok(payload.html.includes('&lt;img&gt;'))
   assert.ok(!payload.html.includes('<script>'))
   fail = true

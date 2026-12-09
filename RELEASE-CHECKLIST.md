@@ -1,5 +1,13 @@
 # HairMap release checklist
 
+## Preview and Console continuation — 9 December 2026
+
+Preview commit c40d23a is READY after correcting .vercelignore to retain lib/supabase and pinning Node 24. All nine unauthenticated page/endpoint checks behaved as expected, with security headers; empty login is blocked in the browser. This verifies only the public surface. Evidence: audit-verification/preview-http-2026-12-09.json and deployment-fix-2026-12-09.json.
+
+Live Console now shows **6/12 complete** after saving the health classification (routine management and other personal hair-care tracking; no medical-device/clinical-support selection). Content rating is waiting for explicit IARC terms acceptance. No rating, target audience, data-safety certification, trader identity or reviewer credentials have been invented. No release submitted.
+
+Current gates: missing authorized database metadata/migration/backup verification; no connected Android device; no genuine phone screenshots or purchase lifecycle tests; no closed testers. Environment-name-only inspection also finds no REMINDER_FROM_EMAIL; a verified sender is required for email reminders. Google workload-identity configuration is production-only, so preview billing must not be assumed configured. Do not promote the preview until the environment and private acceptance checks pass.
+
 ## Live Console preparation — 8 December 2026
 
 Verified setup progress: **5 of 12 complete**, from 0 of 12. Saved privacy policy, ads, government-app and financial-feature answers; saved Health & Fitness category and published only the existing public support contact/HTTPS website. Saved reviewed English listing copy plus icon and feature graphic as a draft. Both graphics attached successfully; phone screenshots remain absent. No app release or review submission was made.

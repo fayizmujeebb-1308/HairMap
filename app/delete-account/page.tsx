@@ -33,7 +33,7 @@ export default function DeleteAccountPage() {
         </div>
 
         <p className="mt-6 text-sm leading-relaxed text-gray-600">
-          If you can’t sign in, email <a className="font-semibold text-primary underline" href="mailto:fayizmujeebb@gmail.com?subject=HairMap%20account%20deletion">HairMap support</a> from your account email and request account deletion. We may ask you to verify that you own the account before processing the request.
+          If you can’t sign in, email <a className="font-semibold text-primary underline" href="mailto:hairmap.support@gmail.com?subject=HairMap%20account%20deletion">HairMap support</a> from your account email and request account deletion. We may ask you to verify that you own the account before processing the request.
         </p>
       </article>
     </main>

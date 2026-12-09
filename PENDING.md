@@ -1,5 +1,23 @@
 # HairMap pending work — 8 December 2026
 
+## Reminder cutover — 9 December 2026
+
+User-provided inbox screenshot confirms the old production worker delivered a scheduled message on 9 December from onboarding@resend.dev. This corrects any suggestion that the existing production reminders are entirely nonfunctional. The latest worker/template remains separate from that production deployment and still requires its migration and configured sender before cutover. Do not run a second schedule or disable the existing working schedule before verification.
+
+Updated new reminder messages to use neutral saved-reminder wording and hairmap.support@gmail.com as Reply-To; updated app support/deletion/privacy/terms and prepared store copy to that support address. Reminder and worker regression checks plus TypeScript pass without sending messages. Resend browser is logged out; sender/domain verification cannot currently be inspected. Supabase connector is not installed, so migration readiness remains unverified. Existing cron/schedule was not changed and no reminder was sent from the new build.
+
+## Seven-step launch review — 9 December 2026
+
+1. **Production database — blocked on access.** No Supabase connector is available; local schema-only check still reports missing_local_configuration. No production rows, schema changes or backup settings were accessed. Apply/review the migration only with authorized database access and matching backup/staging evidence.
+2. **Preview verification — public checks passed; private flows pending.** Deployment dpl_2BmuQAsQxFYnikvCHeyXh7D1PrQa, commit c40d23a, is READY. Home/login/signup/privacy/deletion/pricing return 200, logged-out dashboard redirects to login, cron GETs return 401, all checked responses include nosniff and DENY. Old forecast claim absent from the homepage. Browser confirms empty sign-in is blocked by required-field validation. These checks do not certify login, purchases or stored records. Evidence: audit-verification/preview-http-2026-12-09.json.
+3. **Production promotion — waiting for steps 1/2.** Not promoted. Preview environment must not be assumed identical to production.
+4. **Android/device/screenshot tests — no connected device.** ADB checked through the installed SDK path; zero devices. No genuine screenshots, Play purchase or restore tests completed.
+5. **Play setup — 6/12 complete (50% of setup only).** Health declaration saved as Medication and treatment management plus Other, describing personal progress-photo/routine/reminder tracking and informational summaries. No clinical decision-support or medical-device classification selected. Console says no additional regional documents currently required. Content rating requires explicit IARC terms acceptance. Target audience, data safety, trader status, reviewer access and screenshots remain pending.
+6. **Closed test — blocked until setup/release ready.** Console still reports 0 testers; at least 12 must remain opted in continuously for 14 days.
+7. **Production application/review — unavailable until test criteria met.** No public submission made.
+
+Vercel environment metadata was checked without decrypting/printing secret values. Supabase, AI, queue and push variable names exist for preview/production; Google workload-identity names are production-only. REMINDER_FROM_EMAIL is absent, so email-reminder delivery remains disabled pending a verified sender. Variable presence does not prove validity, provider permissions, distinct test databases or working delivery. Do not copy production secrets into local files or preview to bypass these checks.
+
 ## Release branch preparation — 9 December 2026
 
 All 20 regression suites and the production build passed again on 9 December. The staged source/assets scan found no credential patterns or generated/diagnostic artifacts (176 added/modified files, approximately 1.1 MB before this note). Signing key removal remains staged; its local ignored copy is preserved. Preparing codex/release-2026-12-09 for GitHub. Production promotion remains gated: today's schema-only readiness check still reports missing_local_configuration and no remote metadata request was made. Do not merge/promote this database-dependent code before the migration and live acceptance checks in RELEASE-CHECKLIST.md.

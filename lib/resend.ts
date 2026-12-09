@@ -33,6 +33,7 @@ export async function sendReminderEmail({
   const { error } = await resend.emails.send({
     from: reminderSender(),
     to,
+    replyTo: 'hairmap.support@gmail.com',
     subject: 'Your HairMap routine reminder',
     html: `
       <!DOCTYPE html>
@@ -55,7 +56,7 @@ export async function sendReminderEmail({
                 <td style="padding:32px;">
                   <p style="margin:0 0 8px;color:#374151;font-size:16px;">Hey ${safeFirstName},</p>
                   <p style="margin:0 0 24px;color:#6b7280;font-size:14px;line-height:1.6;">
-                    It&apos;s time for your <strong style="color:#111827;">${safeTreatmentName}</strong>.<br/>
+                    Your saved reminder for <strong style="color:#111827;">${safeTreatmentName}</strong>.<br/>
                     ${streakLine}
                   </p>
 

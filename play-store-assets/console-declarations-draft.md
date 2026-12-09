@@ -1,5 +1,9 @@
 # Play Console declarations — review before submission
 
+## Health classification saved — 9 December 2026
+
+Saved Medication and treatment management plus Other. Other description: "Personal hair-care progress photos, routine logs and reminders, and informational AI summaries of user-selected records. The app does not diagnose conditions, prescribe treatment or provide clinical decision support." No medical-device/clinical-support category selected. Console reports no additional regional requirements currently needed and Dashboard shows 6/12 setup tasks. Not sent for review; recheck final deployment against these statements before submission. Content rating requires explicit IARC agreement acceptance.
+
 ## Console saves — 8 December 2026
 
 The live Console now has the privacy-policy URL and saved answers: no advertising, not a government app, and no financial features. Health & Fitness category and the existing public support email/HTTPS website are saved. Dashboard verified 5/12 setup tasks complete. Reviewed English listing copy, icon and feature graphic are saved as a draft; no screenshots or review submission. The remaining proposed mappings below remain unsubmitted and unverified against the final deployment.

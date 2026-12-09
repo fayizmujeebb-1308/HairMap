@@ -72,6 +72,7 @@ export async function POST(req: Request) {
             const { Resend } = await import('resend')
             const { error: sendError } = await new Resend(process.env.RESEND_API_KEY).emails.send({
               from: reminderSender(), to: email, subject: title,
+              replyTo: 'hairmap.support@gmail.com',
               html: '<p>' + escapeEmailText(text) + '</p><p><a href="https://hair-map.vercel.app/log">Open your routine</a></p>',
             })
             if (sendError) throw new Error('Reminder email was not accepted')

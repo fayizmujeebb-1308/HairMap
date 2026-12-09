@@ -103,7 +103,7 @@ export default function TermsPage() {
               <li>All activity that occurs under your account.</li>
               <li>Keeping your account information accurate and current.</li>
             </ul>
-            <p>Notify us immediately at <a href="mailto:fayizmujeebb@gmail.com" className="text-primary underline">fayizmujeebb@gmail.com</a> if you suspect unauthorized access to your account.</p>
+            <p>Notify us immediately at <a href="mailto:hairmap.support@gmail.com" className="text-primary underline">hairmap.support@gmail.com</a> if you suspect unauthorized access to your account.</p>
           </Section>
 
           <Section title="6. Subscription and payment">
@@ -163,7 +163,7 @@ export default function TermsPage() {
 
           <Section title="14. Contact">
             <p>Questions about these Terms? Contact us:</p>
-            <p>Email: <a href="mailto:fayizmujeebb@gmail.com" className="text-primary underline">fayizmujeebb@gmail.com</a></p>
+            <p>Email: <a href="mailto:hairmap.support@gmail.com" className="text-primary underline">hairmap.support@gmail.com</a></p>
           </Section>
 
         </div>
