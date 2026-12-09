@@ -11,7 +11,7 @@ play-store-assets/
 .agents/
 chat-log-*.json
 scripts/
-supabase/
+/supabase/
 *.aab
 *.apk
 *.jks
