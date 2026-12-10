@@ -27,7 +27,9 @@ export async function GET(request: Request) {
           .eq('user_id', user.id)
           .single()
         if (!profile?.onboarding_completed) {
-          return NextResponse.redirect(`${origin}/onboarding?intro=1`)
+          const created=Date.parse(user.created_at||'')
+          const fresh=Number.isFinite(created)&&Date.now()-created<60000
+          return NextResponse.redirect(`${origin}/onboarding?intro=${fresh?'2':'1'}`)
         }
       }
       if (user) {

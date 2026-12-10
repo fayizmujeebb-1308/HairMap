@@ -68,7 +68,8 @@ export async function middleware(request: NextRequest) {
       : !['pro', 'trialing'].includes(profile.subscription_status) ? '/upgrade' : null
     if (target) {
       const destination = new URL(target, request.url)
-      if (request.nextUrl.searchParams.get('intro') === '1') destination.searchParams.set('intro','1')
+      const intro=request.nextUrl.searchParams.get('intro')
+      if (intro==='1'||intro==='2') destination.searchParams.set('intro',intro)
       if (target === '/upgrade') destination.searchParams.set('from', path)
       const paywall = NextResponse.redirect(destination)
       supabaseResponse.cookies.getAll().forEach(cookie => paywall.cookies.set(cookie))

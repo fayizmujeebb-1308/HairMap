@@ -68,7 +68,7 @@ export default function SignupPage() {
     setError('')
 
     const supabase = createClient()
-    const { error } = await supabase.auth.signUp({
+    const { data, error } = await supabase.auth.signUp({
       email,
       password,
       options: {
@@ -83,7 +83,11 @@ export default function SignupPage() {
       return
     }
 
-    router.push(`/verify-email?email=${encodeURIComponent(email)}`)
+    if(data.session){
+      try{await fetch('/api/set-session',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({access_token:data.session.access_token,refresh_token:data.session.refresh_token})})}catch{/* The browser client also writes the session cookies. */}
+      router.push('/onboarding?intro=2');router.refresh()
+    }
+    else router.push(`/verify-email?email=${encodeURIComponent(email)}&intro=2`)
   }
 
   async function handleGoogle() {
