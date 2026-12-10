@@ -1,5 +1,9 @@
 # HairMap pending work — 8 December 2026
 
+## Complimentary access completed — 10 December 2026
+
+Following the user's explicit approval of the prepared production migration, applied protected_complimentary_pro_access successfully. Granted complimentary_pro only to the confirmed owner Gmail account and independently verified subscription_status=pro and complimentary_pro=true. No purchase, subscription or charge was created; no payment-provider records were changed. Direct authenticated execution of the billing trigger remains denied. This supersedes the blocked-grant status below. Canonical google_play_billing.sql now preserves and protects complimentary access on reruns too.
+
 ## Purchase routing and owner grant — 10 December 2026
 
 Verified native Android checkout uses Google Play BillingClient, server purchase verification and acknowledgement. Web uses Paddle with signed account binding and verified webhooks. Added a runtime platform recheck at the checkout boundary: Android cannot fall back to Paddle even if React platform state is stale; removed direct checkout from the unused legacy PaddleButton. Real Play purchase/restore lifecycle test still pending.
