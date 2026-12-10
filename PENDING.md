@@ -1,5 +1,11 @@
 # HairMap pending work — 8 December 2026
 
+## Purchase routing and owner grant — 10 December 2026
+
+Verified native Android checkout uses Google Play BillingClient, server purchase verification and acknowledgement. Web uses Paddle with signed account binding and verified webhooks. Added a runtime platform recheck at the checkout boundary: Android cannot fall back to Paddle even if React platform state is stale; removed direct checkout from the unused legacy PaddleButton. Real Play purchase/restore lifecycle test still pending.
+
+Owner Gmail account remains Free at this check. An explicit subscription_status update was recalculated back to Free by the existing billing trigger; no payment records were changed. Proposed protected complimentary_pro flag in supabase/complimentary_pro_access.sql passed isolated grant/revoke, unauthorized escalation, reconciliation and normal expiry tests. Production migration was REJECTED by automatic approval review because it affects every profile's billing trigger beyond a one-account grant. It has NOT been applied. Requires explicit approval of this concrete production migration before applying, followed by a separately scoped owner-account grant and verification. Do not fake a Google Play/Paddle subscription or give admin access as a workaround.
+
 ## Pro gates and theme-matched upgrade screens — 10 December 2026
 
 Added request-scoped server entitlement checks before Progress, Streak, Learn and individual guide pages load paid content. Existing assistant/AI service gates and photo/routine quota enforcement remain in place. Free preview retains one active routine, ten photos, basic Home tracking and access to saved records, reminders, theme/account controls and deletion. Pro offers appear on Home, Photos, Log and Account; the Assistant tab carries a Pro marker for free accounts. Pro accounts bypass these prompts.

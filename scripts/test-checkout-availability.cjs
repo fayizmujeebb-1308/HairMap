@@ -7,8 +7,8 @@ const ts = require('typescript')
 const source = ts.transpileModule(fs.readFileSync('app/upgrade/UpgradeClient.tsx','utf8'), {
   compilerOptions: {module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.React,esModuleInterop:true},
 }).outputText
-function render({native=true,annual=false,products=[],paddle=true,monthly='web-monthly',yearly='web-yearly',account=true,platformReady=true}={}) {
-  let hook=0,notice='',purchaseCalls=0
+function render({native=true,runtimeNative=native,annual=false,products=[],paddle=true,monthly='web-monthly',yearly='web-yearly',account=true,platformReady=true}={}) {
+  let hook=0,notice='',purchaseCalls=0,paddleCalls=0
   const states=[annual,paddle,false,native,products,'',platformReady]
   const hooks={...React,useEffect:()=>{},useState:()=>{
     const index=hook++
@@ -16,8 +16,8 @@ function render({native=true,annual=false,products=[],paddle=true,monthly='web-m
   }}
   const module={exports:{}}
   vm.runInNewContext(source,{module,exports:module.exports,React,
-    require:name=>name==='react'?hooks:name==='next/image'?{__esModule:true,default:({priority,...props})=>React.createElement('img',props)}:name==='next/link'?{__esModule:true,default:({children,...props})=>React.createElement('a',props,children)}:{isNativeApp:()=>native,playBilling:{purchase:()=>{purchaseCalls++}}},
-    process:{env:{}},window:{},
+    require:name=>name==='react'?hooks:name==='next/image'?{__esModule:true,default:({priority,...props})=>React.createElement('img',props)}:name==='next/link'?{__esModule:true,default:({children,...props})=>React.createElement('a',props,children)}:{isNativeApp:()=>runtimeNative,playBilling:{purchase:()=>{purchaseCalls++}}},
+    process:{env:{}},window:{location:{origin:'https://hair-map.vercel.app'},Paddle:{Checkout:{open:()=>{paddleCalls++}}}},document:{documentElement:{getAttribute:()=> 'botanical'}},
   })
   const tree=module.exports.default({userEmail:'',userId:'fixture-user',priceIdMonthly:monthly,priceIdYearly:yearly,paddleAccount:account?{hairmap_user_id:'fixture-user',hairmap_account_signature:'fixture-signature'}:null})
   let checkout
@@ -29,7 +29,7 @@ function render({native=true,annual=false,products=[],paddle=true,monthly='web-m
   }
   walk(tree)
   assert.ok(checkout)
-  return {disabled:checkout.props.disabled,html:renderToStaticMarkup(tree),click:checkout.props.onClick,getNotice:()=>notice,getPurchaseCalls:()=>purchaseCalls}
+  return {disabled:checkout.props.disabled,html:renderToStaticMarkup(tree),click:checkout.props.onClick,getNotice:()=>notice,getPurchaseCalls:()=>purchaseCalls,getPaddleCalls:()=>paddleCalls}
 }
 let unavailable=render()
 assert.equal(unavailable.disabled,true)
@@ -55,4 +55,12 @@ assert.doesNotMatch(render({native:false,annual:true}).html,/\$8\.25<\/span>/)
 const initial = render({native:false,platformReady:false})
 assert.equal(initial.disabled,true)
 assert.doesNotMatch(initial.html,/\$12|\$99/,'do not flash web prices before detecting Android')
+initial.click()
+assert.equal(initial.getPaddleCalls(),0)
+const staleAndroidState = render({native:false,runtimeNative:true})
+staleAndroidState.click()
+assert.equal(staleAndroidState.getPaddleCalls(),0,'Android never falls back to Paddle even with stale React state')
+const webCheckout = render({native:false})
+webCheckout.click()
+assert.equal(webCheckout.getPaddleCalls(),1)
 console.log('Passed checkout availability, real-price rendering, missing-price blocking, and unavailable-purchase guard checks.')

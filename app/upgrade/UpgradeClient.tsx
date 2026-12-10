@@ -110,7 +110,10 @@ export default function UpgradeClient({ userEmail, userId, priceIdMonthly, price
   }, [])
 
   function handleCheckout() {
-    if (native) {
+    // Recheck the platform at the payment boundary: Android must never fall
+    // through to a web checkout, even before state initialization finishes.
+    if (!platformReady) return
+    if (isNativeApp()) {
       const productId = annual ? 'hairmap_pro_yearly' : 'hairmap_pro_monthly'
       if (!playProducts.some(product => product.productId === productId && product.price.trim())) {
         setNotice('Subscriptions are unavailable right now. You can keep using HairMap’s free features or restore an existing purchase.')
