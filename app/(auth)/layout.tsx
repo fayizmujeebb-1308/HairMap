@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import Image from 'next/image'
 
 export default function AuthLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -6,9 +7,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
 
       <header className="relative z-10 px-6 py-5">
         <Link href="/" className="flex items-center gap-2.5 w-fit">
-          <div style={{ width: 32, height: 32, borderRadius: 8, background: 'var(--brand-gradient)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-            <span style={{ color: 'white', fontWeight: 800, fontSize: 19, fontFamily: 'Arial, sans-serif', lineHeight: 1 }}>H</span>
-          </div>
+          <Image src="/icons/icon-192x192.png" alt="" width={32} height={32} priority />
           <span className="font-semibold text-gray-900 text-lg">HairMap</span>
         </Link>
       </header>
