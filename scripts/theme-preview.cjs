@@ -31,7 +31,7 @@ const modules = {
   '@/lib/photo-upload': compile('lib/photo-upload.ts'),
 }
 const moduleJs = Object.entries(modules).map(([name, source]) =>
-  `factories[${JSON.stringify(name)}] = function(require,module,exports){${name==='AuthWelcome'?"const setTimeout=(fn,ms)=>window.setTimeout(fn,ms===2300&&location.search.includes('holdintro')?60000:ms);":''}${source}\n};`
+  `factories[${JSON.stringify(name)}] = function(require,module,exports){${name==='AuthWelcome'?"const setTimeout=(fn,ms)=>window.setTimeout(fn,ms===5535&&location.search.includes('holdintro')?60000:ms);":''}${source}\n};`
 ).join('\n')
 const fixtureJs = `
 const factories = {}, cache = {};
@@ -60,7 +60,7 @@ function require(name) {
  if(name === '@/lib/supabase/client') return {createClient:()=>supabase};
  if(name === 'next/navigation') return {usePathname:()=>({dashboard:'/dashboard',photos:'/photos',log:'/log',account:'/account',assistant:'/coach'}[new URLSearchParams(location.search).get('screen')]||'/account'),useRouter:()=>({push:()=>{},replace:()=>{},refresh:()=>{}})};
  if(name === '@/app/actions/onboarding') return {finishOnboarding:async()=>({success:true}),completeIntro:async()=>({success:true})};
- if(name === 'next/image') return {__esModule:true,default:props=>{const {fill,unoptimized,...rest}=props;return React.createElement('img',{...rest,style:{...rest.style,...(fill?{position:'absolute',width:'100%',height:'100%',objectFit:'cover'}:{})}})}};
+ if(name === 'next/image') return {__esModule:true,default:props=>{const {fill,unoptimized,priority,...rest}=props;return React.createElement('img',{...rest,style:{...rest.style,...(fill?{position:'absolute',width:'100%',height:'100%',objectFit:'cover'}:{})}})}};
  if(name === '@/app/actions/photos') return {uploadPhoto:async form=>{const file=form.get('file');document.getElementById('upload-status').textContent='Prepared '+file.size+' bytes as '+file.type;if(file.size>750*1024||file.type!=='image/jpeg')return {error:'Invalid prepared photo'};return {success:true,photoId:'fixture-new-photo',url:'/fixture-photo.svg'};},deletePhoto:async()=>{document.getElementById('upload-status').textContent='Test photo removed';return {success:true}}};
  if(name === 'next/link') return {__esModule:true,default:props=>React.createElement('a',{...props,onClick:e=>e.preventDefault()},props.children)};
  if(cache[name]) return cache[name].exports;

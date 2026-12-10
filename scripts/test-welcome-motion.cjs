@@ -10,16 +10,20 @@ const text=node=>React.Children.toArray(node).map(child=>React.isValidElement(ch
  const api=load('app/api/welcome/route.ts',{'@/lib/supabase/server':{createClient:async()=>client},'@/lib/welcome-name':names,'next/server':{NextResponse:{json:(body,options)=>Response.json(body,options)}}}).GET
  assert.equal((await api()).status,401);assert.equal(queried,0);user={id:'synthetic-owner',user_metadata:{}};const response=await api();assert.equal(owner,user.id);assert.equal((await response.json()).name,'Fayiz');assert.match(response.headers.get('cache-control'),/no-store/)
  for(const reduced of [false,true])for(const mode of ['1','2']){
-  const values=[],timers=[],storage=new Map([['hairmap-welcome-seen','yes']]);let hook=0,effects=[],nameRequests=0
+  const values=[],refs=[],timers=[],storage=new Map([['hairmap-welcome-seen','yes']]);let hook=0,refHook=0,effects=[],nameRequests=0,now=0,fade=null
+  const rates=[],animations=[{updatePlaybackRate:rate=>rates.push(rate)}]
+  const element={getAnimations:()=>animations,animate:(frames,options)=>{assert.equal(options.duration,900);assert.equal(frames[1].opacity,0);fade={updatePlaybackRate:rate=>rates.push(rate),cancel:()=>{},onfinish:null};animations.push(fade);return fade}}
   const location={href:'https://fixture.invalid/dashboard?intro='+mode},history={state:{},replaceState:(_state,_unused,path)=>{location.href='https://fixture.invalid'+path}}
-  const welcome=load('app/components/AuthWelcome.tsx',{'react':{...React,useState:initial=>{const index=hook++;if(!(index in values))values[index]=initial;return [values[index],value=>{values[index]=typeof value==='function'?value(values[index]):value}]},useEffect:effect=>effects.push(effect)},'next/navigation':{usePathname:()=>'/dashboard'},'next/image':{__esModule:true,default:()=>null},'@/lib/welcome-name':names,'@/lib/supabase/client':{createClient:()=>({auth:{getSession:async()=>({data:{session:{user:{user_metadata:{first_name:'Alex'}}}}})}})}},{sessionStorage:{getItem:key=>storage.get(key),setItem:(key,value)=>storage.set(key,value)},window:{location,history,matchMedia:()=>({matches:reduced})},fetch:async()=>{nameRequests++;return {ok:true,json:async()=>({name:'Alex'})}},setTimeout:(fn,delay)=>{timers.push({fn,delay});return timers.length},clearTimeout:()=>{}}).default
-  function render(){hook=0;effects=[];return welcome()}
+  const welcome=load('app/components/AuthWelcome.tsx',{'react':{...React,useRef:initial=>{const index=refHook++;return refs[index]||(refs[index]={current:initial})},useState:initial=>{const index=hook++;if(!(index in values))values[index]=initial;return [values[index],value=>{values[index]=typeof value==='function'?value(values[index]):value}]},useEffect:effect=>effects.push(effect)},'next/navigation':{usePathname:()=>'/dashboard'},'next/image':{__esModule:true,default:()=>null},'@/lib/welcome-name':names,'@/lib/supabase/client':{createClient:()=>({auth:{getSession:async()=>({data:{session:{user:{user_metadata:{first_name:'Alex'}}}}})}})}},{performance:{now:()=>now},sessionStorage:{getItem:key=>storage.get(key),setItem:(key,value)=>storage.set(key,value)},window:{location,history,matchMedia:()=>({matches:reduced})},fetch:async()=>{nameRequests++;return {ok:true,json:async()=>({name:'Alex'})}},setTimeout:(fn,delay)=>{timers.push({fn,delay});return timers.length},clearTimeout:()=>{}}).default
+  function render(){hook=0;refHook=0;effects=[];return welcome()}
   render();effects[0]();await new Promise(resolve=>setTimeout(resolve,0));assert.equal(new URL(location.href).searchParams.has('intro'),false)
-  let tree=render();assert.ok(tree,'each sign-in or signup shows welcome even if seen before');effects[1]()
-  if(!reduced){assert.equal(timers.at(-1).delay,2300);timers.at(-1).fn();tree=render();effects[1]()}
+  let tree=render();refs[0].current=element;assert.ok(tree,'each sign-in or signup shows welcome even if seen before');effects[1]();const cleanup=effects[2]()
+  assert.equal(timers.at(-1).delay,reduced?1600:5535)
   if(mode==='1'){assert.match(text(tree.props.children),/Welcome back/);assert.match(text(tree.props.children),/Alex/);assert.equal(nameRequests,1)}
-  else{assert.match(text(tree.props.children),/Welcome to HairMap/);assert.doesNotMatch(text(tree.props.children),/Alex/);assert.equal(nameRequests,0)}
-  assert.equal(timers.at(-1).delay,1600);tree.props.onClick();tree=render();effects[1]();assert.equal(timers.at(-1).delay,reduced?0:120);timers.at(-1).fn();assert.equal(render(),null)
+  else{assert.match(text(tree.props.children),/Welcome/);assert.doesNotMatch(text(tree.props.children),/Alex/);assert.equal(nameRequests,0)}
+  assert.match(text(tree.props.children),/Hair care/);assert.doesNotMatch(text(tree.props.children),/Tap anywhere|skip/i)
+  now=500;tree.props.onClick();cleanup();tree=render();effects[1]();effects[2]();assert.ok(rates.includes(1.65));assert.ok(timers.at(-1).delay>500,'tap accelerates remaining time instead of dismissing abruptly')
+  timers.at(-1).fn();tree=render();assert.ok(tree);effects[3]();if(!reduced){assert.ok(fade);assert.ok(render(),'welcome remains mounted throughout its graceful fade');fade.onfinish()};assert.equal(render(),null)
  }
- console.log('Passed repeated sign-in named welcome, generic signup welcome with no name lookup, fast-forward, static reduced-motion greeting and owner-only private name lookup.')
+ console.log('Passed single-page personalized/generic welcome, no skip prompt, 65% slower timeline, smooth tap acceleration, complete exit fade, reduced motion and private name lookup.')
 })().catch(error=>{console.error(error);process.exitCode=1})

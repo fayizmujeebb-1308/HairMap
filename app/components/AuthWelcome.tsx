@@ -1,5 +1,5 @@
 'use client'
-import {useEffect,useState} from 'react'
+import {useEffect,useRef,useState} from 'react'
 import {usePathname} from 'next/navigation'
 import Image from 'next/image'
 import {createClient} from '@/lib/supabase/client'
@@ -7,8 +7,9 @@ import {welcomeName} from '@/lib/welcome-name'
 
 export default function AuthWelcome(){
   const path=usePathname()
-  const [visible,setVisible]=useState(false),[fast,setFast]=useState(false)
-  const [phase,setPhase]=useState(0),[name,setName]=useState<string|null>(null),[returning,setReturning]=useState(false),[reduced,setReduced]=useState(false)
+  const [visible,setVisible]=useState(false),[fast,setFast]=useState(false),[leaving,setLeaving]=useState(false)
+  const [name,setName]=useState<string|null>(null),[returning,setReturning]=useState(false),[reduced,setReduced]=useState(false)
+  const surface=useRef<HTMLButtonElement>(null),clock=useRef({elapsed:0}),speed=useRef(1)
   useEffect(()=>{
     const url=new URL(window.location.href)
     let seen=false;try{seen=sessionStorage.getItem('hairmap-welcome-seen')==='yes'}catch{}
@@ -17,8 +18,8 @@ export default function AuthWelcome(){
     url.searchParams.delete('intro')
     window.history.replaceState(window.history.state,'',url.pathname+url.search+url.hash)
     const lessMotion=window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    setReduced(lessMotion);setPhase(lessMotion?1:0);setName(null);setReturning(intro==='1')
-    setFast(false);setVisible(true)
+    setReduced(lessMotion);setName(null);setReturning(intro==='1')
+    clock.current.elapsed=0;setLeaving(false);setFast(false);setVisible(true)
     let alive=true;const controller=new AbortController()
     // Cached metadata is a display fallback only, never an access-control check.
     if(intro==='1'){
@@ -28,16 +29,34 @@ export default function AuthWelcome(){
     return()=>{alive=false;controller.abort()}
   },[path])
   useEffect(()=>{
-    if(!visible)return
-    const timer=setTimeout(()=>{
-      if(!fast&&phase===0){setPhase(1);return}
-      setVisible(false);try{sessionStorage.setItem('hairmap-welcome-seen','yes')}catch{}
-    },fast?(reduced?0:120):phase===0?2300:1600)
+    speed.current=fast?1.65:1
+    if(fast&&visible)surface.current?.getAnimations?.({subtree:true}).forEach(animation=>animation.updatePlaybackRate(1.65))
+  },[fast,visible])
+  useEffect(()=>{
+    if(!visible||leaving)return
+    const started=performance.now(),rate=fast?1.65:1,timeline=clock.current
+    const duration=reduced?1600:5535
+    const timer=setTimeout(()=>setLeaving(true),Math.max(0,duration-timeline.elapsed)/rate)
+    return()=>{clearTimeout(timer);timeline.elapsed+=(performance.now()-started)*rate}
+  },[visible,fast,leaving,reduced])
+  useEffect(()=>{
+    if(!visible||!leaving)return
+    const finish=()=>{setVisible(false);try{sessionStorage.setItem('hairmap-welcome-seen','yes')}catch{}}
+    if(reduced){finish();return}
+    const element=surface.current
+    if(element?.animate){
+      const fade=element.animate([{opacity:1},{opacity:0}],{duration:900,easing:'ease-in-out',fill:'forwards'})
+      fade.updatePlaybackRate(speed.current);fade.onfinish=finish
+      return()=>fade.cancel()
+    }
+    if(element)element.style.opacity='0'
+    const timer=setTimeout(finish,900/speed.current)
     return()=>clearTimeout(timer)
-  },[visible,fast,phase,reduced])
+  },[visible,leaving,reduced])
   if(!visible)return null
-  return <button type="button" aria-label="Continue to HairMap" className={`welcome-screen ${fast?'is-finishing':''}`} onClick={()=>setFast(true)}>
+  return <button ref={surface} type="button" aria-label="Speed up welcome" className={`welcome-screen ${leaving?'is-leaving':''}`} onClick={()=>setFast(true)}>
     <span className="welcome-brand"><Image src="/icons/icon-192x192.png" width={56} height={56} alt="" priority/><span>HairMap</span></span>
-    {phase===0?<><span className="welcome-words"><span>Hair care.</span><span>Daily routines.</span><span>Your progress.</span></span><span className="welcome-footnote">A clearer record, one day at a time.<small>Tap anywhere to continue</small></span></>:<><span className="welcome-greeting"><span>{returning?'Welcome back':'Welcome to HairMap'}{returning&&name?',':'.'}</span>{returning&&name&&<strong>{name}.</strong>}</span><span className="welcome-footnote welcome-greeting-footnote">Your next check-in starts here.<small>Tap anywhere to continue</small></span></>}
+    <span className="welcome-greeting"><span>{returning?'Welcome back':'Welcome'}{returning&&name?',':'.'}</span>{returning&&name&&<strong key={name}>{name}</strong>}</span>
+    <span className="welcome-words"><span>Hair care.</span><span>Daily routines.</span><span>Your progress.</span></span>
   </button>
 }
