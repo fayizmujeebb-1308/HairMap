@@ -42,5 +42,16 @@ async function request(owner,pro=false,fail=false){
     timezoneModule.exports.default()
     assert.equal(refreshes,/^\/(dashboard|log|progress|streak)(\/|$)/.test(pathname)?1:0)
   }
+  for(const isPro of [true,false]){
+    const navModule={exports:{}}
+    vm.runInNewContext(ts.transpileModule(fs.readFileSync('app/components/BottomNav.tsx','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.React,esModuleInterop:true}}).outputText,{module:navModule,exports:navModule.exports,React:require('react'),encodeURIComponent,require:name=>name==='next/navigation'?{usePathname:()=>'/photos'}:name==='./PlanContext'?{usePlan:()=>({isPro})}:{__esModule:true,default:()=>null}})
+    const links=navModule.exports.default().props.children.props.children
+    assert.equal(links.length,5)
+    for(let i=0;i<links.length;i++){
+      const path=['/dashboard','/photos','/log','/coach','/account'][i]
+      assert.equal(links[i].props.href,isPro||path==='/account'?path:'/upgrade?from='+encodeURIComponent(path))
+    }
+    assert.equal(links[1].props['aria-current'],'page')
+  }
   console.log('Passed actual React request-cache deduplication: one verified user and profile read per render; owner isolation, fresh entitlements, guest/error handling and exclusion of billing credentials. Synthetic requests only.')
 })().catch(error=>{console.error(error);process.exitCode=1})
