@@ -92,14 +92,17 @@ export default async function AccountPage() {
           { label: 'Treatments', value: routineCount, sub: 'active',   icon: 'treatment' as const },
           { label: 'Doses',      value: logCount,  sub: 'logged',   icon: 'chart' as const },
           { label: 'Photos',     value: photoCount, sub: 'uploaded', icon: 'photo' as const },
-        ].map(s => (
-          <div key={s.label} className="rounded-2xl px-3 py-3.5 text-center" style={glassCard}>
+        ].map(s => {
+          const content = <>
             <div className="flex justify-center mb-2 text-primary"><HealthIcon name={s.icon} /></div>
             <p className="font-serif text-xl text-gray-900 leading-none">{s.value}</p>
             <p className="text-[9px] text-primary font-semibold mt-0.5 uppercase tracking-wider">{s.sub}</p>
             <p className="text-[9px] text-gray-400 mt-0.5">{s.label}</p>
-          </div>
-        ))}
+          </>
+          return s.href
+            ? <Link key={s.label} href={s.href} className="rounded-2xl px-3 py-3.5 text-center" style={glassCard}>{content}</Link>
+            : <div key={s.label} className="rounded-2xl px-3 py-3.5 text-center" style={glassCard}>{content}</div>
+        })}
       </div>
 
       {/* ── Hair profile ── */}
