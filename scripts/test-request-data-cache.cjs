@@ -1,0 +1,46 @@
+const fs=require('node:fs'),vm=require('node:vm'),ts=require('typescript'),assert=require('node:assert/strict')
+// Exercise Next's actual bundled React cache with a fresh render dispatcher
+// per synthetic request, not a process-wide memoization substitute.
+const React=require('next/dist/compiled/react/react.react-server')
+const internals=React.__SERVER_INTERNALS_DO_NOT_USE_OR_WARN_USERS_THEY_CANNOT_UPGRADE
+let current,clients=0,authCalls=0,profileCalls=0
+const moduleObject={exports:{}}
+const mocks={
+  react:React,
+  'next/headers':{cookies:async()=>({getAll:()=>[{name:'fixture-owner',value:current.owner}],set(){}})},
+  '@/lib/supabase/config':{AUTH_STORAGE_KEY:'fixture'},
+  '@supabase/ssr':{createServerClient:(_url,_key,options)=>{
+    clients++;const owner=options.cookies.getAll()[0].value
+    return {auth:{getUser:async()=>{authCalls++;return {data:{user:owner==='guest'?null:{id:owner}},error:null}}},from:table=>{
+      assert.equal(table,'profiles');return {select:columns=>{
+        assert.ok(!columns.includes('purchase_token'));assert.ok(!columns.includes('customer_id'));assert.ok(!columns.includes('*'))
+        return {eq:(column,id)=>{
+          assert.equal(column,'user_id');assert.equal(id,owner)
+          return {single:async()=>{
+            profileCalls++
+            return {data:current.fail?null:{user_id:owner,subscription_status:current.pro?'pro':'free'},error:current.fail?new Error('fixture error'):null}
+          }}
+        }}
+      }}
+    }}
+  }},
+}
+vm.runInNewContext(ts.transpileModule(fs.readFileSync('lib/supabase/server.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS}}).outputText,{module:moduleObject,exports:moduleObject.exports,process:{env:{}},require:name=>mocks[name]||require(name)})
+async function request(owner,pro=false,fail=false){
+  current={owner,pro,fail};const roots=new Map();internals.A={getCacheForType:type=>{if(!roots.has(type))roots.set(type,type());return roots.get(type)}}
+  try{return await Promise.all([moduleObject.exports.getRequestUser(),moduleObject.exports.getRequestUser(),moduleObject.exports.getRequestProfile(),moduleObject.exports.getRequestProfile(),moduleObject.exports.createClient()])}finally{internals.A=null}
+}
+;(async()=>{
+  const first=await request('owner-A',true);assert.equal(first[2].data.user_id,'owner-A');assert.equal(first[2].data.subscription_status,'pro');assert.equal(authCalls,1);assert.equal(profileCalls,1);assert.equal(clients,1)
+  const second=await request('owner-B');assert.equal(second[2].data.user_id,'owner-B');assert.equal(second[2].data.subscription_status,'free');assert.equal(authCalls,2);assert.equal(profileCalls,2);assert.equal(clients,2)
+  const revoked=await request('owner-A');assert.equal(revoked[2].data.subscription_status,'free','New request must see changed entitlement')
+  const guest=await request('guest');assert.equal(guest[0].data.user,null);assert.equal(guest[2].data,null);assert.equal(profileCalls,3)
+  const failed=await request('owner-A',false,true);assert.ok(failed[2].error);assert.equal(failed[2].data,null)
+  for(const pathname of ['/','/login','/signup','/dashboard','/log/setup','/progress','/streak']){
+    let refreshes=0;const timezoneModule={exports:{}}
+    vm.runInNewContext(ts.transpileModule(fs.readFileSync('app/components/TrackingTimezone.tsx','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS}}).outputText,{module:timezoneModule,exports:timezoneModule.exports,Intl,document:{cookie:''},location:{protocol:'https:',pathname},require:name=>name==='react'?{useEffect:fn=>fn()}:name==='next/navigation'?{useRouter:()=>({refresh:()=>refreshes++})}:require(name)})
+    timezoneModule.exports.default()
+    assert.equal(refreshes,/^\/(dashboard|log|progress|streak)(\/|$)/.test(pathname)?1:0)
+  }
+  console.log('Passed actual React request-cache deduplication: one verified user and profile read per render; owner isolation, fresh entitlements, guest/error handling and exclusion of billing credentials. Synthetic requests only.')
+})().catch(error=>{console.error(error);process.exitCode=1})

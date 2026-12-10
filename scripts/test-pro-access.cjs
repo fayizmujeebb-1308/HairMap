@@ -7,7 +7,7 @@ async function checkPlan(status, { error = null, user = { id: 'owner-fixture' } 
   vm.runInNewContext(compile('lib/billing/plan-access.ts'), { module, exports: module.exports, require: name => {
     if (name === 'react') return { cache: fn => fn }
     if (name === 'next/navigation') return { redirect: () => { throw new Error('LOGIN_REDIRECT') } }
-    if (name === '@/lib/supabase/server') return { createClient: async () => ({ auth: { getUser: async () => ({ data: { user } }) }, from: table => { assert.equal(table, 'profiles'); return query } }) }
+    if (name === '@/lib/supabase/server') return { getRequestUser: async () => ({data:{user}}), getRequestProfile: () => { query.select('subscription_status').eq('user_id','owner-fixture');return query.single() } }
     throw new Error(`Unexpected dependency: ${name}`)
   } })
   return module.exports.getPlanAccess()

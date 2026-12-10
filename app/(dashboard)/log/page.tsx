@@ -1,5 +1,5 @@
 import HealthIcon from '@/app/components/HealthIcon'
-import { createClient } from '@/lib/supabase/server'
+import { createClient, getRequestUser } from '@/lib/supabase/server'
 import { redirect } from 'next/navigation'
 import Link from 'next/link'
 import LogDoseButton from '@/app/components/LogDoseButton'
@@ -28,7 +28,7 @@ const glassCard = {
 export default async function LogPage() {
   const timezone = await getTrackingTimezone()
   const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
+  const { data: { user } } = await getRequestUser()
   if (!user) redirect('/login')
 
   const todayStr = calendarDay(new Date(), timezone)

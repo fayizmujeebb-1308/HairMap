@@ -11,7 +11,7 @@ async function render(failedTable) {
   } }
   const moduleObject = { exports: {} }
   const imports = {
-    '@/lib/supabase/server': { createClient: async () => client },
+    '@/lib/supabase/server': { createClient: async () => client, getRequestUser: () => client.auth.getUser(), getRequestProfile: () => client.from('profiles').single() },
     'next/navigation': { redirect() { throw Error('Unexpected redirect') } },
     'next/link': { __esModule: true, default: props => React.createElement('a', props, props.children) },
   }

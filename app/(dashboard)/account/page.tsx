@@ -1,4 +1,4 @@
-import { createClient } from '@/lib/supabase/server'
+import { createClient, getRequestUser, getRequestProfile } from '@/lib/supabase/server'
 import { redirect } from 'next/navigation'
 import Link from 'next/link'
 import ThemePicker from '@/app/components/ThemePicker'
@@ -14,11 +14,11 @@ const glassCard = {
 
 export default async function AccountPage() {
   const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
+  const { data: { user } } = await getRequestUser()
   if (!user) redirect('/login')
 
   const [profileResult, routineResult, logResult, photoResult] = await Promise.all([
-    supabase.from('profiles').select('*').eq('user_id', user.id).single(),
+    getRequestProfile(),
     supabase.from('treatment_stack').select('id', {count:'exact',head:true}).eq('user_id',user.id).eq('is_active',true),
     supabase.from('treatment_logs').select('id', {count:'exact',head:true}).eq('user_id',user.id).eq('skipped',false).eq('entry_kind','completed'),
     supabase.from('progress_photos').select('id', {count:'exact',head:true}).eq('user_id',user.id),

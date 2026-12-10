@@ -1,4 +1,26 @@
-# HairMap pending work — 8 December 2026
+# HairMap pending work — 10 December 2026
+
+## Shared loading optimization — 10 December 2026
+
+Reduced repeated user/profile lookups across the main tab pages and plan layout using React request-scoped cache. Each request still verifies the user; identities and entitlements are not cached across requests. The shared profile query excludes payment-provider identifiers and purchase tokens. First-time public/auth page visits no longer trigger an unnecessary timezone refresh. Actual Next React cache tests confirm one user/profile lookup per render, request isolation, entitlement freshness and guest/error handling. Auth, access, account summary, photo and billing regressions plus TypeScript/lint/production build pass. This is a measured reduction in duplicate server work, not proof that all real-device latency is resolved. Authenticated phone timing remains pending sign-in; deployment evidence is in ignored audit-verification.
+
+## Current acceptance status — 10 December 2026, after weekly refund testing
+
+This section supersedes older device, purchase, deployment and Paddle-configuration status below. Historical entries remain as an audit trail.
+
+Production is READY at https://hair-map.vercel.app, deployment dpl_J8JDTsUF7rEdu7FjdXfJRNdmUJiN, application commit db03a2a589cd750219b95665ad88290a37c67b08. Android version 8 / 1.0.6 is signed, installed and available on the existing internal test track. Version code 8 is already used; the next native upload needs a higher version code.
+
+Real phone tests passed using the support test account and Google Play's no-charge license-test card: monthly, annual and weekly purchase; verified Pro unlock; annual and weekly My Plan labels and restore; exact prepared-collage reveal after purchase; native JPEG save and readback; saved-draft recovery; and restore after a data-preserving reinstall. The repeated collage export is a valid 1264 × 840 JPEG, 55,860 bytes. A full uninstall followed by fresh sign-in is NOT yet tested; the device-local draft would be removed and sign-in needs the user.
+
+Annual test order GPA.3305-5802-7863-01367 and weekly test order GPA.3314-5279-5722-72637 were refunded with entitlement removal through Play Console under the user's explicit instructions. Both show Refunded / Canceled with total INR 0.00. The deployed restore fix rechecks the authenticated account's retained receipt against Google when the device query is empty. Actual annual and weekly refund checks changed My Plan to No active plan, and Photos returned to the paywall. No billing status was fabricated for these checks. Personal complimentary Pro remains verified and unchanged. Background Play reconciliation remains daily; immediate refund checks here were triggered with Restore purchases.
+
+Targeted linked-receipt/ownership/provider-failure tests, Play/Paddle billing regressions, complimentary-access protection, TypeScript, lint and the production build pass. No payment-provider keys, purchase tokens or private account records are committed. Detailed private test evidence remains in ignored audit-verification/support-account-review-2026-12-10.json.
+
+Store listing copy was saved as a Console draft and synchronized with local listing files. One genuine full-resolution phone capture was saved for local review; the final promotional screenshot set is still incomplete and has not been uploaded. Last verified setup remains 6/12, with reviewer access, content rating/IARC agreement, intended audience, data safety, trader status and listing completion pending. No public review submission has been made. Closed testing has not begun; the last verified count is zero opted-in testers.
+
+Paddle product prices, production webhook and limited portal key are configured; the key expires 10 March 2027. Live web checkout/customer portal acceptance remains blocked on Paddle account/business/identity verification and site approval. Do not describe configured integration as approved live billing. Resend still uses its test sender without a verified sending domain, so general-customer reminder delivery remains a launch blocker. Domain/Google OAuth branding, provider retention/backup settings and required owner/legal declarations also remain to be finalized.
+
+Next: finish the public screenshot set and reviewer-access setup; complete factual Console declarations and owner-required provider verification; perform fresh-install sign-in/restore acceptance; start the required closed test with real opted-in testers; then apply for production access and submit the final release for review. The live web app and internal test release do not establish public Play launch readiness.
 
 ## Real collage before payment and reveal recovery — 10 December 2026
 

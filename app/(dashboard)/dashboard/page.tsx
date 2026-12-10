@@ -1,4 +1,4 @@
-import { createClient } from '@/lib/supabase/server'
+import { createClient, getRequestUser, getRequestProfile } from '@/lib/supabase/server'
 import { redirect } from 'next/navigation'
 import Link from 'next/link'
 import Image from 'next/image'
@@ -24,14 +24,10 @@ function formatDate(timezone: string) {
 export default async function DashboardPage() {
   const timezone = await getTrackingTimezone()
   const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
+  const { data: { user } } = await getRequestUser()
   if (!user) redirect('/login')
 
-  const { data: profile, error: profileError } = await supabase
-    .from('profiles')
-    .select('*')
-    .eq('user_id', user.id)
-    .single()
+  const { data: profile, error: profileError } = await getRequestProfile()
 
   if (profileError) throw new Error('Your profile could not be loaded.')
   if (!profile?.onboarding_completed) redirect('/onboarding')

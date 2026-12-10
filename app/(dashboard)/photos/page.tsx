@@ -1,4 +1,4 @@
-import { createClient } from '@/lib/supabase/server'
+import { createClient, getRequestUser, getRequestProfile } from '@/lib/supabase/server'
 import { redirect } from 'next/navigation'
 import Link from 'next/link'
 import PhotoSlot from '@/app/components/PhotoSlot'
@@ -19,12 +19,12 @@ const ANGLES = [
 
 export default async function PhotosPage() {
   const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
+  const { data: { user } } = await getRequestUser()
   if (!user) redirect('/login')
 
   const [photos, { data: profile, error: profileError }, { data: lastAnalysis, error: analysisError }] = await Promise.all([
     readAllRows<PhotoHistoryRow>((from, to) => supabase.from('progress_photos').select('id, angle, storage_path, taken_at').eq('user_id', user.id).order('taken_at', { ascending: false }).order('id').range(from, to)),
-    supabase.from('profiles').select('subscription_status,onboarding_answers').eq('user_id', user.id).single(),
+    getRequestProfile(),
     supabase.from('ai_analyses').select('analysis, created_at').eq('user_id', user.id).order('created_at', { ascending: false }).limit(1).maybeSingle(),
   ])
   if (profileError || !profile || analysisError) throw new Error('Your photo settings could not be loaded.')
