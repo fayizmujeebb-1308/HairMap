@@ -1,4 +1,6 @@
 import Link from 'next/link'
+import { getPlanAccess } from '@/lib/billing/plan-access'
+import ProFeatureGate from '@/app/components/ProFeatureGate'
 import HealthIcon from '@/app/components/HealthIcon'
 import { createClient } from '@/lib/supabase/server'
 import { redirect } from 'next/navigation'
@@ -24,6 +26,8 @@ const glassCard = {
 } as const
 
 export default async function LearnPage() {
+  const access = await getPlanAccess()
+  if (!access.isPro) return <ProFeatureGate feature="Make tracking a little easier" description="Read the full HairMap guide library, with practical advice for consistent photos, organized records and routine tracking." />
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) redirect('/login')
@@ -54,7 +58,6 @@ export default async function LearnPage() {
           </div>
           <div className="space-y-2.5">
             {topPicks.map((article, i) => {
-              const meta = CATEGORY_META[article.category] ?? { color: '#6b7280', bg: 'rgba(156,163,175,0.08)', icon: '📄' }
               const tagStyle = article.tag ? (TAG_STYLE[article.tag.style] ?? TAG_STYLE.gray) : null
               return (
                 <Link key={article.slug} href={`/learn/${article.slug}`}

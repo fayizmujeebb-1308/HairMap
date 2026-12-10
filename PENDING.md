@@ -1,5 +1,11 @@
 # HairMap pending work — 8 December 2026
 
+## Pro gates and theme-matched upgrade screens — 10 December 2026
+
+Added request-scoped server entitlement checks before Progress, Streak, Learn and individual guide pages load paid content. Existing assistant/AI service gates and photo/routine quota enforcement remain in place. Free preview retains one active routine, ten photos, basic Home tracking and access to saved records, reminders, theme/account controls and deletion. Pro offers appear on Home, Photos, Log and Account; the Assistant tab carries a Pro marker for free accounts. Pro accounts bypass these prompts.
+
+Replaced the old blurred white upgrade gate with a theme-matched feature screen; corrected unsupported free-trial/medical feature copy, used the actual HairMap mark, clarified recurring billing and preserved native Restore purchases, unavailable-checkout guards and free navigation. Native pricing waits for platform detection and uses Google Play's returned localized price. No plan prices, payment providers, domains or Supabase paid services were purchased or changed. All 23 regression scripts, lint, TypeScript and production build passed. Local sample previews inspected at phone width across Light, Warm and Dark; real Play purchase/restore still requires an eligible Play-installed test build/account.
+
 ## Android sign-in repair — 10 December 2026
 
 Built, signed, bundletool-validated and installed version 5 / 1.0.3 over the existing phone app without clearing data. It supersedes the version 4 artifacts described below. The certificate matches the previous upload certificate. Added an exact native Google OAuth return link, restricted browser launch, PKCE code exchange back inside the WebView, and registered the exact redirect in Supabase. Android resolves the callback to HairMap. Actual Google account selection and successful return inside the phone app remain to be verified by the owner.

@@ -27,8 +27,7 @@ export default async function CoachPage() {
         </div>
         <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl"
           style={{ background: 'rgb(var(--color-primary-rgb) / 0.08)', border: '1px solid rgb(var(--color-primary-rgb) / 0.15)' }}>
-          <div className="w-1.5 h-1.5 rounded-full bg-primary" style={{ animation: 'pulse 2s cubic-bezier(0.4,0,0.6,1) infinite' }} />
-          <span className="text-[10px] font-semibold text-primary">GPT-4o mini</span>
+          <span className="text-[10px] font-semibold text-primary">PRO</span>
         </div>
       </div>
 

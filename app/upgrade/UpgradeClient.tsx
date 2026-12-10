@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react'
 import Link from 'next/link'
+import Image from 'next/image'
 import { isNativeApp, playBilling, type PlayProduct, type PlayPurchaseEvent } from '@/lib/billing/native'
 
 declare global {
@@ -15,11 +16,11 @@ declare global {
 
 const PRO_FEATURES = [
   'Unlimited progress photos',
-  'AI hair analysis — every 30 days',
+  'Optional AI summaries of your tracking records',
   'Full article library',
   'Advanced streak & adherence analytics',
-  'Priority support',
-  'Early access to new features',
+  'Multiple routines and tracking reminders',
+  'Side-by-side photo comparisons',
 ]
 
 type Props = {
@@ -37,10 +38,12 @@ export default function UpgradeClient({ userEmail, userId, priceIdMonthly, price
   const [native, setNative] = useState(false)
   const [playProducts, setPlayProducts] = useState<PlayProduct[]>([])
   const [notice, setNotice] = useState('')
+  const [platformReady, setPlatformReady] = useState(false)
 
   useEffect(() => {
     const inNativeApp = isNativeApp()
     setNative(inNativeApp)
+    setPlatformReady(true)
     if (inNativeApp) {
       let alive = true
       let purchaseListener: { remove: () => Promise<void> } | undefined
@@ -136,7 +139,7 @@ export default function UpgradeClient({ userEmail, userId, priceIdMonthly, price
       customData: paddleAccount,
       settings: {
         successUrl: `${window.location.origin}/account?upgraded=1`,
-        theme: 'light',
+        theme: document.documentElement.getAttribute('data-theme') === 'midnight' ? 'dark' : 'light',
       },
     })
     setLoading(false)
@@ -155,19 +158,19 @@ export default function UpgradeClient({ userEmail, userId, priceIdMonthly, price
   }
 
   const selectedPlayPrice = playProducts.find(product => product.productId === (annual ? 'hairmap_pro_yearly' : 'hairmap_pro_monthly'))?.price.trim()
-  const checkoutReady = native ? Boolean(selectedPlayPrice) : paddleLoaded && Boolean(paddleAccount) && Boolean(annual ? priceIdYearly : priceIdMonthly)
+  const checkoutReady = platformReady && (native ? Boolean(selectedPlayPrice) : paddleLoaded && Boolean(paddleAccount) && Boolean(annual ? priceIdYearly : priceIdMonthly))
 
   const webPrice = annual ? '99' : '12'
   const savings = Math.round(100 - (99 / (12 * 12)) * 100)
-  const displayedPrice = native ? (selectedPlayPrice || 'Unavailable') : `$${webPrice}`
+  const displayedPrice = !platformReady ? 'Checking plans…' : native ? (selectedPlayPrice || 'Unavailable') : `$${webPrice}`
 
   return (
     <div
-      className="min-h-screen flex flex-col items-center justify-center px-4 py-16"
+      className="health-app pro-upgrade-page min-h-screen flex flex-col items-center px-5 py-8"
       style={{ background: 'var(--bg-page)' }}
     >
       {/* Back nav */}
-      <div className="w-full max-w-md mb-8">
+      <div className="w-full max-w-md mb-6 flex justify-between items-center">
         <Link
           href="/account"
           className="inline-flex items-center gap-1.5 text-xs font-semibold transition-colors"
@@ -178,28 +181,26 @@ export default function UpgradeClient({ userEmail, userId, priceIdMonthly, price
           </svg>
           Back
         </Link>
+        <span className="pro-label">HAIRMAP PRO</span>
       </div>
 
       <div className="w-full max-w-md">
         {/* Header */}
-        <div className="text-center mb-8">
+        <div className="text-center mb-6">
           <div
-            className="w-14 h-14 rounded-3xl flex items-center justify-center mx-auto mb-5"
-            style={{ background: 'var(--brand-gradient)', boxShadow: 'none' }}
+            className="w-14 h-14 flex items-center justify-center mx-auto mb-4"
           >
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
-              <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" fill="white" />
-            </svg>
+            <Image src="/icons/icon-192x192.png" width={56} height={56} alt="" priority />
           </div>
-          <h1 className="font-serif text-3xl text-gray-900 mb-3">Upgrade to Pro</h1>
+          <h1 className="text-3xl font-semibold text-gray-900 mb-3 tracking-tight">Your routine. A clearer picture.</h1>
           <p className="text-sm text-gray-500 leading-relaxed">
-            More room for your photos, routines and tracking history.
+            Unlock the tools to track consistently and see your records over time.
           </p>
         </div>
 
         {/* Card */}
         <div
-          className="rounded-3xl overflow-hidden"
+          className="rounded-2xl overflow-hidden"
           style={{
             background: 'var(--bg-card)',
             border: '1.5px solid var(--bg-card-border)',
@@ -213,20 +214,21 @@ export default function UpgradeClient({ userEmail, userId, priceIdMonthly, price
               style={{ background: 'var(--bg-surface)' }}
             >
               {[
-                { key: false, label: native
+                { key: false, label: !platformReady ? 'Monthly' : native
                   ? `Monthly · ${playProducts.find(product => product.productId === 'hairmap_pro_monthly')?.price ?? 'Google Play price'}`
                   : 'Monthly · $12/mo' },
-                { key: true, label: native
+                { key: true, label: !platformReady ? 'Annual' : native
                   ? `Annual · ${playProducts.find(product => product.productId === 'hairmap_pro_yearly')?.price ?? 'Google Play price'}`
                   : `Annual · $${(99/12).toFixed(2)}/mo` },
               ].map(({ key, label }) => (
                 <button
                   key={String(key)}
                   type="button"
+                  aria-pressed={annual === key}
                   onClick={() => setAnnual(key)}
                   className="flex-1 py-2.5 rounded-xl text-xs font-semibold transition-all duration-200"
                   style={annual === key ? {
-                    background: 'var(--bg-card)',
+                    background: 'rgb(var(--color-primary-rgb) / 0.10)',
                     color: 'var(--color-primary)',
                     boxShadow: 'none',
                   } : {
@@ -237,7 +239,7 @@ export default function UpgradeClient({ userEmail, userId, priceIdMonthly, price
                 </button>
               ))}
             </div>
-            {annual && !native && (
+            {platformReady && annual && !native && (
               <p className="text-center text-[10px] font-bold mt-2.5" style={{ color: 'var(--color-primary)' }}>
                 Save {savings}% — billed as $99/year
               </p>
@@ -247,11 +249,11 @@ export default function UpgradeClient({ userEmail, userId, priceIdMonthly, price
           {/* Price display */}
           <div className="px-6 py-5 text-center" style={{ borderBottom: '1px solid var(--bg-card-border)' }}>
             <div className="flex items-end justify-center gap-1 mb-1">
-              <span className="font-serif text-5xl text-gray-900">{displayedPrice}</span>
-              {(!native || selectedPlayPrice) && <span className="text-gray-400 text-sm mb-1.5">/{annual ? 'year' : 'month'}</span>}
+              <span className="font-semibold text-4xl tracking-tight text-gray-900">{displayedPrice}</span>
+              {platformReady && (!native || selectedPlayPrice) && <span className="text-gray-400 text-sm mb-1.5">/{annual ? 'year' : 'month'}</span>}
             </div>
             <p className="text-xs text-gray-400">
-            {native ? (selectedPlayPrice ? `Charged ${annual ? 'yearly' : 'monthly'} by Google Play` : 'Subscription pricing is temporarily unavailable.') : annual ? 'Billed as $99 once per year' : 'Billed monthly · cancel anytime'}
+            {!platformReady ? 'Loading available plans for your device.' : native ? (selectedPlayPrice ? `Charged ${annual ? 'yearly' : 'monthly'} by Google Play` : 'Subscription pricing is temporarily unavailable.') : annual ? 'Billed as $99 once per year' : 'Billed monthly · cancel anytime'}
             </p>
           </div>
 
@@ -298,7 +300,7 @@ export default function UpgradeClient({ userEmail, userId, priceIdMonthly, price
             </div>
 
             <p className="text-center text-[10px] text-gray-400 mt-3 leading-relaxed">
-              {native ? 'Cancel or manage your subscription in Google Play.' : '7-day money-back guarantee · Cancel anytime · No hidden fees'}
+              {native ? 'Automatically renews until cancelled. Manage or cancel in Google Play before renewal.' : 'Automatically renews until cancelled. Manage or cancel through Paddle before renewal.'}
             </p>
           </div>
         </div>
@@ -307,6 +309,7 @@ export default function UpgradeClient({ userEmail, userId, priceIdMonthly, price
           <p className="text-xs text-gray-500">You can keep using HairMap’s free features while subscriptions are unavailable.</p>
           <Link href="/dashboard" className="inline-block mt-3 text-sm font-semibold text-primary underline">Continue with free features</Link>
         </div>}
+        {checkoutReady && <Link href="/dashboard" className="pro-secondary-link block text-center mt-5">Continue with free tracking</Link>}
         {notice && <p role="status" className="text-center text-xs text-gray-500 mt-4">{notice}</p>}
         {native && <button type="button" onClick={() => void restorePurchases()} disabled={loading} className="block mx-auto mt-3 text-xs font-semibold underline" style={{ color: 'var(--color-primary)' }}>Restore purchases</button>}
 

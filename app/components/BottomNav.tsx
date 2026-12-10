@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import HealthIcon from '@/app/components/HealthIcon'
+import { usePlan } from './PlanContext'
 
 const NAV = [
   {
@@ -48,6 +49,7 @@ const NAV = [
 
 export default function BottomNav() {
   const path = usePathname()
+  const { isPro } = usePlan()
   return (
     <nav aria-label="Main navigation" className="fixed bottom-0 inset-x-0 z-50" style={{ background: 'var(--bg-nav)', borderTop: '1px solid var(--bg-nav-border)', paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}>
       <div className="max-w-lg mx-auto grid grid-cols-5 h-16 px-2">
@@ -58,7 +60,7 @@ export default function BottomNav() {
               className={`app-tab flex flex-col items-center justify-center gap-1 min-h-[48px] rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary ${active ? 'is-selected' : ''}`}
               style={{ color: active ? 'var(--color-primary)' : 'var(--text-secondary)' }}>
               <span key={active ? 'selected' : 'rest'} aria-hidden="true" className="tab-icon flex items-center justify-center w-12 h-8">{icon(active)}</span>
-              <span className={active ? 'text-[11px] font-semibold' : 'text-[11px] font-medium'}>{label}</span>
+              <span className={active ? 'text-[11px] font-semibold' : 'text-[11px] font-medium'}>{label}{!isPro && href === '/coach' && <span className="tab-pro-badge" aria-label="Pro feature">PRO</span>}</span>
             </Link>
           )
         })}

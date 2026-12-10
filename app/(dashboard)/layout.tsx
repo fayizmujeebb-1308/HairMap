@@ -1,17 +1,22 @@
 import BottomNav from '@/app/components/BottomNav'
+import ProBanner from '@/app/components/ProBanner'
+import { PlanProvider } from '@/app/components/PlanContext'
+import { getPlanAccess } from '@/lib/billing/plan-access'
 
-export default function DashboardLayout({ children }: { children: React.ReactNode }) {
+export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
+  const { isPro } = await getPlanAccess()
   return (
-    <div className="health-app min-h-screen" style={{ background: 'var(--bg-body)' }}>
+    <PlanProvider isPro={isPro}><div className="health-app min-h-screen" style={{ background: 'var(--bg-body)' }}>
       <main
         className="max-w-lg mx-auto px-5 pb-nav"
         style={{
           paddingTop: 'calc(env(safe-area-inset-top, 0px) + 1.25rem)',
         }}
       >
+        <ProBanner />
         {children}
       </main>
       <BottomNav />
-    </div>
+    </div></PlanProvider>
   )
 }

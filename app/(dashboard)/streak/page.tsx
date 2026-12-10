@@ -1,6 +1,8 @@
 import { createClient } from '@/lib/supabase/server'
 import { redirect } from 'next/navigation'
 import Link from 'next/link'
+import { getPlanAccess } from '@/lib/billing/plan-access'
+import ProFeatureGate from '@/app/components/ProFeatureGate'
 import { calendarDay, currentStreak, recentDays } from '@/lib/calendar'
 import { getTrackingTimezone } from '@/lib/tracking-timezone'
 import { readAllRows } from '@/lib/history'
@@ -36,6 +38,8 @@ const glassCard = {
 } as const
 
 export default async function StreakPage() {
+  const access = await getPlanAccess()
+  if (!access.isPro) return <ProFeatureGate feature="Understand your consistency" description="Explore detailed streaks, your routine calendar and tracking milestones with HairMap Pro. Today's basic streak remains available on Home." />
   const timezone = await getTrackingTimezone()
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()

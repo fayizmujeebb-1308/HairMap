@@ -14,18 +14,18 @@ const glassCard = {
 const FREE_FEATURES = [
   'Track up to 10 progress photos',
   'Basic treatment logging',
-  'Streak tracking',
-  '3 educational articles per month',
-  'Norwood stage assessment',
+  'Today’s basic streak on Home',
+  'One active routine and reminders',
+  'Access to your saved records and account settings',
 ]
 
 const PRO_FEATURES = [
   'Unlimited progress photos',
-  'AI hair analysis every 30 days',
+  'Optional AI summaries of your tracking records',
   'Full article library',
   'Advanced streak & adherence analytics',
-  'Priority support',
-  'Early access to new features',
+  'Multiple routines and tracking reminders',
+  'Side-by-side photo comparisons',
 ]
 
 const FAQ = [
@@ -253,10 +253,10 @@ export default function PricingPage() {
                 {[
                   ['Progress photos', '10', 'Unlimited', 'Unlimited'],
                   ['Treatment logging', '✓', '✓', '✓'],
-                  ['Streak tracking', '✓', '✓', '✓'],
-                  ['AI hair analysis', '—', '✓', '✓'],
-                  ['Educational articles', '3/month', 'Unlimited', 'Unlimited'],
-                  ['Priority support', '—', '✓', '✓'],
+                  ['Detailed streak statistics', '—', '✓'],
+                  ['Optional AI record summaries', '—', '✓'],
+                  ['Guide library', '—', '✓'],
+                  ['Photo comparisons', '—', '✓'],
                 ].map(([feature, free, pro], i) => (
                   <tr
                     key={feature}

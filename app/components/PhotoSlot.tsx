@@ -185,7 +185,7 @@ export default function PhotoSlot({ angle, label, desc, photoUrl: initialUrl, ph
           {error === 'UPGRADE_REQUIRED' ? (
             <p className="text-[10px] text-amber-600 mt-1">
               Photo limit reached.{' '}
-              <Link href="/pricing" className="underline font-semibold" onClick={e => e.stopPropagation()}>Upgrade to Pro</Link>
+              <Link href="/upgrade" className="underline font-semibold" onClick={e => e.stopPropagation()}>Upgrade to Pro</Link>
             </p>
           ) : error ? (
             <p className="text-[10px] text-red-500 mt-1">{error}</p>

@@ -50,6 +50,7 @@ const supabase = {
  })
 };
 function require(name) {
+ if(name === './PlanContext') return {usePlan:()=>({isPro:false})};
  if(name === 'react') return React;
  if(name === '@/lib/supabase/client') return {createClient:()=>supabase};
  if(name === 'next/navigation') return {usePathname:()=>({dashboard:'/dashboard',photos:'/photos',log:'/log',account:'/account',assistant:'/coach'}[new URLSearchParams(location.search).get('screen')]||'/account'),useRouter:()=>({push:()=>{},replace:()=>{},refresh:()=>{}})};
@@ -115,10 +116,13 @@ async function main() {
   }}
   function serverModule(file) {
     const module={exports:{}}
+    let previewHook = 0
+    const previewStates = [false, false, false, true, [{productId:'hairmap_pro_monthly',price:'₹1,150'},{productId:'hairmap_pro_yearly',price:'₹9,300'}], '', true]
     const imports={
-      react:React,'next/link':{__esModule:true,default:props=>React.createElement('a',props,props.children)},'next/image':{__esModule:true,default:props=>React.createElement('img',props)},
+      react:React,'next/link':{__esModule:true,default:props=>React.createElement('a',props,props.children)},'next/image':{__esModule:true,default:({priority,...props})=>React.createElement('img',props)},
       'next/navigation':{redirect(){throw Error('Unexpected redirect in dashboard fixture')}},
       '@/lib/supabase/server':{createClient:async()=>client},'@/lib/tracking-timezone':{getTrackingTimezone:async()=> 'UTC'},
+      '@/lib/billing/native':{isNativeApp:()=>false,playBilling:{}},
       '@/app/components/PhotoSlot':{__esModule:true,default:props=>React.createElement('div',{className:'border rounded-xl p-4',style:{borderColor:'var(--bg-card-border)',background:'var(--bg-card)'}},React.createElement('p',{className:'text-sm font-semibold'},props.label),React.createElement('p',{className:'text-xs mt-2',style:{color:'var(--text-secondary)'}},'No sample photo'))},
       '@/app/components/AIAnalysis':{__esModule:true,default:()=>React.createElement('p',{className:'text-xs py-4',style:{color:'var(--text-secondary)'}},'Photo actions are disabled in this design preview.')},
       '@/app/components/ThemePicker':{__esModule:true,default:()=>null},'@/app/components/AccountDeletion':{__esModule:true,default:()=>null},
@@ -126,13 +130,15 @@ async function main() {
       '@/app/components/LogDoseButton':{__esModule:true,default:props=>React.createElement('button',{type:'button',disabled:props.isLogged,className:'border rounded-md px-3 py-2 text-sm'},props.isLogged?'Recorded':'Log')},
       '@/lib/photos':{signedPhotoUrls:async()=>new Map()},'@/lib/history':{readAllRows:async callback=>(await callback(0,499)).data,photoHistoryRanges:()=>({})},
     }
-    vm.runInNewContext(compile(file),{module,exports:module.exports,React,Date,Intl,Map,Set,require:name=>name in imports?imports[name]:serverModule(name==='@/app/components/HealthIcon'?'app/components/HealthIcon.tsx':name.replace('@/','')+'.ts')})
+    if(file === 'app/upgrade/UpgradeClient.tsx') imports.react = {...React,useEffect:()=>{},useState:()=>[previewStates[previewHook++],()=>{}]}
+    vm.runInNewContext(compile(file),{module,exports:module.exports,React,Date,Intl,Map,Set,process:{env:{}},require:name=>name in imports?imports[name]:serverModule(name.startsWith('./')?'app/components/'+name.slice(2)+'.tsx':name.replace('@/','')+(name.startsWith('@/app/components/')?'.tsx':'.ts'))})
     return module.exports
   }
   const dashboardMarkup=require('react-dom/server').renderToString(await serverModule('app/(dashboard)/dashboard/page.tsx').default())
   const screens={dashboard:dashboardMarkup}
   for(const page of ['log','account','photos']) screens[page]=require('react-dom/server').renderToString(await serverModule('app/(dashboard)/'+page+'/page.tsx').default())
   screens.assistant=require('react-dom/server').renderToString(React.createElement(serverModule('app/components/CoachPaywall.tsx').default))
+  screens.upgrade=require('react-dom/server').renderToString(React.createElement(serverModule('app/upgrade/UpgradeClient.tsx').default,{userEmail:'',userId:'fixture-user',priceIdMonthly:'',priceIdYearly:'',paddleAccount:null}))
   const dashboardFixtureJs=fixtureJs.replace('__DASHBOARD_MARKUP__',JSON.stringify(dashboardMarkup)).replace('__SCREEN_MARKUP__',JSON.stringify(screens))
   const result = await require('postcss')([require('tailwindcss')({ ...configModule.exports.default, content: [path.join(root, 'app/**/*.{ts,tsx}'), {raw: fixtureJs}] })])
     .process(fs.readFileSync(path.join(root, 'app/globals.css'), 'utf8'), {from:path.join(root,'app/globals.css')})
@@ -140,6 +146,7 @@ async function main() {
   const assets = {
     '/': ['text/html', html],
     '/styles.css': ['text/css', result.css],
+    '/icons/icon-192x192.png': ['image/png', fs.readFileSync(path.join(root,'public/icons/icon-192x192.png'))],
     '/fixture.js': ['text/javascript', dashboardFixtureJs],
     '/fixture-photo.svg': ['image/svg+xml','<svg xmlns="http://www.w3.org/2000/svg" width="400" height="500"><rect width="400" height="500" fill="#dde7d8"/><circle cx="200" cy="210" r="90" fill="#69846c"/><text x="200" y="390" text-anchor="middle" font-family="sans-serif" font-size="18" fill="#263d32">LOCAL TEST IMAGE</text></svg>'],
     '/react.js': ['text/javascript', fs.readFileSync(path.join(root,'node_modules/react/umd/react.development.js'))],

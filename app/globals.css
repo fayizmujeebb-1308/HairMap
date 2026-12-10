@@ -329,3 +329,29 @@ body {
 .feature-icon-learn svg { color: var(--color-learn) !important; }
 .feature-icon-chart { background: var(--bg-photo) !important; }
 .feature-icon-chart svg { color: var(--color-photo) !important; }
+/* Pro surfaces follow the same palette as the tracker, without glass or glow. */
+.pro-label { color: var(--color-primary); font-size: 10px; font-weight: 750; letter-spacing: .14em; }
+.pro-banner { display: flex; align-items: center; gap: 12px; margin: 0 0 20px; padding: 14px; background: var(--bg-card); border: 1px solid var(--bg-card-border); border-left: 3px solid var(--color-primary); border-radius: 12px; color: var(--text-primary); }
+.pro-banner > span:nth-child(2) { flex: 1; }
+.pro-banner strong { display: block; font-size: 12px; font-weight: 600; }
+.pro-banner small { display: block; margin-top: 3px; color: var(--color-primary); font-size: 11px; }
+.pro-banner-mark { font-size: 9px; font-weight: 750; color: var(--color-primary); background: rgb(var(--color-primary-rgb) / .10); border-radius: 8px; padding: 10px 6px; }
+.pro-feature-gate { margin: 8px auto 24px; padding: 24px; max-width: 440px; background: var(--bg-card); border: 1px solid var(--bg-card-border); border-radius: 16px; color: var(--text-primary); }
+.pro-gate-topline { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; }
+.pro-gate-preview { position: relative; height: 144px; background: var(--bg-surface); border: 1px solid var(--bg-card-border); border-radius: 12px; padding: 24px 24px 28px; margin-bottom: 24px; overflow: hidden; }
+.pro-preview-bars { display: flex; gap: 8px; align-items: flex-end; height: 100%; opacity: .24; }
+.pro-preview-bars > span { flex: 1; background: var(--color-primary); border-radius: 4px 4px 0 0; }
+.pro-preview-lock { position: absolute; inset: 35px auto auto calc(50% - 22px); width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: var(--bg-card); border: 1px solid var(--bg-card-border); color: var(--color-primary); }
+.pro-preview-caption { position: absolute; bottom: 12px; left: 0; right: 0; text-align: center; font-size: 10px; color: var(--text-secondary); }
+.pro-feature-gate h1 { font-size: 25px; font-weight: 650; line-height: 1.18; letter-spacing: -.035em; }
+.pro-gate-description { margin-top: 12px; font-size: 13px; line-height: 1.65; color: var(--text-secondary); }
+.pro-gate-benefits { margin: 20px 0; padding-left: 18px; list-style: disc; color: var(--text-secondary); font-size: 12px; line-height: 1.7; }
+.pro-gate-benefits li + li { margin-top: 7px; }
+.pro-gate-benefits li::marker { color: var(--color-primary); }
+.pro-primary-button { display: flex; align-items: center; justify-content: center; gap: 12px; padding: 14px 20px; border-radius: 12px; background: var(--color-primary); color: #fff; font-size: 13px; font-weight: 650; min-height: 48px; }
+.pro-primary-button:focus-visible, .pro-banner:focus-visible, .pro-secondary-link:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 4px; }
+.pro-gate-footnote { margin-top: 12px; text-align: center; font-size: 10px; line-height: 1.6; color: var(--text-secondary); }
+.pro-secondary-link { display: block; margin-top: 16px; text-align: center; font-size: 12px; font-weight: 500; color: var(--text-secondary); text-decoration: underline; text-underline-offset: 3px; }
+.tab-pro-badge { margin-left: 3px; font-size: 7px; color: var(--color-primary); }
+.pro-upgrade-page { padding-top: calc(env(safe-area-inset-top, 0px) + 24px); padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 32px); }
+[data-theme="midnight"] .pro-primary-button, [data-theme="midnight"] .pro-upgrade-page button.text-white { color: #10261c; }

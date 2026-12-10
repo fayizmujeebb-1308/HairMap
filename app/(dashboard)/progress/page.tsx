@@ -1,4 +1,6 @@
 import HealthIcon from '@/app/components/HealthIcon'
+import { getPlanAccess } from '@/lib/billing/plan-access'
+import ProFeatureGate from '@/app/components/ProFeatureGate'
 import { createClient } from '@/lib/supabase/server'
 import { redirect } from 'next/navigation'
 import Link from 'next/link'
@@ -32,6 +34,8 @@ const glassCard = {
 } as const
 
 export default async function ProgressPage() {
+  const access = await getPlanAccess()
+  if (!access.isPro) return <ProFeatureGate feature="See your progress over time" description="Compare your saved photos side by side and explore your tracking history with HairMap Pro." />
   const timezone = await getTrackingTimezone()
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
