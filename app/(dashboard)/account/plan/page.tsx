@@ -24,6 +24,7 @@ export default async function MyPlanPage() {
       <h3 className="font-semibold text-sm mt-6">{pro ? 'Your features' : 'Included with Pro'}</h3>
       <ul className="pro-gate-benefits">{FEATURES.map(f=><li key={f}>{f}</li>)}</ul>
       {!pro && <Link href="/upgrade" className="pro-primary-button">Choose a plan</Link>}
+      <Link href={pro?'/result':'/prepare'} className="pro-secondary-link">{pro?'Open this device’s prepared collage':'Prepare a collage before subscribing'}</Link>
       <PlanActions hasWebSubscription={Boolean(p.paddle_customer_id)} complimentary={Boolean(p.complimentary_pro)} />
     </section>
     <p className="text-xs leading-relaxed" style={{color:'var(--text-secondary)'}}>Purchases are linked to your HairMap account. Cancelling renewal keeps access until the paid period ends. Deleting HairMap does not cancel a paid subscription.</p>

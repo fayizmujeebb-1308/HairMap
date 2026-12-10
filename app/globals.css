@@ -365,4 +365,18 @@ body {
 .intro-option input { accent-color:var(--color-primary); }
 .intro-preview { padding:20px; border:1px solid var(--bg-card-border); background:var(--bg-card); border-radius:12px; }
 .pro-upgrade-page.has-tabs { padding-bottom:calc(env(safe-area-inset-bottom, 0px) + 100px); }
+.result-page { min-height:100vh; padding:calc(env(safe-area-inset-top,0px) + 28px) 20px calc(env(safe-area-inset-bottom,0px) + 40px); }
+.result-card { padding:20px; border:1px solid var(--bg-card-border); border-radius:14px; background:var(--bg-card); }
+.journal-photo-fields { display:grid; grid-template-columns:1fr 1fr; gap:12px; border-top:1px solid var(--bg-card-border); padding-top:14px; }
+.journal-photo-fields legend { padding-top:12px; }
+.journal-photo-fields label { font-size:12px; color:var(--text-secondary); }
+.journal-photo-fields input,.journal-photo-fields select { display:block; min-height:44px; min-width:0; width:100%; padding:10px; border:1px solid var(--bg-input-border); border-radius:8px; margin-top:6px; background:var(--bg-input); color:var(--text-primary); }
+.prepared-preview { position:relative; height:200px; border-radius:10px; overflow:hidden; border:1px solid var(--bg-card-border); background:var(--bg-surface); display:grid; place-items:center; }
+.prepared-preview-image { position:absolute; inset:0; background-position:center top; background-size:cover; filter:blur(12px); opacity:.45; transform:scale(1.08); }
+.prepared-preview span { position:relative; padding:12px 16px; border-radius:10px; background:var(--bg-card); color:var(--text-primary); border:1px solid var(--bg-card-border); text-align:center; font-size:12px; font-weight:600; }
+.full-collage { width:100%; background-size:100% 100%; background-position:center; background-repeat:no-repeat; border-radius:8px; background-color:var(--bg-surface); }
+.result-stats { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:16px; }
+.result-stats div { padding:14px; border-radius:10px; background:var(--bg-surface); }
+.result-stats dt { font-size:11px; color:var(--text-secondary); }
+.result-stats dd { font-size:28px; font-weight:600; color:var(--text-primary); margin-top:4px; }
 @media(prefers-reduced-motion:reduce) { .intro-progress span { transition:none; } }

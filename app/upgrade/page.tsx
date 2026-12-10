@@ -4,8 +4,8 @@ import UpgradeClient from './UpgradeClient'
 import { configuredProPriceIds } from '@/lib/billing/paddle-config'
 import { paddleAccountData } from '@/lib/billing/paddle-account'
 
-export default async function UpgradePage({ searchParams }: { searchParams: Promise<{from?:string}> }) {
-  const {from}=await searchParams
+export default async function UpgradePage({ searchParams }: { searchParams: Promise<{from?:string;result?:string}> }) {
+  const {from,result}=await searchParams
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
 
@@ -18,7 +18,7 @@ export default async function UpgradePage({ searchParams }: { searchParams: Prom
     .single()
 
   const isPro = profile?.subscription_status === 'pro' || profile?.subscription_status === 'trialing'
-  if (isPro) redirect('/account/plan')
+  if (isPro) redirect(result==='1'?'/result':'/account/plan')
 
   const { weekly, monthly, yearly } = configuredProPriceIds()
 
@@ -28,6 +28,7 @@ export default async function UpgradePage({ searchParams }: { searchParams: Prom
       userId={user.id}
       priceIdMonthly={monthly}
       priceIdWeekly={weekly}
+      revealPreparedResult={result==='1'}
       showNavigation={Boolean(from && /^\/(dashboard|photos|log|coach|progress|learn|streak)(\/|$)/.test(from))}
       activePath={from && /^\/(dashboard|photos|log|coach|progress|learn|streak)(\/|$)/.test(from) ? from : undefined}
       priceIdYearly={yearly}

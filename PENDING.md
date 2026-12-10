@@ -1,5 +1,17 @@
 # HairMap pending work — 8 December 2026
 
+## Real collage before payment and reveal recovery — 10 December 2026
+
+Welcome questions and feature previews remain; their completion now leads to authenticated /prepare. Users select one to six actual photos and supply dates/angle labels. The app genuinely re-encodes and arranges the images into a dated JPEG, calculates photo/date/angle counts, calendar-day coverage and consecutive same-angle comparison opportunities, then saves the exact output in account-keyed IndexedDB before offering checkout. No hair-growth score, diagnosis or fabricated progress is calculated. These draft photos are processed locally, not uploaded or shared with AI.
+
+The result preview leads to /upgrade?result=1. Monthly and annual are the main options; weekly remains active and functional under More plans, with explicit weekly renewal terms. Google Play weekly product/base plan and backend/native verification/restore support were not removed. A monthly commitment paid weekly was not implemented; Google Play instalment plans use monthly payments.
+
+Verified native purchases route to the saved result; web checkout returns through /purchase-complete, which polls uncached server entitlement status and waits for the verified webhook before revealing. /result independently authenticates and checks Pro server-side. Drafts survive checkout/reload on the same device, are separated by account, expire after seven days and are deleted on the next check; users can remove them manually. Missing drafts show a recovery path without requesting another purchase. Photos and My Plan link to preparation/results. Account deletion attempts local draft cleanup too.
+
+Android version 7 / 1.0.5 is signed, bundletool-validated and installed on the connected phone preserving data. It adds saving JPEG collages to Pictures/HairMap on Android 10+, without broad storage permission. No Play upload or real Store purchase was performed. Actual Google Play purchase/restore and native photo-saving taps still need device acceptance. Web weekly price/authenticated Paddle portal remain blocked on Paddle sign-in/API configuration from the earlier task; no fake prices are made purchasable.
+
+All 28 regression scripts pass, including actual JPEG pixel/order tests using synthetic images, account-isolated IndexedDB persistence and exact saved-file recovery, expiry/baseline/date validation, server entitlement enforcement, delayed-webhook polling and verified native result navigation. TypeScript, lint, web production build and signed native build pass. No new browser visual inspection was performed while the Paddle manual takeover remains pending; the new UI uses the existing theme tokens and dark-button contrast rules.
+
 ## Subscription-only app, My Plan and weekly billing — 10 December 2026
 
 Supersedes the earlier free-preview policy: unpaid accounts can use You/account controls, My Plan, purchase recovery and onboarding; tracking routes redirect to the full-page upgrade screen before their pages load. Subscription-only database migration applied and verified: five tracking write triggers, two restrictive progress-photo Storage policies, optional onboarding answers and an authenticated intro RPC. Account deletion and disabling old routines/reminders remain possible. Complimentary owner Pro is preserved. Reminder dispatch checks the subscriber's active plan before sending.

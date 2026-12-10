@@ -1,5 +1,6 @@
 import { createClient } from '@/lib/supabase/server'
 import { redirect } from 'next/navigation'
+import Link from 'next/link'
 import PhotoSlot from '@/app/components/PhotoSlot'
 import AIAnalysis from '@/app/components/AIAnalysis'
 import HealthIcon from '@/app/components/HealthIcon'
@@ -49,6 +50,7 @@ export default async function PhotosPage() {
 
   return (
     <div className="space-y-5">
+      <Link href="/prepare" className="plan-action-button text-center">Create a dated photo collage</Link>
 
       {/* ── Header ── */}
       <div className="flex items-start justify-between pt-2 ">

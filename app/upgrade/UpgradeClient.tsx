@@ -4,6 +4,8 @@ import { useState, useEffect } from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
 import BottomNav from '@/app/components/BottomNav'
+import PreparedResultCallout from '@/app/components/PreparedResultCallout'
+import {readPreparedResult} from '@/lib/prepared-result'
 import { isNativeApp, playBilling, type PlayProduct, type PlayPurchaseEvent } from '@/lib/billing/native'
 
 declare global {
@@ -31,11 +33,12 @@ type Props = {
   priceIdWeekly?: string
   showNavigation?: boolean
   activePath?: string
+  revealPreparedResult?: boolean
   priceIdYearly: string
   paddleAccount: { hairmap_user_id: string; hairmap_account_signature: string } | null
 }
 
-export default function UpgradeClient({ userEmail, userId, priceIdMonthly, priceIdYearly, priceIdWeekly = '', showNavigation = false, activePath, paddleAccount }: Props) {
+export default function UpgradeClient({ userEmail, userId, priceIdMonthly, priceIdYearly, priceIdWeekly = '', showNavigation = false, activePath, revealPreparedResult = false, paddleAccount }: Props) {
   const [period, setPeriod] = useState<'weekly'|'monthly'|'yearly'>('monthly')
   const annual = period === 'yearly'
   const weekly = period === 'weekly'
@@ -47,6 +50,7 @@ export default function UpgradeClient({ userEmail, userId, priceIdMonthly, price
   const [playProducts, setPlayProducts] = useState<PlayProduct[]>([])
   const [notice, setNotice] = useState('')
   const [platformReady, setPlatformReady] = useState(false)
+  const [morePlans, setMorePlans] = useState(false)
 
   useEffect(() => {
     const inNativeApp = isNativeApp()
@@ -57,6 +61,7 @@ export default function UpgradeClient({ userEmail, userId, priceIdMonthly, price
       let purchaseListener: { remove: () => Promise<void> } | undefined
       let errorListener: { remove: () => Promise<void> } | undefined
       const verifyPurchase = async (purchase: PlayPurchaseEvent) => {
+        if (!alive) return
         if (purchase.purchaseState !== 1) {
           setNotice('Your purchase is pending Google Play approval.')
           return
@@ -72,9 +77,11 @@ export default function UpgradeClient({ userEmail, userId, priceIdMonthly, price
             body: JSON.stringify({ purchaseToken: purchase.purchaseToken, productId }),
           })
           const result = await response.json()
+          if (!alive) return
           if (response.ok && result.active) {
             setNotice('Purchase verified. HairMap Pro is now active.')
-            window.location.assign('/dashboard')
+            const draft=await readPreparedResult(userId).catch(()=>null)
+            if(alive)window.location.assign(revealPreparedResult || draft ? '/result' : '/dashboard')
           } else setNotice(result.error || 'Purchase verification is still pending. Choose Restore purchases in a moment.')
         } catch {
           setNotice('Purchase completed but verification could not connect. Choose Restore purchases when you are back online.')
@@ -115,7 +122,7 @@ export default function UpgradeClient({ userEmail, userId, priceIdMonthly, price
     return () => {
       // cleanup not strictly needed for one-time loads
     }
-  }, [])
+  }, [revealPreparedResult,userId])
 
   function handleCheckout() {
     // Recheck the platform at the payment boundary: Android must never fall
@@ -148,7 +155,7 @@ export default function UpgradeClient({ userEmail, userId, priceIdMonthly, price
       customer: userEmail ? { email: userEmail } : undefined,
       customData: paddleAccount,
       settings: {
-        successUrl: `${window.location.origin}/account?upgraded=1`,
+        successUrl: `${window.location.origin}/purchase-complete${revealPreparedResult ? '?result=1' : ''}`,
         theme: document.documentElement.getAttribute('data-theme') === 'midnight' ? 'dark' : 'light',
       },
     })
@@ -202,12 +209,13 @@ export default function UpgradeClient({ userEmail, userId, priceIdMonthly, price
           >
             <Image src="/icons/icon-192x192.png" width={56} height={56} alt="" priority />
           </div>
-          <h1 className="text-3xl font-semibold text-gray-900 mb-3 tracking-tight">Your routine. A clearer picture.</h1>
+          <h1 className="text-3xl font-semibold text-gray-900 mb-3 tracking-tight">{revealPreparedResult ? 'Your photo journal is ready.' : 'Your routine. A clearer picture.'}</h1>
           <p className="text-sm text-gray-500 leading-relaxed">
-            Unlock the tools to track consistently and see your records over time.
+            {revealPreparedResult ? 'Unlock your prepared collage and timeline, plus the tools to keep tracking.' : 'Unlock the tools to track consistently and see your records over time.'}
           </p>
           <p className="text-xs mt-3 text-gray-500">A subscription is required for tracking features. Account settings and subscription recovery remain available.</p>
         </div>
+        {revealPreparedResult ? <PreparedResultCallout userId={userId}/> : <Link href="/prepare" className="plan-action-button text-center mb-5">Prepare my first collage before subscribing</Link>}
 
         {/* Card */}
         <div
@@ -225,9 +233,6 @@ export default function UpgradeClient({ userEmail, userId, priceIdMonthly, price
               style={{ background: 'var(--bg-surface)' }}
             >
               {[
-                { key: 'weekly' as const, label: !platformReady ? 'Weekly' : native
-                  ? `Weekly · ${playProducts.find(product => product.productId === 'hairmap_pro_weekly')?.price ?? 'Unavailable'}`
-                  : priceIdWeekly ? 'Weekly · $4.99/wk' : 'Weekly · Unavailable' },
                 { key: 'monthly' as const, label: !platformReady ? 'Monthly' : native
                   ? `Monthly · ${playProducts.find(product => product.productId === 'hairmap_pro_monthly')?.price ?? 'Google Play price'}`
                   : 'Monthly · $12/mo' },
@@ -253,6 +258,12 @@ export default function UpgradeClient({ userEmail, userId, priceIdMonthly, price
                 </button>
               ))}
             </div>
+            <button type="button" aria-expanded={morePlans} aria-controls="weekly-plan-option" onClick={()=>setMorePlans(!morePlans)} className="pro-secondary-link mx-auto">{morePlans ? 'Hide additional plans' : 'More plans'}</button>
+            {morePlans && <div id="weekly-plan-option" className="mt-4">
+              <button type="button" aria-pressed={weekly} onClick={()=>setPeriod('weekly')} className="plan-action-button" style={weekly?{borderColor:'var(--color-primary)',color:'var(--color-primary)'}:undefined}>{!platformReady ? 'Weekly' : native ? `Weekly · ${playProducts.find(product=>product.productId==='hairmap_pro_weekly')?.price || 'Unavailable'}` : priceIdWeekly ? 'Weekly · $4.99/week' : 'Weekly · Unavailable'}</button>
+              <p className="text-xs mt-2 leading-relaxed" style={{color:'var(--text-secondary)'}}>A separate weekly subscription, renewing every week until cancelled. It is not a monthly plan paid in instalments.</p>
+            </div>}
+            {weekly && !morePlans && <p role="status" className="text-xs mt-3 text-center text-primary">Weekly is selected. Open More plans to review it, or choose Monthly or Annual above.</p>}
             {platformReady && annual && !native && (
               <p className="text-center text-[10px] font-bold mt-2.5" style={{ color: 'var(--color-primary)' }}>
                 Save {savings}% — billed as $99/year

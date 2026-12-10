@@ -9,6 +9,7 @@ public class MainActivity extends BridgeActivity {
     public void onCreate(android.os.Bundle savedInstanceState) {
         registerPlugin(HairMapBillingPlugin.class);
         registerPlugin(HairMapAuthPlugin.class);
+        registerPlugin(HairMapResultsPlugin.class);
         super.onCreate(savedInstanceState);
         handleAuthReturn(getIntent());
     }
