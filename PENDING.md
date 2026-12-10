@@ -1,5 +1,19 @@
 # HairMap pending work — 8 December 2026
 
+## Android sign-in repair — 10 December 2026
+
+Built, signed, bundletool-validated and installed version 5 / 1.0.3 over the existing phone app without clearing data. It supersedes the version 4 artifacts described below. The certificate matches the previous upload certificate. Added an exact native Google OAuth return link, restricted browser launch, PKCE code exchange back inside the WebView, and registered the exact redirect in Supabase. Android resolves the callback to HairMap. Actual Google account selection and successful return inside the phone app remain to be verified by the owner.
+
+Adaptive and monochrome launcher icons now use the white H mark with safe-area sizing. Removed duplicate client authentication checks from the dashboard shell and the extra middleware session call; retained server identity checks and added navigation loading feedback. No measured phone latency result yet. All 22 regression scripts, TypeScript and production build pass; lint has one pre-existing unused-variable warning in Learn.
+
+Google OAuth branding is still open: the signed-in Google Cloud account only exposes the unrelated Levlo project. Its settings were not changed. HairMap's actual OAuth-owner account is required to configure and verify its app name/logo; replacing the raw Supabase auth hostname may additionally require an owned custom auth domain. Do not rename the unrelated OAuth app or promise that a display-name edit alone removes the hostname.
+
+## Step 1 complete — signed Android bundle, 9 December 2026
+
+The earlier environment-only signing check was incomplete: the existing signing properties are saved in C:/Users/fayiz/.gradle/gradle.properties. Gradle consumes them directly; no secret values were printed or changed. Built bundleRelease and assembleRelease successfully for com.hairmap.app2, version code 4 / version name 1.0.2. Google's existing bundletool validated the actual AAB and dumped its manifest, confirming that identity. Jarsigner verifies the AAB; signer SHA256 B91CB6E8F36E5B20E2BF8E8B617DF93A3B1F37631825D8512B84FFD0304A20A9 matches the previous release record. The previous stale-bundle warning below is superseded for this newly built artifact only.
+
+Signed AAB: android/app/build/outputs/bundle/release/app-release.aab, 3,556,573 bytes. SHA256 E55BE7EFABF772F90BFF691065B907DB9DF190FF56DD47AF8AD56D9D5F1FBA7E. Evidence: audit-verification/signed-release-v4-2026-12-09.json and android-v4-bundle-validation-2026-12-09.txt. No Play upload/release or device test was performed. Verify Play acceptance/current upload certificate when uploading; historical signer matching alone does not certify current Console acceptance.
+
 ## Remaining-step continuation — 9 December 2026
 
 - Live PostgreSQL acceptance transaction passed using a newly generated synthetic auth user: signup profile trigger, authenticated profile save, onboarding retried without a second routine, logging retried with the same entry ID, admin escalation rejected, and authenticated access to service-only reminder RPC rejected. All synthetic data was rolled back. This does not replace browser/device, Storage API or purchase lifecycle tests.

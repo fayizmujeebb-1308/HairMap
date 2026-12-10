@@ -30,8 +30,8 @@ export async function middleware(request: NextRequest) {
     }
   )
 
-  // Refresh the session cookie if the token is close to expiry
-  await supabase.auth.getSession()
+  // getUser validates the identity and refreshes an expired session as needed.
+  // A separate getSession call repeats that work on every protected navigation.
   const { data: { user } } = await supabase.auth.getUser()
 
   const isProtected =

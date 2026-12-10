@@ -1,5 +1,13 @@
 # HairMap release checklist
 
+Latest native artifact: version 5 / 1.0.3, signed and bundletool-validated on 10 December 2026, installed on the connected phone preserving app data. Includes Google OAuth app callback and adaptive H icon repair. Exact callback is allowlisted in Supabase; Android resolver check passes. Real Google sign-in return, visual icon check and perceived responsiveness still need phone verification. Google consent branding remains blocked on the correct OAuth-owner Google Cloud account. This is not a Play upload or approval.
+
+## Step 1 — complete, 9 December 2026
+
+Signed Android AAB and release APK built successfully for com.hairmap.app2 / version 4 / 1.0.2 using existing global Gradle signing settings. Bundletool validates the actual AAB and confirms its manifest identity. Jarsigner verifies its signature; certificate matches the previous release record. Existing saved signing properties were found, superseding earlier environment-only claims that signing inputs were unavailable.
+
+AAB: android/app/build/outputs/bundle/release/app-release.aab (3,556,573 bytes), SHA256 E55BE7EFABF772F90BFF691065B907DB9DF190FF56DD47AF8AD56D9D5F1FBA7E. Full evidence: audit-verification/signed-release-v4-2026-12-09.json. Not uploaded to Play; no phone test. Next: device testing and Play-installed billing checks. Check current Play upload-certificate acceptance before release; do not install over an existing differently signed app by deleting its data.
+
 ## Additional acceptance evidence — 9 December 2026
 
 Live rollback-only synthetic transaction passed signup profile creation, authenticated profile update, onboarding/logging retry idempotency, administrator guard and service-only reminder RPC denial. No synthetic user or records persisted. Real phone/Storage/account deletion/purchase tests remain open.

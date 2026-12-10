@@ -4,6 +4,7 @@ import { useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
+import { beginGoogleSignIn } from '@/lib/google-sign-in'
 
 function getPasswordStrength(password: string): { score: number; label: string; color: string } {
   let score = 0
@@ -86,11 +87,11 @@ export default function SignupPage() {
   }
 
   async function handleGoogle() {
-    const supabase = createClient()
-    await supabase.auth.signInWithOAuth({
-      provider: 'google',
-      options: { redirectTo: `${window.location.origin}/auth/callback` },
-    })
+    setLoading(true)
+    setError('')
+    try { await beginGoogleSignIn(createClient()) }
+    catch (failure) { setError(failure instanceof Error ? failure.message : 'Google sign-in is unavailable. Please try again.') }
+    finally { setLoading(false) }
   }
 
   return (

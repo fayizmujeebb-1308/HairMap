@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <!-- Approved H mark centred within the adaptive icon's safe area. -->
+    <group android:scaleX="0.08" android:scaleY="0.08" android:translateX="13.04" android:translateY="13.04">
+        <path android:fillColor="#FFFFFF" android:pathData="M276,196 C230,196 193,233 193,279 L193,746 C193,792 230,829 276,829 C322,829 359,792 359,746 L359,279 C359,233 322,196 276,196 Z M748,196 C702,196 665,233 665,279 L665,746 C665,792 702,829 748,829 C794,829 831,792 831,746 L831,279 C831,233 794,196 748,196 Z M359,461 C455,447 565,427 665,428 L665,449 C551,506 451,548 359,552 Z" />
+    </group>
+</vector>

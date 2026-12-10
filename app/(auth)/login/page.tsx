@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
+import { beginGoogleSignIn } from '@/lib/google-sign-in'
 
 const glassCard = {
   background: 'var(--bg-card)',
@@ -55,7 +56,9 @@ export default function LoginPage() {
     const { data, error } = await supabase.auth.signInWithPassword({ email, password })
 
     if (error) {
-      setError(error.message)
+      setError(error.code === 'invalid_credentials'
+        ? 'Email or password is incorrect. Use your HairMap password, or choose Continue with Google for Google sign-in.'
+        : 'Sign-in could not finish. Please check your connection and try again.')
       setLoading(false)
       return
     }
@@ -86,13 +89,10 @@ export default function LoginPage() {
     setError('')
     try {
       const supabase = createClient()
-      const { error } = await supabase.auth.signInWithOAuth({
-        provider: 'google',
-        options: { redirectTo: `${window.location.origin}/auth/callback` },
-      })
-      if (error) throw error
-    } catch {
-      setError('Google sign-in is unavailable. Try again or sign in with your email and password.')
+      await beginGoogleSignIn(supabase)
+      setLoading(false)
+    } catch (failure) {
+      setError(failure instanceof Error ? failure.message : 'Google sign-in is unavailable. Please try again.')
       setLoading(false)
     }
   }

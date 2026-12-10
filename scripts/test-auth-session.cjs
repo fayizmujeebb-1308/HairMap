@@ -40,6 +40,10 @@ async function main() {
   const freshBrowser=createBrowserClient('https://fixture.supabase.co','fixture-public-key',options)
   assert.equal((await freshBrowser.auth.getUser()).data.user.id,user.id,'new browser client reads server session')
   assert.ok(cookieOptions.every(option=>option.httpOnly!==true),'SDK cookies remain readable by its browser client')
+  const nativeStart=await freshBrowser.auth.signInWithOAuth({provider:'google',options:{skipBrowserRedirect:true,redirectTo:'com.hairmap.app2://auth/callback'}})
+  assert.equal(new URL(nativeStart.data.url).searchParams.get('redirect_to'),'com.hairmap.app2://auth/callback')
+  const nativeReturn=createServerClient('https://fixture.supabase.co','fixture-public-key',options)
+  assert.equal((await nativeReturn.auth.exchangeCodeForSession('native-return-code')).error,null,'native WebView callback retains PKCE verifier')
 
   let client={auth:{exchangeCodeForSession:async()=>({error:null}),getUser:async()=>({data:{user}})},from:()=>({select:()=>({eq:()=>({single:async()=>({data:{onboarding_completed:true}})})})})}
   const callback=load('app/auth/callback/route.ts',{'@/lib/supabase/server':{createClient:async()=>client},'next/server':{NextResponse:{redirect:url=>new URL(url)}}}).GET
