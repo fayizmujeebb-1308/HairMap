@@ -27,9 +27,10 @@ const {PGlite}=require('../audit-verification/sql-runtime/node_modules/@electric
  const module={exports:{}};let profile={subscription_status:'free',onboarding_completed:true}, user={id:owner}, failure=null
  const response=(url)=>({url:url?.toString(),cookies:{getAll:()=>[],set(){}}})
  vm.runInNewContext(ts.transpileModule(fs.readFileSync('middleware.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS}}).outputText,{module,exports:module.exports,URL,process:{env:{}},require:name=>name==='next/server'?{NextResponse:{next:()=>response(),redirect:response}}:name==='@/lib/supabase/config'?{AUTH_STORAGE_KEY:'fixture'}:{createServerClient:()=>({auth:{getUser:async()=>({data:{user}})},from:()=>({select:()=>({eq:()=>({single:async()=>({data:profile,error:failure})})})})})}})
- async function route(path){const url=new URL('https://fixture.invalid'+path);return module.exports.middleware({url:url.toString(),nextUrl:{pathname:path,clone:()=>new URL(url)},cookies:{getAll:()=>[],set(){}}})}
+ async function route(path){const url=new URL('https://fixture.invalid'+path);return module.exports.middleware({url:url.toString(),nextUrl:{pathname:url.pathname,searchParams:url.searchParams,clone:()=>new URL(url)},cookies:{getAll:()=>[],set(){}}})}
  for(const path of ['/dashboard','/photos','/log/setup','/coach','/progress','/learn/guide','/streak']){const r=await route(path);assert.equal(new URL(r.url).pathname,'/upgrade');assert.equal(new URL(r.url).searchParams.get('from'),path)}
  assert.equal((await route('/account/plan')).url,undefined)
+ assert.equal(new URL((await route('/dashboard?intro=1')).url).searchParams.get('intro'),'1')
  profile={...profile,onboarding_completed:false};assert.equal(new URL((await route('/dashboard')).url).pathname,'/onboarding')
  profile={subscription_status:'pro',onboarding_completed:true};assert.equal((await route('/photos')).url,undefined)
  failure={};assert.equal(new URL((await route('/photos')).url).pathname,'/plan-unavailable')

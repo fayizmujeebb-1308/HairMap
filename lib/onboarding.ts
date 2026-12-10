@@ -14,3 +14,12 @@ export function validIntroAnswers(value:unknown): value is Record<string,string>
     return q && typeof answer==='string' && (answer==='skip' || (q.options as readonly string[]).includes(answer))
   })
 }
+
+export function trackingPreferences(value:unknown){
+  const answers=validIntroAnswers(value)?value:{}
+  const cadence=['Every week','Every two weeks','Every month'].includes(answers.photo_cadence)?answers.photo_cadence:null
+  const focus=answers.focus==='Progress photos'?'photos':answers.focus==='My daily routine'?'routine':answers.focus==='Reminders and notes'?'reminders':'photos'
+  const time=answers.time_budget==='About a minute'?'A quick daily check-in':answers.time_budget==='A few minutes'?'A few minutes to log and review':'Check in at your own pace'
+  const reminders=['Morning','Evening','Morning and evening'].includes(answers.reminder_preference)?answers.reminder_preference:'No reminder time selected'
+  return {cadence,focus,time,reminders}
+}

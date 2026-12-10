@@ -27,10 +27,14 @@ export async function GET(request: Request) {
           .eq('user_id', user.id)
           .single()
         if (!profile?.onboarding_completed) {
-          return NextResponse.redirect(`${origin}/onboarding`)
+          return NextResponse.redirect(`${origin}/onboarding?intro=1`)
         }
       }
-      if (user) return NextResponse.redirect(new URL(next, origin))
+      if (user) {
+        const destination = new URL(next, origin)
+        destination.searchParams.set('intro','1')
+        return NextResponse.redirect(destination)
+      }
     }
   }
 

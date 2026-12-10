@@ -9,10 +9,12 @@ export async function completeIntro(answers:Record<string,string>) {
   const client=await createClient()
   const {data:{user}}=await client.auth.getUser()
   if(!user)return {error:'Sign in again to continue.'}
+  const {data:profile,error:profileError}=await client.from('profiles').select('onboarding_completed').eq('user_id',user.id).single()
+  if(profileError || !profile)return {error:'Your preferences could not be checked. Please try again.'}
   const {error}=await client.rpc('complete_hairmap_intro',{answers})
   if(error)return {error:'Your setup could not be saved. Please try again.'}
   revalidatePath('/account');revalidatePath('/dashboard')
-  return {success:true}
+  return {success:true,destination:profile.onboarding_completed?'/account/preferences':'/upgrade?welcome=1'}
 }
 
 export async function finishOnboarding(routineName: string) {

@@ -16,6 +16,8 @@ vm.runInNewContext(compile('lib/themes.ts'), { exports: themeModule.exports, mod
 const modules = {
   '@/lib/themes': compile('lib/themes.ts'),
   '@/lib/onboarding': compile('lib/onboarding.ts'),
+  AuthWelcome: compile('app/components/AuthWelcome.tsx'),
+  PageTransition: compile('app/components/PageTransition.tsx'),
   '@/lib/theme-preferences': compile('lib/theme-preferences.ts'),
   '@/app/components/HealthIcon': compile('app/components/HealthIcon.tsx'),
   ThemePicker: compile('app/components/ThemePicker.tsx'),
@@ -28,7 +30,7 @@ const modules = {
   '@/lib/photo-upload': compile('lib/photo-upload.ts'),
 }
 const moduleJs = Object.entries(modules).map(([name, source]) =>
-  `factories[${JSON.stringify(name)}] = function(require,module,exports){${source}\n};`
+  `factories[${JSON.stringify(name)}] = function(require,module,exports){${name==='AuthWelcome'?"const setTimeout=(fn,ms)=>window.setTimeout(fn,ms===2300&&location.search.includes('holdintro')?60000:ms);":''}${source}\n};`
 ).join('\n')
 const fixtureJs = `
 const factories = {}, cache = {};
@@ -92,7 +94,7 @@ function App() {
     React.createElement('p',{className:'text-xs text-gray-500'},'This preview uses the real theme picker, synchronization component, and navigation with a simulated account.'))),
   React.createElement(Nav));
 }
-ReactDOM.createRoot(document.getElementById('root')).render(React.createElement(App));
+ReactDOM.createRoot(document.getElementById('root')).render(React.createElement(React.Fragment,null,React.createElement(require('AuthWelcome').default),React.createElement(App)));
 if(location.search.includes('ai-consent')) {
  let calls=0;
  window.fetch=async(url,options)=>{
@@ -143,6 +145,9 @@ async function main() {
   screens.assistant=require('react-dom/server').renderToString(React.createElement(serverModule('app/components/CoachPaywall.tsx').default))
   screens.upgrade=require('react-dom/server').renderToString(React.createElement(serverModule('app/upgrade/UpgradeClient.tsx').default,{userEmail:'',userId:'fixture-user',priceIdMonthly:'',priceIdYearly:'',paddleAccount:null}))
   screens.plan=require('react-dom/server').renderToString(await serverModule('app/(dashboard)/account/plan/page.tsx').default())
+  profile.onboarding_answers={focus:'Progress photos',photo_cadence:'Every two weeks',time_budget:'About a minute',reminder_preference:'Evening'}
+  profile.subscription_status='pro'
+  screens.preferences=require('react-dom/server').renderToString(await serverModule('app/(dashboard)/account/preferences/page.tsx').default())
   const dashboardFixtureJs=fixtureJs.replace('__DASHBOARD_MARKUP__',JSON.stringify(dashboardMarkup)).replace('__SCREEN_MARKUP__',JSON.stringify(screens))
   const result = await require('postcss')([require('tailwindcss')({ ...configModule.exports.default, content: [path.join(root, 'app/**/*.{ts,tsx}'), {raw: fixtureJs}] })])
     .process(fs.readFileSync(path.join(root, 'app/globals.css'), 'utf8'), {from:path.join(root,'app/globals.css')})

@@ -5,6 +5,7 @@ import { themeScript } from '@/lib/themes'
 import ThemeSync from '@/app/components/ThemeSync'
 import ServiceWorkerRegistrar from '@/app/components/ServiceWorkerRegistrar'
 import TrackingTimezone from '@/app/components/TrackingTimezone'
+import AuthWelcome from '@/app/components/AuthWelcome'
 
 const dmSans = DM_Sans({
   subsets: ['latin'],
@@ -87,6 +88,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <ServiceWorkerRegistrar />
         <ThemeSync />
         <TrackingTimezone />
+        <AuthWelcome />
         {children}
       </body>
     </html>

@@ -6,6 +6,7 @@ import AIAnalysis from '@/app/components/AIAnalysis'
 import HealthIcon from '@/app/components/HealthIcon'
 import { signedPhotoUrls } from '@/lib/photos'
 import { readAllRows, type PhotoHistoryRow } from '@/lib/history'
+import {trackingPreferences} from '@/lib/onboarding'
 
 const ANGLES = [
   { key: 'front',    label: 'Front',    desc: 'Face the mirror straight on' },
@@ -23,7 +24,7 @@ export default async function PhotosPage() {
 
   const [photos, { data: profile, error: profileError }, { data: lastAnalysis, error: analysisError }] = await Promise.all([
     readAllRows<PhotoHistoryRow>((from, to) => supabase.from('progress_photos').select('id, angle, storage_path, taken_at').eq('user_id', user.id).order('taken_at', { ascending: false }).order('id').range(from, to)),
-    supabase.from('profiles').select('subscription_status').eq('user_id', user.id).single(),
+    supabase.from('profiles').select('subscription_status,onboarding_answers').eq('user_id', user.id).single(),
     supabase.from('ai_analyses').select('analysis, created_at').eq('user_id', user.id).order('created_at', { ascending: false }).limit(1).maybeSingle(),
   ])
   if (profileError || !profile || analysisError) throw new Error('Your photo settings could not be loaded.')
@@ -47,10 +48,12 @@ export default async function PhotosPage() {
   const doneCount = Object.keys(latestByAngle).length
   const isPro = profile?.subscription_status === 'pro' || profile?.subscription_status === 'trialing'
   const progress = (doneCount / 6) * 100
+  const preferences=trackingPreferences(profile.onboarding_answers)
 
   return (
     <div className="space-y-5">
       <Link href="/prepare" className="plan-action-button text-center">Create a dated photo collage</Link>
+      {preferences.cadence&&<p className="text-xs" style={{color:'var(--text-secondary)'}}>Your photo check-in: {preferences.cadence.toLowerCase()}. <Link href="/account/preferences" className="text-primary underline">Your preferences</Link></p>}
 
       {/* ── Header ── */}
       <div className="flex items-start justify-between pt-2 ">

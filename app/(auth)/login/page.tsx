@@ -80,7 +80,7 @@ export default function LoginPage() {
       }
     }
 
-    router.push('/dashboard')
+    router.push('/dashboard?intro=1')
     router.refresh()
   }
 
