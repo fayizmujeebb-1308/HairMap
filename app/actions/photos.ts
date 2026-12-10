@@ -25,14 +25,10 @@ export async function uploadPhoto(formData: FormData) {
   const ext = IMAGE_TYPES[file.type.toLowerCase()]
   if (!ext) return { error: 'Choose a JPEG, PNG, WebP, AVIF, or HEIC photo' }
 
-  // Free plan: max 10 photos
+  // Photo uploads require an active plan, including direct action calls.
   const { data: profile } = await supabase.from('profiles').select('subscription_status').eq('user_id', user.id).single()
   const isPro = profile?.subscription_status === 'pro' || profile?.subscription_status === 'trialing'
-  if (!isPro) {
-    const { count, error } = await supabase.from('progress_photos').select('id', { count: 'exact', head: true }).eq('user_id', user.id)
-    if (error) return { error: 'Could not check your photo allowance. Try again.' }
-    if ((count ?? 0) >= 10) return { error: 'UPGRADE_REQUIRED' }
-  }
+  if (!isPro) return { error: 'UPGRADE_REQUIRED' }
 
   const photoId = randomUUID()
   const path = `${user.id}/${angle}/${photoId}.${ext}`

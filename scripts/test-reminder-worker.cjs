@@ -19,7 +19,7 @@ async function check(time, reminderTime, warnings = false, schedule = {frequency
     from(table) {
       const query = {
         select() { return this }, eq() { return this }, order() { return this }, limit() { return this }, gte() { return this }, gt() { return this },
-        single: async () => ({ data: { first_name: 'Fixture', notification_medication: true }, error: null }),
+        single: async () => ({ data: { first_name: 'Fixture', notification_medication: true, subscription_status: 'pro' }, error: null }),
         then(resolve, reject) {
           const data = table === 'reminder_settings' ? [reminder]
             : table === 'push_subscriptions' ? [{ subscription: { endpoint: 'https://127.0.0.1/private' } }]

@@ -2,7 +2,7 @@ import 'server-only'
 import { createHash } from 'node:crypto'
 
 const API_ROOT = 'https://androidpublisher.googleapis.com/androidpublisher/v3'
-const ALLOWED_PRODUCTS = new Set(['hairmap_pro_monthly', 'hairmap_pro_yearly'])
+const ALLOWED_PRODUCTS = new Set(['hairmap_pro_weekly', 'hairmap_pro_monthly', 'hairmap_pro_yearly'])
 const PACKAGE_NAME = 'com.hairmap.app2'
 
 type GoogleSubscription = {

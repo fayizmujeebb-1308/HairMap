@@ -15,6 +15,7 @@ const themeModule = { exports: {} }
 vm.runInNewContext(compile('lib/themes.ts'), { exports: themeModule.exports, module: themeModule })
 const modules = {
   '@/lib/themes': compile('lib/themes.ts'),
+  '@/lib/onboarding': compile('lib/onboarding.ts'),
   '@/lib/theme-preferences': compile('lib/theme-preferences.ts'),
   '@/app/components/HealthIcon': compile('app/components/HealthIcon.tsx'),
   ThemePicker: compile('app/components/ThemePicker.tsx'),
@@ -54,7 +55,7 @@ function require(name) {
  if(name === 'react') return React;
  if(name === '@/lib/supabase/client') return {createClient:()=>supabase};
  if(name === 'next/navigation') return {usePathname:()=>({dashboard:'/dashboard',photos:'/photos',log:'/log',account:'/account',assistant:'/coach'}[new URLSearchParams(location.search).get('screen')]||'/account'),useRouter:()=>({push:()=>{},replace:()=>{},refresh:()=>{}})};
- if(name === '@/app/actions/onboarding') return {finishOnboarding:async()=>({success:true})};
+ if(name === '@/app/actions/onboarding') return {finishOnboarding:async()=>({success:true}),completeIntro:async()=>({success:true})};
  if(name === 'next/image') return {__esModule:true,default:props=>{const {fill,unoptimized,...rest}=props;return React.createElement('img',{...rest,style:{...rest.style,...(fill?{position:'absolute',width:'100%',height:'100%',objectFit:'cover'}:{})}})}};
  if(name === '@/app/actions/photos') return {uploadPhoto:async form=>{const file=form.get('file');document.getElementById('upload-status').textContent='Prepared '+file.size+' bytes as '+file.type;if(file.size>750*1024||file.type!=='image/jpeg')return {error:'Invalid prepared photo'};return {success:true,photoId:'fixture-new-photo',url:'/fixture-photo.svg'};},deletePhoto:async()=>{document.getElementById('upload-status').textContent='Test photo removed';return {success:true}}};
  if(name === 'next/link') return {__esModule:true,default:props=>React.createElement('a',{...props,onClick:e=>e.preventDefault()},props.children)};
@@ -117,12 +118,14 @@ async function main() {
   function serverModule(file) {
     const module={exports:{}}
     let previewHook = 0
-    const previewStates = [false, false, false, true, [{productId:'hairmap_pro_monthly',price:'₹1,150'},{productId:'hairmap_pro_yearly',price:'₹9,300'}], '', true]
+    const previewStates = ['monthly', false, false, true, [{productId:'hairmap_pro_weekly',price:'₹399'},{productId:'hairmap_pro_monthly',price:'₹1,150'},{productId:'hairmap_pro_yearly',price:'₹9,300'}], '', true]
     const imports={
       react:React,'next/link':{__esModule:true,default:props=>React.createElement('a',props,props.children)},'next/image':{__esModule:true,default:({priority,...props})=>React.createElement('img',props)},
       'next/navigation':{redirect(){throw Error('Unexpected redirect in dashboard fixture')}},
       '@/lib/supabase/server':{createClient:async()=>client},'@/lib/tracking-timezone':{getTrackingTimezone:async()=> 'UTC'},
       '@/lib/billing/native':{isNativeApp:()=>false,playBilling:{}},
+      '@/app/components/BottomNav':{__esModule:true,default:()=>null},
+      '@/app/components/PlanActions':{__esModule:true,default:()=>React.createElement('div',{className:'space-y-3 mt-5'},React.createElement('button',{className:'plan-action-button'},'Restore purchases'),React.createElement('button',{className:'plan-action-button'},'Manage subscription'))},
       '@/app/components/PhotoSlot':{__esModule:true,default:props=>React.createElement('div',{className:'border rounded-xl p-4',style:{borderColor:'var(--bg-card-border)',background:'var(--bg-card)'}},React.createElement('p',{className:'text-sm font-semibold'},props.label),React.createElement('p',{className:'text-xs mt-2',style:{color:'var(--text-secondary)'}},'No sample photo'))},
       '@/app/components/AIAnalysis':{__esModule:true,default:()=>React.createElement('p',{className:'text-xs py-4',style:{color:'var(--text-secondary)'}},'Photo actions are disabled in this design preview.')},
       '@/app/components/ThemePicker':{__esModule:true,default:()=>null},'@/app/components/AccountDeletion':{__esModule:true,default:()=>null},
@@ -139,6 +142,7 @@ async function main() {
   for(const page of ['log','account','photos']) screens[page]=require('react-dom/server').renderToString(await serverModule('app/(dashboard)/'+page+'/page.tsx').default())
   screens.assistant=require('react-dom/server').renderToString(React.createElement(serverModule('app/components/CoachPaywall.tsx').default))
   screens.upgrade=require('react-dom/server').renderToString(React.createElement(serverModule('app/upgrade/UpgradeClient.tsx').default,{userEmail:'',userId:'fixture-user',priceIdMonthly:'',priceIdYearly:'',paddleAccount:null}))
+  screens.plan=require('react-dom/server').renderToString(await serverModule('app/(dashboard)/account/plan/page.tsx').default())
   const dashboardFixtureJs=fixtureJs.replace('__DASHBOARD_MARKUP__',JSON.stringify(dashboardMarkup)).replace('__SCREEN_MARKUP__',JSON.stringify(screens))
   const result = await require('postcss')([require('tailwindcss')({ ...configModule.exports.default, content: [path.join(root, 'app/**/*.{ts,tsx}'), {raw: fixtureJs}] })])
     .process(fs.readFileSync(path.join(root, 'app/globals.css'), 'utf8'), {from:path.join(root,'app/globals.css')})

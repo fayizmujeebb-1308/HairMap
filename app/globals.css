@@ -355,3 +355,14 @@ body {
 .tab-pro-badge { margin-left: 3px; font-size: 7px; color: var(--color-primary); }
 .pro-upgrade-page { padding-top: calc(env(safe-area-inset-top, 0px) + 24px); padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 32px); }
 [data-theme="midnight"] .pro-primary-button, [data-theme="midnight"] .pro-upgrade-page button.text-white { color: #10261c; }
+.plan-action-button { display:block; width:100%; padding:13px 16px; min-height:46px; border:1px solid var(--bg-card-border); border-radius:12px; background:var(--bg-surface); color:var(--text-primary); font-size:13px; font-weight:600; }
+.plan-action-button:disabled { opacity:.55; }
+.intro-question { padding:32px 0 24px; }
+.intro-progress { height:4px; margin-top:14px; background:var(--bg-surface); border-radius:4px; overflow:hidden; }
+.intro-progress span { display:block; height:100%; background:var(--color-primary); transition:width .2s ease; }
+.intro-option { display:flex; gap:12px; align-items:center; padding:18px 16px; border:1px solid var(--bg-card-border); background:var(--bg-card); border-radius:12px; font-size:14px; cursor:pointer; }
+.intro-option.selected { border-color:var(--color-primary); background:rgb(var(--color-primary-rgb) / .08); }
+.intro-option input { accent-color:var(--color-primary); }
+.intro-preview { padding:20px; border:1px solid var(--bg-card-border); background:var(--bg-card); border-radius:12px; }
+.pro-upgrade-page.has-tabs { padding-bottom:calc(env(safe-area-inset-bottom, 0px) + 100px); }
+@media(prefers-reduced-motion:reduce) { .intro-progress span { transition:none; } }

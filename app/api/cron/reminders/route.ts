@@ -36,6 +36,7 @@ export async function POST(req: Request) {
   const now = new Date()
   const due: Reminder[] = []
   const warningUsers = new Map<string, string>()
+  const planAccess = new Map<string, boolean>()
   let cursor: string | null = null
   while (true) {
     let query = client.from('reminder_settings').select('*, routine:treatment_stack(frequency, weekly_day, started_at, created_at, is_active)').eq('is_active', true).order('id').limit(200)
@@ -43,6 +44,12 @@ export async function POST(req: Request) {
     const { data, error } = await query
     if (error) return NextResponse.json({ error: 'Could not load reminders' }, { status: 503 })
     for (const reminder of (data ?? []) as Reminder[]) {
+      if (!planAccess.has(reminder.user_id)) {
+        const {data:profile,error:planError}=await client.from('profiles').select('subscription_status').eq('user_id',reminder.user_id).single()
+        if(planError)return NextResponse.json({error:'Could not check reminder plan access'},{status:503})
+        planAccess.set(reminder.user_id,['pro','trialing'].includes(profile?.subscription_status ?? ''))
+      }
+      if(!planAccess.get(reminder.user_id))continue
       const timezone = reminder.timezone || 'UTC'
       if (!reminder.routine || !routineDueOnDay(reminder.routine, calendarDay(now, timezone))) continue
       const clock = reminderClock(now, timezone)

@@ -1,6 +1,8 @@
 package com.hairmap.app2;
 
 import android.app.Activity;
+import android.content.Intent;
+import android.net.Uri;
 import androidx.annotation.NonNull;
 import com.android.billingclient.api.BillingClient;
 import com.android.billingclient.api.BillingClientStateListener;
@@ -23,8 +25,17 @@ import java.util.List;
 
 @CapacitorPlugin(name = "HairMapBilling")
 public class HairMapBillingPlugin extends Plugin implements PurchasesUpdatedListener {
-    private static final List<String> PRODUCT_IDS = Arrays.asList("hairmap_pro_monthly", "hairmap_pro_yearly");
+    private static final List<String> PRODUCT_IDS = Arrays.asList("hairmap_pro_weekly", "hairmap_pro_monthly", "hairmap_pro_yearly");
     private BillingClient billingClient;
+
+    @PluginMethod
+    public void manageSubscriptions(PluginCall call) {
+        try {
+            getActivity().startActivity(new Intent(Intent.ACTION_VIEW,
+                Uri.parse("https://play.google.com/store/account/subscriptions?package=com.hairmap.app2")));
+            call.resolve();
+        } catch (Exception ignored) { call.reject("Google Play subscription settings could not open."); }
+    }
 
     @Override
     public void load() {

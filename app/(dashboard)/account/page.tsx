@@ -77,7 +77,7 @@ export default async function AccountPage() {
                 background: isPro ? 'var(--brand-gradient)' : 'var(--bg-surface)',
                 color: isPro ? '#fff' : 'var(--text-secondary)',
               }}>
-              {isPro ? 'Pro' : 'Free plan'}
+              {isPro ? 'Pro' : 'No active plan'}
             </span>
             <span className="text-[10px] text-gray-300">·</span>
             <span className="text-[10px] text-gray-400">Since {memberSince}</span>
@@ -88,6 +88,7 @@ export default async function AccountPage() {
       {/* ── Stats strip ── */}
       <div className="grid grid-cols-3 gap-3 ">
         {[
+          { href: '/account/plan', label: 'My Plan', icon: 'profile' as const, iconBg: 'var(--bg-surface)' },
           { label: 'Treatments', value: routineCount, sub: 'active',   icon: 'treatment' as const },
           { label: 'Doses',      value: logCount,  sub: 'logged',   icon: 'chart' as const },
           { label: 'Photos',     value: photoCount, sub: 'uploaded', icon: 'photo' as const },

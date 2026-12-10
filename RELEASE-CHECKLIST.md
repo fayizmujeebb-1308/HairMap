@@ -1,5 +1,7 @@
 # HairMap release checklist
 
+10 December update: latest native artifact is signed/validated version 6 / 1.0.4, installed on the connected phone preserving data. Weekly Google Play product/base plan is active (US $4.99/week, India ₹399/week). Subscription-only routes/write guards and seven-question intro are prepared/applied as documented in PENDING.md. You → My Plan is available to every account. Web weekly price and authenticated Paddle portal require Paddle sign-in/API configuration. Version 6 has not yet been uploaded to Play, and real Play purchase/restore testing remains pending. This supersedes the version 5 artifact notes below.
+
 Latest native artifact: version 5 / 1.0.3, signed and bundletool-validated on 10 December 2026, installed on the connected phone preserving app data. Includes Google OAuth app callback and adaptive H icon repair. Exact callback is allowlisted in Supabase; Android resolver check passes. Real Google sign-in return, visual icon check and perceived responsiveness still need phone verification. Google consent branding remains blocked on the correct OAuth-owner Google Cloud account. This is not a Play upload or approval.
 
 ## Step 1 — complete, 9 December 2026

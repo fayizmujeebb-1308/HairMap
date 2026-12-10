@@ -70,15 +70,11 @@ export async function addToStack(formData: FormData) {
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return { error: 'Not authenticated' }
 
-  // Free plan: max 1 active treatment
+  // New routines require an active subscription.
   const { data: profile, error: profileError } = await supabase.from('profiles').select('subscription_status').eq('user_id', user.id).single()
   if (profileError || !profile) return { error: 'Your plan could not be checked. Please try again.' }
   const isPro = profile?.subscription_status === 'pro' || profile?.subscription_status === 'trialing'
-  if (!isPro) {
-    const { count, error } = await supabase.from('treatment_stack').select('id', { count: 'exact', head: true }).eq('user_id', user.id).eq('is_active', true)
-    if (error || count == null) return { error: 'Your routine allowance could not be checked.' }
-    if ((count ?? 0) >= 1) return { error: 'UPGRADE_REQUIRED' }
-  }
+  if (!isPro) return { error: 'UPGRADE_REQUIRED' }
 
   const { error } = await supabase.from('treatment_stack').insert({
     user_id:        user.id,
@@ -104,16 +100,12 @@ export async function applyTemplate(treatments: Array<{ // Pro required if addin
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return { error: 'Not authenticated' }
 
-  // Free plan: templates with multiple treatments require Pro
+  // Routine templates require Pro.
   if (!Array.isArray(treatments) || !treatments.length || treatments.length > 20) return { error: 'Choose between 1 and 20 routine items.' }
   const { data: profile, error: profileError } = await supabase.from('profiles').select('subscription_status').eq('user_id', user.id).single()
   if (profileError || !profile) return { error: 'Could not check your plan. Please try again.' }
   const isPro = profile?.subscription_status === 'pro' || profile?.subscription_status === 'trialing'
-  if (!isPro) {
-    const { count, error } = await supabase.from('treatment_stack').select('id', { count: 'exact', head: true }).eq('user_id', user.id).eq('is_active', true)
-    if (error || count == null) return { error: 'Could not check your routine. Please try again.' }
-    if ((count ?? 0) + treatments.length > 1) return { error: 'UPGRADE_REQUIRED' }
-  }
+  if (!isPro) return { error: 'UPGRADE_REQUIRED' }
   const details = treatments.map(routineDetails)
   if (details.some(item => !item)) return { error: 'Check the routine details and try again.' }
 

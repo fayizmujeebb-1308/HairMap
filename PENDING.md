@@ -1,5 +1,15 @@
 # HairMap pending work — 8 December 2026
 
+## Subscription-only app, My Plan and weekly billing — 10 December 2026
+
+Supersedes the earlier free-preview policy: unpaid accounts can use You/account controls, My Plan, purchase recovery and onboarding; tracking routes redirect to the full-page upgrade screen before their pages load. Subscription-only database migration applied and verified: five tracking write triggers, two restrictive progress-photo Storage policies, optional onboarding answers and an authenticated intro RPC. Account deletion and disabling old routines/reminders remain possible. Complimentary owner Pro is preserved. Reminder dispatch checks the subscriber's active plan before sending.
+
+Seven optional non-diagnostic onboarding questions lead to labelled feature previews and then the subscription gate. You → My Plan now exists for every user, showing Pro/inactive/complimentary access, features, native paid-period end when available, restore/refresh access and management controls. Android opens Google Play. Web customer-portal code uses account-owned Paddle customers, validates the returned portal host and falls back to receipt instructions when unconfigured.
+
+Created and activated Google Play hairmap_pro_weekly / base plan weekly, auto-renewing weekly with Google's default 3-day grace period. US USD 4.99/week; India INR 399/week; Google-converted regional prices and 175 selected regions, matching the existing availability. Monthly/yearly plans were not changed. Web weekly price is NOT configured: Paddle requires sign-in and no PADDLE_API_KEY is configured. The web weekly option is disabled rather than charging a made-up price; authenticated web portal management also requires the key's customer_portal_session.write permission. Paddle receipt management remains the fallback.
+
+Signed/validated Android version 6 / 1.0.4 and installed over the connected phone app, preserving data. Includes weekly product lookup and Play subscription management. Not uploaded to Play in this update. Actual Play-installed purchase/restore test remains pending. Local phone-width sample previews verified onboarding question/skip flow, feature teasers, My Plan and the three-plan paywall across themes. Regression scripts, TypeScript, lint and production build pass; final deployment evidence is in audit-verification.
+
 ## Complimentary access completed — 10 December 2026
 
 Following the user's explicit approval of the prepared production migration, applied protected_complimentary_pro_access successfully. Granted complimentary_pro only to the confirmed owner Gmail account and independently verified subscription_status=pro and complimentary_pro=true. No purchase, subscription or charge was created; no payment-provider records were changed. Direct authenticated execution of the billing trigger remains denied. This supersedes the blocked-grant status below. Canonical google_play_billing.sql now preserves and protects complimentary access on reruns too.

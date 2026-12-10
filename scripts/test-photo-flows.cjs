@@ -5,7 +5,7 @@ const userId='11111111-2222-4333-8444-555555555555'
 async function upload(options={}){
  const uploads=[],records=[],removed=[],previews=[]
  const storage={upload:async(path,_file,settings)=>{uploads.push({path,settings});return {error:options.uploadError?{message:'fixture upload failure'}:null}},remove:async paths=>{removed.push(...paths);return {error:null}},createSignedUrl:async(path,seconds)=>{previews.push({path,seconds});return {data:options.previewError?null:{signedUrl:'https://fixture.invalid/signed-photo'},error:options.previewError?{}:null}}}
- const client={auth:{getUser:async()=>({data:{user:options.signedOut?null:{id:userId}}})},storage:{from:()=>storage},from:table=>({select:()=>({eq:()=>({count:options.count||0,error:options.countError?{}:null,single:async()=>({data:{subscription_status:'free'}})})}),insert:async row=>{records.push(row);return {error:options.saveError?{}:null}}})}
+ const client={auth:{getUser:async()=>({data:{user:options.signedOut?null:{id:userId}}})},storage:{from:()=>storage},from:table=>({select:()=>({eq:()=>({count:options.count||0,error:options.countError?{}:null,single:async()=>({data:{subscription_status:options.free?'free':'pro'}})})}),insert:async row=>{records.push(row);return {error:options.saveError?{}:null}}})}
  const action=load('app/actions/photos.ts',{'@/lib/supabase/server':{createClient:async()=>client},'next/cache':{revalidatePath:()=>{}}}).uploadPhoto
  const form=new FormData();form.set('file',new File(['fixture-image'],'name.html',{type:options.mime||'image/jpeg'}));form.set('angle',options.angle||'front')
  return {result:await action(form),uploads,records,removed,previews}
@@ -25,7 +25,7 @@ async function main(){
  calls=[];await signedPhotoUrls(client,userId,[]);assert.equal(calls.length,0)
  await assert.rejects(signedPhotoUrls({storage:{from:()=>({createSignedUrls:async()=>({error:{},data:null})})}},userId,[`${userId}/front/a.jpg`]),/temporarily unavailable/)
  let r=await upload();assert.equal(r.result.success,true);assert.ok(r.uploads[0].path.startsWith(userId+'/front/'));assert.ok(r.uploads[0].path.endsWith('.jpg'));assert.equal(r.records[0].thumb_path,r.uploads[0].path);assert.equal(r.previews[0].seconds,3600);assert.equal(r.result.url,'https://fixture.invalid/signed-photo')
- for(const options of [{signedOut:true},{angle:'../other'},{mime:'image/svg+xml'},{count:10},{countError:true}]){r=await upload(options);assert.ok(r.result.error);assert.equal(r.uploads.length,0)}
+ for(const options of [{signedOut:true},{angle:'../other'},{mime:'image/svg+xml'},{free:true,count:0},{free:true,count:10}]){r=await upload(options);assert.ok(r.result.error);assert.equal(r.uploads.length,0)}
  r=await upload({saveError:true});assert.ok(r.result.error);assert.deepEqual(r.removed,[r.uploads[0].path])
  r=await upload({uploadError:true});assert.ok(r.result.error);assert.equal(r.records.length,0)
  r=await upload({previewError:true});assert.match(r.result.error,/Photo saved/);assert.equal(r.records.length,1)

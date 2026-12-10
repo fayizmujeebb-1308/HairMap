@@ -70,7 +70,7 @@ export default function PrivacyPage() {
             <p>We collect only what is necessary to provide the service:</p>
             <ul className="list-disc pl-5 space-y-2">
               <li><strong>Account information:</strong> Email address and authentication credentials when you create an account.</li>
-              <li><strong>Profile data:</strong> Norwood stage, treatment start date, and other hair health information you choose to provide.</li>
+              <li><strong>Profile data:</strong> Norwood stage, treatment start date, and other hair health information you choose to provide. Optional onboarding answers include tracking goals, existing tracking habits, photo cadence, reminder preferences, check-in time and app priorities. These preferences do not enable reminders or generate a diagnosis.</li>
               <li><strong>Progress photos:</strong> Images you upload for tracking. File paths use account and image identifiers. These identifiers link photos to your account and are not anonymous.</li>
               <li><strong>Treatment logs:</strong> Records of when you log your treatments, including timestamps.</li>
               <li><strong>Operational data:</strong> Requests and errors processed by our hosting and service providers to operate and troubleshoot the app.</li>

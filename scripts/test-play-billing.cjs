@@ -21,7 +21,7 @@ async function verify(state, expiry=future, options={}) {
       subscriptionState:state,
       acknowledgementState:options.pendingAck?'ACKNOWLEDGEMENT_STATE_PENDING':'ACKNOWLEDGEMENT_STATE_ACKNOWLEDGED',
       externalAccountIdentifiers:{obfuscatedExternalAccountId:options.wrongOwner?'wrong':accountId},
-      lineItems:[{productId:options.wrongProduct?'other_product':'hairmap_pro_monthly',expiryTime:expiry}],
+      lineItems:[{productId:options.wrongProduct?'other_product':options.productId||'hairmap_pro_monthly',expiryTime:expiry}],
     })}
   }
   vm.runInNewContext(source,{
@@ -30,10 +30,11 @@ async function verify(state, expiry=future, options={}) {
     process:{env:{GCP_PROJECT_NUMBER:'123',GCP_WORKLOAD_IDENTITY_POOL_ID:'pool',GCP_WORKLOAD_IDENTITY_POOL_PROVIDER_ID:'provider',GCP_SERVICE_ACCOUNT_EMAIL:'test@example.invalid'}},
     fetch,URLSearchParams,Date,AbortSignal,
   })
-  const result=await module.exports.verifyGooglePlaySubscription('test-purchase-token-1234567890','hairmap_pro_monthly',userId,'test-oidc')
+  const result=await module.exports.verifyGooglePlaySubscription('test-purchase-token-1234567890',options.productId||'hairmap_pro_monthly',userId,'test-oidc')
   return {...result,acknowledged}
 }
 async function main() {
+  assert.equal((await verify('SUBSCRIPTION_STATE_ACTIVE',future,{productId:'hairmap_pro_weekly'})).active,true)
   for(const state of ['ACTIVE','IN_GRACE_PERIOD','CANCELED']) {
     const result=await verify('SUBSCRIPTION_STATE_'+state)
     assert.equal(result.active,true,state+' should retain paid access')

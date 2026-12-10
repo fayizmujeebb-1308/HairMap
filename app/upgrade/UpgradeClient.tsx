@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
+import BottomNav from '@/app/components/BottomNav'
 import { isNativeApp, playBilling, type PlayProduct, type PlayPurchaseEvent } from '@/lib/billing/native'
 
 declare global {
@@ -27,12 +28,19 @@ type Props = {
   userEmail: string
   userId: string
   priceIdMonthly: string
+  priceIdWeekly?: string
+  showNavigation?: boolean
+  activePath?: string
   priceIdYearly: string
   paddleAccount: { hairmap_user_id: string; hairmap_account_signature: string } | null
 }
 
-export default function UpgradeClient({ userEmail, userId, priceIdMonthly, priceIdYearly, paddleAccount }: Props) {
-  const [annual, setAnnual] = useState(false)
+export default function UpgradeClient({ userEmail, userId, priceIdMonthly, priceIdYearly, priceIdWeekly = '', showNavigation = false, activePath, paddleAccount }: Props) {
+  const [period, setPeriod] = useState<'weekly'|'monthly'|'yearly'>('monthly')
+  const annual = period === 'yearly'
+  const weekly = period === 'weekly'
+  const productId = `hairmap_pro_${period}`
+  const selectedWebPriceId = weekly ? priceIdWeekly : annual ? priceIdYearly : priceIdMonthly
   const [paddleLoaded, setPaddleLoaded] = useState(false)
   const [loading, setLoading] = useState(false)
   const [native, setNative] = useState(false)
@@ -53,7 +61,7 @@ export default function UpgradeClient({ userEmail, userId, priceIdMonthly, price
           setNotice('Your purchase is pending Google Play approval.')
           return
         }
-        const productId = purchase.productIds.find(id => id === 'hairmap_pro_monthly' || id === 'hairmap_pro_yearly')
+        const productId = purchase.productIds.find(id => ['hairmap_pro_weekly','hairmap_pro_monthly','hairmap_pro_yearly'].includes(id))
         if (!productId) return
         setLoading(true)
         try {
@@ -66,7 +74,7 @@ export default function UpgradeClient({ userEmail, userId, priceIdMonthly, price
           const result = await response.json()
           if (response.ok && result.active) {
             setNotice('Purchase verified. HairMap Pro is now active.')
-            window.location.assign('/account?upgraded=1')
+            window.location.assign('/dashboard')
           } else setNotice(result.error || 'Purchase verification is still pending. Choose Restore purchases in a moment.')
         } catch {
           setNotice('Purchase completed but verification could not connect. Choose Restore purchases when you are back online.')
@@ -83,7 +91,7 @@ export default function UpgradeClient({ userEmail, userId, priceIdMonthly, price
           const productResult = await playBilling.queryProducts()
           if (alive) setPlayProducts(productResult.products)
         } catch {
-          if (alive) setNotice('Subscriptions are temporarily unavailable. You can continue with free features.')
+          if (alive) setNotice('Subscriptions are temporarily unavailable. Your account and My Plan remain available.')
         }
       })()
       return () => { alive = false; void purchaseListener?.remove(); void errorListener?.remove() }
@@ -114,9 +122,8 @@ export default function UpgradeClient({ userEmail, userId, priceIdMonthly, price
     // through to a web checkout, even before state initialization finishes.
     if (!platformReady) return
     if (isNativeApp()) {
-      const productId = annual ? 'hairmap_pro_yearly' : 'hairmap_pro_monthly'
       if (!playProducts.some(product => product.productId === productId && product.price.trim())) {
-        setNotice('Subscriptions are unavailable right now. You can keep using HairMap’s free features or restore an existing purchase.')
+        setNotice('This plan is unavailable right now. Choose another plan or restore an existing purchase.')
         return
       }
       setLoading(true)
@@ -130,9 +137,9 @@ export default function UpgradeClient({ userEmail, userId, priceIdMonthly, price
       return
     }
     if (!paddleLoaded || !window.Paddle) return
-    const priceId = annual ? priceIdYearly : priceIdMonthly
+    const priceId = selectedWebPriceId
     if (!priceId || !paddleAccount) {
-      setNotice('Subscriptions are unavailable right now. You can keep using HairMap’s free features.')
+      setNotice('This plan is unavailable right now. Your account and My Plan remain available.')
       return
     }
     setLoading(true)
@@ -160,16 +167,16 @@ export default function UpgradeClient({ userEmail, userId, priceIdMonthly, price
     } finally { setLoading(false) }
   }
 
-  const selectedPlayPrice = playProducts.find(product => product.productId === (annual ? 'hairmap_pro_yearly' : 'hairmap_pro_monthly'))?.price.trim()
-  const checkoutReady = platformReady && (native ? Boolean(selectedPlayPrice) : paddleLoaded && Boolean(paddleAccount) && Boolean(annual ? priceIdYearly : priceIdMonthly))
+  const selectedPlayPrice = playProducts.find(product => product.productId === productId)?.price.trim()
+  const checkoutReady = platformReady && (native ? Boolean(selectedPlayPrice) : paddleLoaded && Boolean(paddleAccount) && Boolean(selectedWebPriceId))
 
-  const webPrice = annual ? '99' : '12'
+  const webPrice = weekly ? '4.99' : annual ? '99' : '12'
   const savings = Math.round(100 - (99 / (12 * 12)) * 100)
-  const displayedPrice = !platformReady ? 'Checking plans…' : native ? (selectedPlayPrice || 'Unavailable') : `$${webPrice}`
+  const displayedPrice = !platformReady ? 'Checking plans…' : native ? (selectedPlayPrice || 'Unavailable') : !selectedWebPriceId ? 'Unavailable' : `$${webPrice}`
 
   return (
     <div
-      className="health-app pro-upgrade-page min-h-screen flex flex-col items-center px-5 py-8"
+      className={`health-app pro-upgrade-page min-h-screen flex flex-col items-center px-5 py-8 ${showNavigation ? 'has-tabs' : ''}`}
       style={{ background: 'var(--bg-page)' }}
     >
       {/* Back nav */}
@@ -182,7 +189,7 @@ export default function UpgradeClient({ userEmail, userId, priceIdMonthly, price
           <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
             <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
           </svg>
-          Back
+          Your account
         </Link>
         <span className="pro-label">HAIRMAP PRO</span>
       </div>
@@ -199,6 +206,7 @@ export default function UpgradeClient({ userEmail, userId, priceIdMonthly, price
           <p className="text-sm text-gray-500 leading-relaxed">
             Unlock the tools to track consistently and see your records over time.
           </p>
+          <p className="text-xs mt-3 text-gray-500">A subscription is required for tracking features. Account settings and subscription recovery remain available.</p>
         </div>
 
         {/* Card */}
@@ -217,20 +225,23 @@ export default function UpgradeClient({ userEmail, userId, priceIdMonthly, price
               style={{ background: 'var(--bg-surface)' }}
             >
               {[
-                { key: false, label: !platformReady ? 'Monthly' : native
+                { key: 'weekly' as const, label: !platformReady ? 'Weekly' : native
+                  ? `Weekly · ${playProducts.find(product => product.productId === 'hairmap_pro_weekly')?.price ?? 'Unavailable'}`
+                  : priceIdWeekly ? 'Weekly · $4.99/wk' : 'Weekly · Unavailable' },
+                { key: 'monthly' as const, label: !platformReady ? 'Monthly' : native
                   ? `Monthly · ${playProducts.find(product => product.productId === 'hairmap_pro_monthly')?.price ?? 'Google Play price'}`
                   : 'Monthly · $12/mo' },
-                { key: true, label: !platformReady ? 'Annual' : native
+                { key: 'yearly' as const, label: !platformReady ? 'Annual' : native
                   ? `Annual · ${playProducts.find(product => product.productId === 'hairmap_pro_yearly')?.price ?? 'Google Play price'}`
                   : `Annual · $${(99/12).toFixed(2)}/mo` },
               ].map(({ key, label }) => (
                 <button
                   key={String(key)}
                   type="button"
-                  aria-pressed={annual === key}
-                  onClick={() => setAnnual(key)}
+                  aria-pressed={period === key}
+                  onClick={() => setPeriod(key)}
                   className="flex-1 py-2.5 rounded-xl text-xs font-semibold transition-all duration-200"
-                  style={annual === key ? {
+                  style={period === key ? {
                     background: 'rgb(var(--color-primary-rgb) / 0.10)',
                     color: 'var(--color-primary)',
                     boxShadow: 'none',
@@ -253,10 +264,10 @@ export default function UpgradeClient({ userEmail, userId, priceIdMonthly, price
           <div className="px-6 py-5 text-center" style={{ borderBottom: '1px solid var(--bg-card-border)' }}>
             <div className="flex items-end justify-center gap-1 mb-1">
               <span className="font-semibold text-4xl tracking-tight text-gray-900">{displayedPrice}</span>
-              {platformReady && (!native || selectedPlayPrice) && <span className="text-gray-400 text-sm mb-1.5">/{annual ? 'year' : 'month'}</span>}
+              {platformReady && (native ? selectedPlayPrice : selectedWebPriceId) && <span className="text-gray-400 text-sm mb-1.5">/{weekly ? 'week' : annual ? 'year' : 'month'}</span>}
             </div>
             <p className="text-xs text-gray-400">
-            {!platformReady ? 'Loading available plans for your device.' : native ? (selectedPlayPrice ? `Charged ${annual ? 'yearly' : 'monthly'} by Google Play` : 'Subscription pricing is temporarily unavailable.') : annual ? 'Billed as $99 once per year' : 'Billed monthly · cancel anytime'}
+            {!platformReady ? 'Loading available plans for your device.' : native ? (selectedPlayPrice ? `Charged ${weekly ? 'weekly' : annual ? 'yearly' : 'monthly'} by Google Play` : 'Subscription pricing is temporarily unavailable.') : !selectedWebPriceId ? 'This plan is not available yet.' : weekly ? 'Billed as $4.99 every week until cancelled' : annual ? 'Billed as $99 once per year' : 'Billed monthly · cancel anytime'}
             </p>
           </div>
 
@@ -293,7 +304,7 @@ export default function UpgradeClient({ userEmail, userId, priceIdMonthly, price
             >
               {loading ? 'Opening checkout…' : !checkoutReady ? 'Subscriptions unavailable' : native
                 ? `Subscribe · ${selectedPlayPrice}`
-                : `Upgrade to Pro · ${ annual ? '$99/yr' : '$12/mo' }`}
+                : `Subscribe · ${ weekly ? '$4.99/week' : annual ? '$99/year' : '$12/month' }`}
             </button>
 
             <div className="flex items-center gap-4 mt-4">
@@ -309,10 +320,10 @@ export default function UpgradeClient({ userEmail, userId, priceIdMonthly, price
         </div>
 
         {!checkoutReady && <div className="text-center mt-4">
-          <p className="text-xs text-gray-500">You can keep using HairMap’s free features while subscriptions are unavailable.</p>
-          <Link href="/dashboard" className="inline-block mt-3 text-sm font-semibold text-primary underline">Continue with free features</Link>
+          <p className="text-xs text-gray-500">Choose an available plan or restore a purchase. You can always access your account.</p>
+          <Link href="/account" className="inline-block mt-3 text-sm font-semibold text-primary underline">Go to your account</Link>
         </div>}
-        {checkoutReady && <Link href="/dashboard" className="pro-secondary-link block text-center mt-5">Continue with free tracking</Link>}
+        {checkoutReady && <Link href="/account" className="pro-secondary-link block text-center mt-5">Not now · Go to your account</Link>}
         {notice && <p role="status" className="text-center text-xs text-gray-500 mt-4">{notice}</p>}
         {native && <button type="button" onClick={() => void restorePurchases()} disabled={loading} className="block mx-auto mt-3 text-xs font-semibold underline" style={{ color: 'var(--color-primary)' }}>Restore purchases</button>}
 
@@ -324,6 +335,7 @@ export default function UpgradeClient({ userEmail, userId, priceIdMonthly, price
           <Link href="/privacy" className="underline" style={{ color: 'var(--color-primary)' }}>Privacy Policy</Link>.
         </p>
       </div>
+      {showNavigation && <BottomNav activePath={activePath} />}
     </div>
   )
 }

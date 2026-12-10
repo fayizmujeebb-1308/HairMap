@@ -107,7 +107,7 @@ export default function TermsPage() {
           </Section>
 
           <Section title="6. Subscription and payment">
-            <p><strong>Free plan:</strong> Available to all users at no charge, with the limitations described on our pricing page.</p>
+            <p><strong>Account access:</strong> Account settings and subscription recovery remain available without payment. Tracking features require an active Pro subscription or complimentary Pro access.</p>
             <p><strong>Pro plan:</strong> Web pricing is $12/month or $99/year. Android pricing is shown in Google Play and may vary by region. Pro provides unlimited photos, AI analysis every 30 days, and the full article library.</p>
             <p>Clinic features and subscriptions are not currently available.</p>
             <p>Web payments are processed by Paddle. Android in-app subscriptions are processed by Google Play. Subscriptions automatically renew unless cancelled through the payment provider used to subscribe.</p>

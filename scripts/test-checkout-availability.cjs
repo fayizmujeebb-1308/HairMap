@@ -7,9 +7,9 @@ const ts = require('typescript')
 const source = ts.transpileModule(fs.readFileSync('app/upgrade/UpgradeClient.tsx','utf8'), {
   compilerOptions: {module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.React,esModuleInterop:true},
 }).outputText
-function render({native=true,runtimeNative=native,annual=false,products=[],paddle=true,monthly='web-monthly',yearly='web-yearly',account=true,platformReady=true}={}) {
+function render({native=true,runtimeNative=native,annual=false,weekly=false,products=[],paddle=true,monthly='web-monthly',yearly='web-yearly',week='web-weekly',account=true,platformReady=true}={}) {
   let hook=0,notice='',purchaseCalls=0,paddleCalls=0
-  const states=[annual,paddle,false,native,products,'',platformReady]
+  const states=[weekly?'weekly':annual?'yearly':'monthly',paddle,false,native,products,'',platformReady]
   const hooks={...React,useEffect:()=>{},useState:()=>{
     const index=hook++
     return [states[index],value=>{if(index===5)notice=value}]
@@ -19,7 +19,7 @@ function render({native=true,runtimeNative=native,annual=false,products=[],paddl
     require:name=>name==='react'?hooks:name==='next/image'?{__esModule:true,default:({priority,...props})=>React.createElement('img',props)}:name==='next/link'?{__esModule:true,default:({children,...props})=>React.createElement('a',props,children)}:{isNativeApp:()=>runtimeNative,playBilling:{purchase:()=>{purchaseCalls++}}},
     process:{env:{}},window:{location:{origin:'https://hair-map.vercel.app'},Paddle:{Checkout:{open:()=>{paddleCalls++}}}},document:{documentElement:{getAttribute:()=> 'botanical'}},
   })
-  const tree=module.exports.default({userEmail:'',userId:'fixture-user',priceIdMonthly:monthly,priceIdYearly:yearly,paddleAccount:account?{hairmap_user_id:'fixture-user',hairmap_account_signature:'fixture-signature'}:null})
+  const tree=module.exports.default({userEmail:'',userId:'fixture-user',priceIdMonthly:monthly,priceIdYearly:yearly,priceIdWeekly:week,paddleAccount:account?{hairmap_user_id:'fixture-user',hairmap_account_signature:'fixture-signature'}:null})
   let checkout
   function walk(node){
     if(Array.isArray(node)){node.forEach(walk);return}
@@ -37,11 +37,11 @@ assert.match(unavailable.html,/Subscriptions unavailable/)
 assert.match(unavailable.html,/Restore purchases/)
 assert.match(unavailable.html,/Automatically renews until cancelled/)
 assert.doesNotMatch(unavailable.html,/7.day free trial/)
-assert.match(unavailable.html,/href="\/dashboard"[^>]*>Continue with free features/)
+assert.match(unavailable.html,/href="\/account"[^>]*>Go to your account/)
 assert.doesNotMatch(unavailable.html,/\$12|\$99/)
 unavailable.click()
 assert.equal(unavailable.getPurchaseCalls(),0)
-assert.match(unavailable.getNotice(),/free features/)
+assert.match(unavailable.getNotice(),/unavailable/)
 assert.equal(render({products:[{productId:'hairmap_pro_monthly',price:'$11.99'}]}).disabled,false)
 assert.equal(render({annual:true,products:[{productId:'hairmap_pro_monthly',price:'$11.99'}]}).disabled,true)
 assert.equal(render({annual:true,products:[{productId:'hairmap_pro_yearly',price:'$99.99'}]}).disabled,false)
@@ -50,6 +50,9 @@ assert.equal(render({native:false,monthly:'',yearly:''}).disabled,true)
 assert.equal(render({native:false,paddle:false}).disabled,true)
 assert.equal(render({native:false}).disabled,false)
 assert.equal(render({native:false,account:false}).disabled,true)
+assert.equal(render({weekly:true,products:[{productId:'hairmap_pro_weekly',price:'₹399'}]}).disabled,false)
+assert.equal(render({native:false,weekly:true,week:''}).disabled,true)
+assert.match(render({native:false,weekly:true}).html,/Billed as \$4.99 every week until cancelled/)
 assert.match(render({native:false,annual:true}).html,/\$99<\/span>/)
 assert.doesNotMatch(render({native:false,annual:true}).html,/\$8\.25<\/span>/)
 const initial = render({native:false,platformReady:false})

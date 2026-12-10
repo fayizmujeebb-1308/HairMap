@@ -59,9 +59,9 @@ async function main() {
   const routines = load('app/actions/treatment.ts', { '@/lib/supabase/server': { createClient: async () => free }, 'next/cache': { revalidatePath() {} },
     '@/lib/routine-validation': load('lib/routine-validation.ts', {}), '@/lib/tracking-timezone': { getTrackingTimezone: async () => 'UTC' } })
   const template = [{ treatment_name: 'Evening routine', treatment_type: 'other', dose: '', frequency: 'once_daily', times_of_day: ['once'] }]
-  assert.equal((await routines.applyTemplate(template)).success, true)
   assert.equal((await routines.applyTemplate(template)).error, 'UPGRADE_REQUIRED')
-  assert.equal(count, 1)
+  assert.equal((await routines.applyTemplate(template)).error, 'UPGRADE_REQUIRED')
+  assert.equal(count, 0)
   console.log('Passed fragmented Unicode streaming, malformed payloads, push persistence/origin errors, and repeated-template quota regression cases.')
 }
 main().catch(error => { console.error(error); process.exitCode = 1 })

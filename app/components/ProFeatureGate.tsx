@@ -14,6 +14,6 @@ export default function ProFeatureGate({ feature, description }: { feature: stri
     <ul className="pro-gate-benefits"><li>Photo comparisons and detailed statistics</li><li>More routines, photos and tracking tools</li><li>Optional AI assistant and guide library</li></ul>
     <Link href="/upgrade" className="pro-primary-button">Explore HairMap Pro <span aria-hidden="true">↗</span></Link>
     <p className="pro-gate-footnote">Choose a plan and review the price before subscribing.</p>
-    <Link href="/dashboard" className="pro-secondary-link">Continue with free tracking</Link>
+    <Link href="/account" className="pro-secondary-link">Go to your account</Link>
   </section>
 }

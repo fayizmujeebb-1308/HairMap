@@ -42,10 +42,10 @@ export async function POST(req: NextRequest) {
         : paddleStatus === 'canceled' || paddleStatus === 'paused' ? 'free' : null
   if (!nextStatus) return NextResponse.json({ ok: true })
 
-  const { monthly, yearly } = configuredProPriceIds()
+  const { weekly, monthly, yearly } = configuredProPriceIds()
   if (nextStatus === 'pro' || nextStatus === 'trialing') {
     const priceIds = subscriptionPriceIds(data)
-    if (!priceIds.some(id => id === monthly || id === yearly)) {
+    if (!priceIds.some(id => Boolean(id) && (id === weekly || id === monthly || id === yearly))) {
       console.warn('Ignoring Paddle subscription event for an unconfigured HairMap Pro price')
       return NextResponse.json({ ok: true })
     }
