@@ -26,7 +26,14 @@ export default function PlanActions({hasWebSubscription,complimentary}:{hasWebSu
       // The result is authoritative: bridge events can arrive after the method resolves.
       result.purchases?.forEach(verify)
       const verified=await Promise.all(checks)
-      setNotice(verified.some(Boolean)?'Purchase restored. Pro is active.':result.count?'Your purchase is not active yet. Try again shortly or contact support.':'No HairMap purchase was found for this Google Play account.')
+      if (!checks.length) {
+        const response=await fetch('/api/billing/google-play',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({restore:true})})
+        const data=await response.json()
+        if(!response.ok)throw new Error('Linked purchase verification failed')
+        setNotice(data.active===true?'Purchase restored. Pro is active.':data.linked?'Your previous Google Play purchase is no longer active. Your plan has been refreshed.':'No HairMap purchase was found for this Google Play account.')
+      } else {
+        setNotice(verified.some(Boolean)?'Purchase restored. Pro is active.':'Your purchase is not active yet. Try again shortly or contact support.')
+      }
       router.refresh()
     }catch{setNotice('Purchases could not be restored. Check your connection and Google Play account, then try again.')}
     finally{await listener?.remove().catch(()=>{});setBusy(false)}

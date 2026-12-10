@@ -36,8 +36,8 @@ async function main() {
   const report = {
     checkedAt: new Date().toISOString(), scope: 'Local store assets; no submission performed', checks,
     localAssetsValid: checks.every(item => item.passed), releaseReady: false,
-    native: { sourceVersionCode: versionCode, lastConsoleVersionCodeObserved: 3,
-      requiresUnusedVersionForNextUpload: versionCode <= 3,
+    native: { sourceVersionCode: versionCode, lastConsoleVersionCodeObserved: 8,
+      requiresUnusedVersionForNextUpload: versionCode <= 8,
       existingBundleSha256: fs.existsSync(bundle) ? hash(bundle) : null,
       existingBundleVersionVerified: false,
       artifactWarning: 'Source version is not evidence of the existing bundle version. Verify the final signed bundle before upload.' },

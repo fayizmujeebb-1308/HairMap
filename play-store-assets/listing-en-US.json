@@ -2,11 +2,11 @@
   "locale": "en-US",
   "packageName": "com.hairmap.app2",
   "title": "HairMap: Hair Progress Tracker",
-  "shortDescription": "Track hair photos, treatment routines, reminders, and progress over time.",
-  "fullDescription": "Build a clear, consistent record of your hair care routine.\n\n• Save progress photos from six repeatable angles.\n• Log the treatments and hair-care routines you already follow.\n• Set reminders to support your routine.\n• Review your photo history and tracking activity over time.\n• Create an AI summary of selected photos and your tracking information.\n• Read practical guides to organizing your hair-care routine and progress records.\n\nHairMap is a personal tracking and education app, not a medical device; it does not diagnose, treat, cure, or prevent any medical condition. Consult a healthcare professional for medical advice.\n\nSome features require a paid subscription.",
+  "shortDescription": "Keep a dated hair photo journal, track routines, and review your progress.",
+  "fullDescription": "Keep a clear record of your hair care, one check-in at a time.\n\nYOUR PHOTO JOURNAL\n• Save progress photos from six repeatable angles.\n• Arrange one to six photos into a dated collage.\n• Review your photo history and compare records over time.\n\nYOUR DAILY ROUTINE\n• Log the treatments and hair-care routines you already follow.\n• Set optional reminders and review your tracking calendar.\n• Save preferences for your photo check-ins and daily rhythm.\n\nHELP WHEN YOU WANT IT\n• Request optional AI summaries of selected photos and tracking records.\n• Read practical guides to organizing your routine and progress journal.\n\nTRY A PHOTO JOURNAL BEFORE SUBSCRIBING\nAnswer optional welcome questions, prepare a collage on your device, and see a partial preview without paying. HairMap Pro unlocks the full prepared result, saving, and ongoing tracking features.\n\nSUBSCRIPTIONS\nA paid HairMap Pro subscription is required for the photo log, routine tracking, reminders, full collage results and AI features. Android purchases use Google Play. Monthly and annual plans are shown first; a weekly option is available under More plans. Subscriptions renew automatically unless cancelled. Manage or cancel renewal in Google Play. Prices and billing periods are shown before you confirm a purchase.\n\nHairMap is a personal tracking and education app, not a medical device. It does not diagnose, treat, cure or prevent any medical condition. Consult a healthcare professional for medical advice.",
   "privacyPolicyUrl": "https://hair-map.vercel.app/privacy",
   "accountDeletionUrl": "https://hair-map.vercel.app/delete-account",
   "supportEmail": "hairmap.support@gmail.com",
   "websiteUrl": "https://hair-map.vercel.app",
-  "submissionStatus": "prepared_not_submitted"
+  "submissionStatus": "saved_console_draft_not_submitted"
 }

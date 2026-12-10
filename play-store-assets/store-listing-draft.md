@@ -1,25 +1,36 @@
 # HairMap — Play Store listing draft
 
-Prepared 7 December 2026; not submitted. The copy-ready fields are also in `listing-en-US.json`. Local character limits, icon and feature-graphic formats pass `node scripts/check-store-package.cjs`. Genuine phone screenshots are still missing. The listing must match the final deployed and tested app before submission.
+Updated 10 December 2026. Copy saved in the Play Console draft; not submitted for review. Genuine phone screenshots are still missing.
 
 **App name:** HairMap: Hair Progress Tracker (30 characters)
 
-**Short description:** Track hair photos, treatment routines, reminders, and progress over time.
+**Short description:** Keep a dated hair photo journal, track routines, and review your progress.
 
 **Full description:**
 
-Build a clear, consistent record of your hair care routine.
+Keep a clear record of your hair care, one check-in at a time.
 
+YOUR PHOTO JOURNAL
 • Save progress photos from six repeatable angles.
+• Arrange one to six photos into a dated collage.
+• Review your photo history and compare records over time.
+
+YOUR DAILY ROUTINE
 • Log the treatments and hair-care routines you already follow.
-• Set reminders to support your routine.
-• Review your photo history and tracking activity over time.
-• Create an AI summary of selected photos and your tracking information.
-• Read practical guides to organizing your hair-care routine and progress records.
+• Set optional reminders and review your tracking calendar.
+• Save preferences for your photo check-ins and daily rhythm.
 
-HairMap is a personal tracking and education app, not a medical device; it does not diagnose, treat, cure, or prevent any medical condition. Consult a healthcare professional for medical advice.
+HELP WHEN YOU WANT IT
+• Request optional AI summaries of selected photos and tracking records.
+• Read practical guides to organizing your routine and progress journal.
 
-Some features require a paid subscription.
+TRY A PHOTO JOURNAL BEFORE SUBSCRIBING
+Answer optional welcome questions, prepare a collage on your device, and see a partial preview without paying. HairMap Pro unlocks the full prepared result, saving, and ongoing tracking features.
+
+SUBSCRIPTIONS
+A paid HairMap Pro subscription is required for the photo log, routine tracking, reminders, full collage results and AI features. Android purchases use Google Play. Monthly and annual plans are shown first; a weekly option is available under More plans. Subscriptions renew automatically unless cancelled. Manage or cancel renewal in Google Play. Prices and billing periods are shown before you confirm a purchase.
+
+HairMap is a personal tracking and education app, not a medical device. It does not diagnose, treat, cure or prevent any medical condition. Consult a healthcare professional for medical advice.
 
 ## Console details to complete
 
