@@ -16,6 +16,7 @@ vm.runInNewContext(compile('lib/themes.ts'), { exports: themeModule.exports, mod
 const modules = {
   '@/lib/themes': compile('lib/themes.ts'),
   '@/lib/onboarding': compile('lib/onboarding.ts'),
+  '@/lib/welcome-name': compile('lib/welcome-name.ts'),
   AuthWelcome: compile('app/components/AuthWelcome.tsx'),
   PageTransition: compile('app/components/PageTransition.tsx'),
   '@/lib/theme-preferences': compile('lib/theme-preferences.ts'),
@@ -44,6 +45,7 @@ const account = { user: null, theme: sessionStorage.getItem('fixture-account-the
 function refreshStatus() { const node=document.getElementById('account-status'); if(node) node.textContent = 'Test account: ' + (account.user ? 'signed in' : 'signed out') + ' · saved theme: ' + account.theme; }
 const supabase = {
  auth: {
+  getSession: async () => ({data:{session:{user:{user_metadata:{first_name:'Alex'}}}}}),
   getUser: async () => ({data: {user: account.user}}),
   onAuthStateChange: cb => { account.listeners.push(cb); return {data:{subscription:{unsubscribe:()=>{account.listeners=account.listeners.filter(x=>x!==cb)}}}}; }
  },
