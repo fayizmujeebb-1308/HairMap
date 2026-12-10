@@ -159,8 +159,15 @@ public class HairMapBillingPlugin extends Plugin implements PurchasesUpdatedList
             QueryPurchasesParams.newBuilder().setProductType(BillingClient.ProductType.SUBS).build(),
             (result, purchases) -> {
                 if (result.getResponseCode() != BillingClient.BillingResponseCode.OK) { call.reject("Could not restore purchases"); return; }
-                for (Purchase purchase : purchases) emitPurchase(purchase);
-                JSObject response = new JSObject(); response.put("count", purchases.size()); call.resolve(response);
+                JSArray restored = new JSArray();
+                for (Purchase purchase : purchases) {
+                    restored.put(purchasePayload(purchase));
+                    emitPurchase(purchase);
+                }
+                JSObject response = new JSObject();
+                response.put("count", purchases.size());
+                response.put("purchases", restored);
+                call.resolve(response);
             }
         ));
     }
@@ -177,10 +184,14 @@ public class HairMapBillingPlugin extends Plugin implements PurchasesUpdatedList
     }
 
     private void emitPurchase(Purchase purchase) {
+        notifyListeners("purchaseUpdated", purchasePayload(purchase));
+    }
+
+    private JSObject purchasePayload(Purchase purchase) {
         JSObject event = new JSObject();
         event.put("purchaseToken", purchase.getPurchaseToken());
         event.put("productIds", new JSArray(purchase.getProducts()));
         event.put("purchaseState", purchase.getPurchaseState());
-        notifyListeners("purchaseUpdated", event);
+        return event;
     }
 }

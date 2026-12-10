@@ -12,14 +12,19 @@ export default function PlanActions({hasWebSubscription,complimentary}:{hasWebSu
     setBusy(true);setNotice('Checking your purchases…')
     let listener: {remove:()=>Promise<void>} | undefined
     const checks: Promise<boolean>[]=[]
+    const seen = new Set<string>()
     try {
       if(!isNativeApp()){router.refresh();setNotice('Plan refreshed. Web purchases are restored by signing into the same HairMap account.');return}
-      listener=await playBilling.addListener('purchaseUpdated',(purchase:PlayPurchaseEvent)=>{
+      const verify = (purchase:PlayPurchaseEvent)=>{
         const id=purchase.productIds.find(id=>['hairmap_pro_weekly','hairmap_pro_monthly','hairmap_pro_yearly'].includes(id))
-        if(!id || purchase.purchaseState!==1)return
+        if(!id || purchase.purchaseState!==1 || seen.has(purchase.purchaseToken))return
+        seen.add(purchase.purchaseToken)
         checks.push(fetch('/api/billing/google-play',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({purchaseToken:purchase.purchaseToken,productId:id})}).then(async r=>{const data=await r.json();return r.ok && data.active===true}))
-      })
+      }
+      listener=await playBilling.addListener('purchaseUpdated',verify)
       const result=await playBilling.restorePurchases()
+      // The result is authoritative: bridge events can arrive after the method resolves.
+      result.purchases?.forEach(verify)
       const verified=await Promise.all(checks)
       setNotice(verified.some(Boolean)?'Purchase restored. Pro is active.':result.count?'Your purchase is not active yet. Try again shortly or contact support.':'No HairMap purchase was found for this Google Play account.')
       router.refresh()

@@ -8,7 +8,7 @@ export type PlayPurchaseEvent = { purchaseToken: string; productIds: string[]; p
 type HairMapBillingPlugin = {
   queryProducts(): Promise<{ products: PlayProduct[] }>
   purchase(options: { productId: string; obfuscatedAccountId: string }): Promise<void>
-  restorePurchases(): Promise<{ count: number }>
+  restorePurchases(): Promise<{ count: number; purchases?: PlayPurchaseEvent[] }>
   manageSubscriptions(): Promise<void>
   addListener(eventName: 'purchaseUpdated', listener: (event: PlayPurchaseEvent) => void): Promise<{ remove: () => Promise<void> }>
   addListener(eventName: 'purchaseError', listener: (event: { message?: string }) => void): Promise<{ remove: () => Promise<void> }>
