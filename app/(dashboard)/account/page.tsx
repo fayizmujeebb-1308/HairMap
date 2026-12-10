@@ -136,6 +136,7 @@ export default async function AccountPage() {
           { href: '/photos',    label: 'Progress photos',        icon: 'photo' as const, iconBg: 'var(--bg-surface)' },
           { href: '/progress',  label: 'AI analysis & charts',   icon: 'chart' as const, iconBg: 'var(--bg-surface)' },
           { href: '/learn',     label: 'Education library',      icon: 'book' as const, iconBg: 'var(--bg-surface)' },
+          { href: '/onboarding', label: 'Welcome questions', icon: 'profile' as const, iconBg: 'var(--bg-surface)' },
         ].map((item, i, arr) => (
           <Link key={item.href} href={item.href}
             className="flex items-center justify-between px-5 py-4 active:bg-white/50 transition-colors"
