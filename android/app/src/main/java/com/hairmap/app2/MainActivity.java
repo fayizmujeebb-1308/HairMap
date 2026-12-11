@@ -3,6 +3,7 @@ package com.hairmap.app2;
 import com.getcapacitor.BridgeActivity;
 import android.content.Intent;
 import android.net.Uri;
+import androidx.activity.OnBackPressedCallback;
 
 public class MainActivity extends BridgeActivity {
     @Override
@@ -11,6 +12,19 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(HairMapAuthPlugin.class);
         registerPlugin(HairMapResultsPlugin.class);
         super.onCreate(savedInstanceState);
+        getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
+            @Override
+            public void handleOnBackPressed() {
+                if (bridge != null && bridge.getWebView() != null && bridge.getWebView().canGoBack()) {
+                    bridge.getWebView().goBack();
+                    return;
+                }
+                // At the root, keep Android's normal activity Back behavior.
+                setEnabled(false);
+                getOnBackPressedDispatcher().onBackPressed();
+                setEnabled(true);
+            }
+        });
         handleAuthReturn(getIntent());
     }
 
