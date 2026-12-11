@@ -18,17 +18,24 @@ export default function ThemeSync() {
     }
     window.addEventListener('hairmap-theme-change', markChanged)
     window.addEventListener('storage', onStorage)
+    const hasDeviceTheme = () => {
+      try { return Boolean(localStorage.getItem('hairmap-theme')) } catch { return false }
+    }
     const supabase = createClient()
     const restoreAccountTheme = async (userId: string) => {
+      // The device choice already wins below; do not fetch a profile we cannot use.
+      if (cancelled || changed || hasDeviceTheme()) return
       const { data: profile } = await supabase.from('profiles').select('theme').eq('user_id', userId).single()
       if (cancelled || changed || !profile?.theme) return
       try { if (localStorage.getItem('hairmap-theme')) return } catch { /* Device storage is optional. */ }
       apply(profile.theme)
       try { localStorage.setItem('hairmap-theme', normalizeTheme(profile.theme)) } catch { /* Device storage is optional. */ }
     }
-    void supabase.auth.getUser().then(({ data }) => {
-      if (data.user) return restoreAccountTheme(data.user.id)
-    }).catch(() => { /* Keep the device theme when offline. */ })
+    if (!hasDeviceTheme()) {
+      void supabase.auth.getUser().then(({ data }) => {
+        if (data.user) return restoreAccountTheme(data.user.id)
+      }).catch(() => { /* Keep the device theme when offline. */ })
+    }
     // Login can happen after this root component mounts. Defer database calls
     // until the auth callback has released the auth client's lock.
     let loginTimer: ReturnType<typeof setTimeout> | undefined
