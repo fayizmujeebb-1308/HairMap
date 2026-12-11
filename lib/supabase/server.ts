@@ -2,6 +2,7 @@ import { createServerClient } from '@supabase/ssr'
 import { cookies } from 'next/headers'
 import { AUTH_STORAGE_KEY } from '@/lib/supabase/config'
 import { cache } from 'react'
+import { timedSupabaseFetch } from '@/lib/supabase/performance'
 
 // React cache is scoped to a server render/request, never shared between users.
 export const createClient = cache(async () => {
@@ -11,6 +12,7 @@ export const createClient = cache(async () => {
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
     {
+      global: { fetch: timedSupabaseFetch('render') },
       auth: { storageKey: AUTH_STORAGE_KEY },
       cookies: {
         getAll() {

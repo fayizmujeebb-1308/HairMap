@@ -7,6 +7,7 @@ let current,clients=0,authCalls=0,profileCalls=0
 const moduleObject={exports:{}}
 const mocks={
   react:React,
+  '@/lib/supabase/performance':{timedSupabaseFetch:()=>()=>{throw Error('Unexpected network in cache test')}},
   'next/headers':{cookies:async()=>({getAll:()=>[{name:'fixture-owner',value:current.owner}],set(){}})},
   '@/lib/supabase/config':{AUTH_STORAGE_KEY:'fixture'},
   '@supabase/ssr':{createServerClient:(_url,_key,options)=>{

@@ -1,6 +1,7 @@
 import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
 import { AUTH_STORAGE_KEY } from '@/lib/supabase/config'
+import { timedSupabaseFetch } from '@/lib/supabase/performance'
 
 export async function middleware(request: NextRequest) {
   let supabaseResponse = NextResponse.next({ request })
@@ -9,6 +10,7 @@ export async function middleware(request: NextRequest) {
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
     {
+      global: { fetch: timedSupabaseFetch('middleware') },
       auth: { storageKey: AUTH_STORAGE_KEY },
       cookies: {
         getAll() {

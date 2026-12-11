@@ -49,6 +49,7 @@ async function main() {
     responses.push(value); return value
   }
   const middleware = load('middleware.ts', {
+    '@/lib/supabase/performance': {timedSupabaseFetch:()=>()=>{throw Error('Unexpected network in middleware test')}},
     '@/lib/supabase/config': { AUTH_STORAGE_KEY: 'fixture' },
     'next/server': { NextResponse: { next: response, redirect: response } },
     '@supabase/ssr': { createServerClient: (_url, _key, options) => ({ auth: {

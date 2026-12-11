@@ -2,7 +2,8 @@ import { createClient, getRequestUser, getRequestProfile } from '@/lib/supabase/
 import { redirect } from 'next/navigation'
 import Link from 'next/link'
 import PhotoSlot from '@/app/components/PhotoSlot'
-import AIAnalysis from '@/app/components/AIAnalysis'
+import PhotoAnalysisPanel from '@/app/components/PhotoAnalysisPanel'
+import { Suspense } from 'react'
 import HealthIcon from '@/app/components/HealthIcon'
 import { signedPhotoUrls } from '@/lib/photos'
 import { readPhotoOverview } from '@/lib/photo-overview'
@@ -22,12 +23,11 @@ export default async function PhotosPage() {
   const { data: { user } } = await getRequestUser()
   if (!user) redirect('/login')
 
-  const [photos, { data: profile, error: profileError }, { data: lastAnalysis, error: analysisError }] = await Promise.all([
+  const [photos, { data: profile, error: profileError }] = await Promise.all([
     readPhotoOverview(supabase),
     getRequestProfile(),
-    supabase.from('ai_analyses').select('analysis, created_at').eq('user_id', user.id).order('created_at', { ascending: false }).limit(1).maybeSingle(),
   ])
-  if (profileError || !profile || analysisError) throw new Error('Your photo settings could not be loaded.')
+  if (profileError || !profile) throw new Error('Your photo settings could not be loaded.')
 
   const latestPhotos = photos.filter(photo => ANGLES.some(angle => angle.key === photo.angle))
     .map(photo => ({ ...photo.latest, angle: photo.angle }))
@@ -100,7 +100,9 @@ export default async function PhotosPage() {
         </div>
       ) : (
         <div className="">
-          <AIAnalysis lastAnalysis={lastAnalysis} isPro={isPro} compact />
+          <Suspense fallback={<p className="text-xs text-gray-500" role="status">Loading analysis history…</p>}>
+            <PhotoAnalysisPanel isPro={isPro} />
+          </Suspense>
         </div>
       )}
 
