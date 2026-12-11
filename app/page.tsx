@@ -6,19 +6,9 @@ export default async function WelcomePage() {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
 
-  if (user) {
-    const { data: profile } = await supabase
-      .from('profiles')
-      .select('onboarding_completed')
-      .eq('user_id', user.id)
-      .single()
-
-    if (profile?.onboarding_completed) {
-      redirect('/dashboard')
-    } else {
-      redirect('/onboarding')
-    }
-  }
+  // The dashboard middleware checks onboarding and plan access. Avoid repeating
+  // its profile lookup on this entry route before the redirect.
+  if (user) redirect('/dashboard')
 
   return (
     <main className="min-h-screen bg-white flex flex-col">

@@ -6,7 +6,8 @@ import HealthIcon from '@/app/components/HealthIcon'
 import { signedPhotoUrls } from '@/lib/photos'
 import { calendarDay, currentStreak } from '@/lib/calendar'
 import { getTrackingTimezone } from '@/lib/tracking-timezone'
-import { readAllRows, photoHistoryRanges, type PhotoHistoryRow } from '@/lib/history'
+import { readAllRows } from '@/lib/history'
+import { readPhotoOverview } from '@/lib/photo-overview'
 import { routineComplete, routineDueOnDay } from '@/lib/routine-completion'
 
 function greeting(timezone: string) {
@@ -27,19 +28,17 @@ export default async function DashboardPage() {
   const { data: { user } } = await getRequestUser()
   if (!user) redirect('/login')
 
-  const { data: profile, error: profileError } = await getRequestProfile()
-
-  if (profileError) throw new Error('Your profile could not be loaded.')
-  if (!profile?.onboarding_completed) redirect('/onboarding')
-
   const today = calendarDay(new Date(), timezone)
 
-  const [photos, allLogs, todayLogs, { data: stack, error: stackError }] = await Promise.all([
-    readAllRows<PhotoHistoryRow>((from, to) => supabase.from('progress_photos').select('id, taken_at, angle, storage_path').eq('user_id', user.id).order('taken_at', { ascending: false }).order('id').range(from, to)),
+  const [{ data: profile, error: profileError }, photos, allLogs, todayLogs, { data: stack, error: stackError }] = await Promise.all([
+    getRequestProfile(),
+    readPhotoOverview(supabase),
     readAllRows<{ taken_at: string }>((from, to) => supabase.from('treatment_logs').select('taken_at').eq('user_id', user.id).eq('skipped', false).eq('entry_kind', 'completed').order('id').range(from, to)),
     readAllRows<{ taken_at: string; stack_item_id: string | null; notes: string | null }>((from, to) => supabase.from('treatment_logs').select('taken_at, stack_item_id, notes').eq('user_id', user.id).eq('skipped', false).eq('entry_kind', 'completed').gte('taken_at', new Date(Date.now() - 48 * 3600000).toISOString()).order('id').range(from, to)),
     supabase.from('treatment_stack').select('id, treatment_name, treatment_type, times_of_day, frequency, weekly_day, started_at, created_at').eq('user_id', user.id).eq('is_active', true),
   ])
+  if (profileError) throw new Error('Your profile could not be loaded.')
+  if (!profile?.onboarding_completed) redirect('/onboarding')
   if (stackError) throw new Error('Your routines could not be loaded.')
 
   const logDates       = new Set((allLogs ?? []).map(l => calendarDay(l.taken_at, timezone)))
@@ -51,9 +50,10 @@ export default async function DashboardPage() {
   const pendingCount   = scheduled.filter(s => !loggedToday.has(s.id)).length
   const allDoneToday   = treatmentCount > 0 && pendingCount === 0
 
-  const photoUrls = await signedPhotoUrls(supabase, user.id, Object.values(photoHistoryRanges(photos)).map(range => range.latest.storage_path))
+  const photoUrls = await signedPhotoUrls(supabase, user.id, photos.map(range => range.latest.storage_path))
   const latestPhotos: Record<string, string> = {}
-  for (const p of photos ?? []) {
+  for (const range of photos) {
+    const p = { ...range.latest, angle: range.angle }
     const url = photoUrls.get(p.storage_path)
     if (!latestPhotos[p.angle] && url) {
       latestPhotos[p.angle] = url
@@ -211,7 +211,7 @@ export default async function DashboardPage() {
       )}
 
       <section aria-label="Your tracking record" className="tracking-metrics grid grid-cols-3 py-2" style={{borderColor:'var(--bg-card-border)'}}>
-        {[{label:'Days logged',value:logDates.size},{label:'Routine items',value:treatmentCount},{label:'Saved photos',value:photos.length}].map(metric => <div key={metric.label} className="px-3 first:pl-0" style={{borderColor:'var(--bg-card-border)'}}><p className="text-2xl font-semibold text-gray-900">{metric.value}</p><p className="text-xs text-gray-500 mt-1">{metric.label}</p></div>)}
+        {[{label:'Days logged',value:logDates.size},{label:'Routine items',value:treatmentCount},{label:'Saved photos',value:photos.reduce((total, photo) => total + photo.count, 0)}].map(metric => <div key={metric.label} className="px-3 first:pl-0" style={{borderColor:'var(--bg-card-border)'}}><p className="text-2xl font-semibold text-gray-900">{metric.value}</p><p className="text-xs text-gray-500 mt-1">{metric.label}</p></div>)}
       </section>
 
       {/* ── Progress photos ── */}

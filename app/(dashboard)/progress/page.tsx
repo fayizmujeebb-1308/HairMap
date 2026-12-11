@@ -1,7 +1,7 @@
 import HealthIcon from '@/app/components/HealthIcon'
 import { getPlanAccess } from '@/lib/billing/plan-access'
 import ProFeatureGate from '@/app/components/ProFeatureGate'
-import { createClient } from '@/lib/supabase/server'
+import { createClient, getRequestUser, getRequestProfile } from '@/lib/supabase/server'
 import { redirect } from 'next/navigation'
 import Link from 'next/link'
 import Image from 'next/image'
@@ -10,8 +10,9 @@ import UpgradeGate from '@/app/components/UpgradeGate'
 import PhotoComparisonSlider from '@/app/components/PhotoComparisonSlider'
 import { signedPhotoUrls } from '@/lib/photos'
 import { calendarDay, currentStreak, recentDays, shiftDay } from '@/lib/calendar'
+import { readPhotoOverview } from '@/lib/photo-overview'
 import { getTrackingTimezone } from '@/lib/tracking-timezone'
-import { readAllRows, photoHistoryRanges, type PhotoHistoryRow } from '@/lib/history'
+import { readAllRows } from '@/lib/history'
 
 
 type Milestone = { icon: 'streak' | 'treatment' | 'photo'; label: string; done: boolean; progress?: number; total?: number }
@@ -38,21 +39,18 @@ export default async function ProgressPage() {
   if (!access.isPro) return <ProFeatureGate feature="See your progress over time" description="Compare your saved photos side by side and explore your tracking history with HairMap Pro." />
   const timezone = await getTrackingTimezone()
   const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
+  const { data: { user } } = await getRequestUser()
   if (!user) redirect('/login')
 
-  const thirtyDaysAgo = new Date()
-  thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30)
-
   const [{ data: profile, error: profileError }, photos, logs, { data: lastAnalysis, error: analysisError }] = await Promise.all([
-    supabase.from('profiles').select('created_at, norwood_stage, first_name, subscription_status').eq('user_id', user.id).single(),
-    readAllRows<PhotoHistoryRow>((from, to) => supabase.from('progress_photos').select('id, taken_at, angle, storage_path').eq('user_id', user.id).order('taken_at').order('id').range(from, to)),
+    getRequestProfile(),
+    readPhotoOverview(supabase),
     readAllRows<{ taken_at: string }>((from, to) => supabase.from('treatment_logs').select('taken_at').eq('user_id', user.id).eq('skipped', false).eq('entry_kind', 'completed').order('id').range(from, to)),
     supabase.from('ai_analyses').select('analysis, created_at').eq('user_id', user.id).order('created_at', { ascending: false }).limit(1).maybeSingle(),
   ])
   if (profileError || !profile || analysisError) throw new Error('Your progress settings could not be loaded.')
 
-  const ranges = photoHistoryRanges(photos)
+  const ranges = Object.fromEntries(photos.map(photo => [photo.angle, photo]))
   const photoUrls = await signedPhotoUrls(supabase, user.id, Object.values(ranges).flatMap(range => [range.first.storage_path, range.latest.storage_path]))
   const photosByAngle: Record<string, { first: string; latest: string; count: number }> = {}
   for (const [angle, range] of Object.entries(ranges)) {
@@ -82,7 +80,8 @@ export default async function ProgressPage() {
   })
 
   const latestPhotos: Record<string, string> = {}
-  for (const p of [...(photos ?? [])].reverse()) {
+  for (const range of photos) {
+    const p = { ...range.latest, angle: range.angle }
     const url = photoUrls.get(p.storage_path)
     if (!latestPhotos[p.angle] && url) latestPhotos[p.angle] = url
   }

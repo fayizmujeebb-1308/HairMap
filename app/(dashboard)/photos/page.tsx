@@ -5,7 +5,7 @@ import PhotoSlot from '@/app/components/PhotoSlot'
 import AIAnalysis from '@/app/components/AIAnalysis'
 import HealthIcon from '@/app/components/HealthIcon'
 import { signedPhotoUrls } from '@/lib/photos'
-import { readAllRows, type PhotoHistoryRow } from '@/lib/history'
+import { readPhotoOverview } from '@/lib/photo-overview'
 import {trackingPreferences} from '@/lib/onboarding'
 
 const ANGLES = [
@@ -23,19 +23,14 @@ export default async function PhotosPage() {
   if (!user) redirect('/login')
 
   const [photos, { data: profile, error: profileError }, { data: lastAnalysis, error: analysisError }] = await Promise.all([
-    readAllRows<PhotoHistoryRow>((from, to) => supabase.from('progress_photos').select('id, angle, storage_path, taken_at').eq('user_id', user.id).order('taken_at', { ascending: false }).order('id').range(from, to)),
+    readPhotoOverview(supabase),
     getRequestProfile(),
     supabase.from('ai_analyses').select('analysis, created_at').eq('user_id', user.id).order('created_at', { ascending: false }).limit(1).maybeSingle(),
   ])
   if (profileError || !profile || analysisError) throw new Error('Your photo settings could not be loaded.')
 
-  // Keep only most recent photo per angle
-  const seen = new Set<string>()
-  const latestPhotos = photos.filter(photo => {
-    if (!ANGLES.some(angle => angle.key === photo.angle) || seen.has(photo.angle)) return false
-    seen.add(photo.angle)
-    return true
-  })
+  const latestPhotos = photos.filter(photo => ANGLES.some(angle => angle.key === photo.angle))
+    .map(photo => ({ ...photo.latest, angle: photo.angle }))
   const photoUrls = await signedPhotoUrls(supabase, user.id, latestPhotos.map(p => p.storage_path))
   const latestByAngle: Record<string, { id: string; url: string }> = {}
   for (const p of latestPhotos) {

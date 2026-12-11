@@ -1,5 +1,13 @@
 # HairMap pending work — 11 December 2026
 
+## Photo-history scaling and entry loading — 11 December 2026
+
+Replaced full-history photo downloads on Home, Photos and Progress with an authenticated, SECURITY INVOKER overview returning at most seven angle summaries (six current angles plus legacy donor). Exact saved-photo counts, first/latest comparisons and deterministic date ties are preserved. Added owner/angle/date indexes and changed only the photo ownership policy to evaluate auth.uid() once per statement; RLS remains enabled and anonymous RPC execution is revoked. Applied the bounded_photo_overview migration to production before the application rollout.
+
+An in-memory PostgreSQL stress test with 100,000 synthetic metadata rows returned seven summaries / 2,724 bytes in 76ms locally. Verified exact endpoints/counts against an independent full-history query, cross-user isolation, empty/unauthenticated results, anonymous denial, nullable dates and indexed latest lookup. This is not a real-device latency measurement or an image-decoding stress test. Synthetic records were never inserted into production.
+
+Removed the entry route's redundant profile lookup; dashboard middleware still checks onboarding and plan access. Progress, preparation and result pages now reuse request-scoped user/profile reads. Added accessible, theme-aware startup/preparation/result loading boundaries. Builds, TypeScript/lint, entry/overview mapping, request-cache, auth, paid gates, photo, history and release-safety regression checks pass. Deployment and phone results are recorded separately in private audit-verification evidence. Remaining limits: variable network/cold-function/WebView startup latency and large image-rendering workloads are not declared solved; treatment-log histories still use existing pagination. Existing unrelated database advisor warnings remain outside this performance change.
+
 ## Version 9 internal release and paid checks — 11 December 2026
 
 Published signed AAB version 9 / 1.0.7 to the existing internal testing track. Play Console confirms "Available to internal testers" and release name "9 (1.0.7) - navigation and performance". AAB SHA-256 F326150875704E375281DAF77CE3B5AF98B967A396A7C40B5160F14691733C52. No public/production release was submitted. The only validation warning is the missing deobfuscation file; minifyEnabled is false. Version code 9 is now used; future native uploads need an unused code above 9.
