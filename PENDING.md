@@ -1,4 +1,12 @@
-# HairMap pending work — 10 December 2026
+# HairMap pending work — 11 December 2026
+
+## Performance follow-up — 11 December 2026
+
+Later phone check: the user unlocked the OnePlus and the mirror became active. Verified You, Photos/Log/Assistant paywalls, preparation-screen loading, account return, My Plan and actual Restore purchases with the expired support receipt. Restore showed progress and correctly retained No active plan. Rendering counters increased by 310 frames with 11 additional janky frames (about 3.5%); this is not a navigation-latency benchmark. Paid content was not exercised because this account has no active plan. Added framework pending-tab feedback and local same-paywall tab switching to avoid repeated server/price reloads. Detailed results and final deployment status are in audit-verification/phone-speed-tests-2026-12-11.json. The sleeping-phone entry below is historical and no longer the current blocker.
+
+Commits be97259 and ee168ca add a theme-matched subscription loading boundary and avoid theme-restoration auth/profile requests when an existing device appearance takes priority. Existing account theme restoration still works when device storage is empty or blocked. Production builds, TypeScript/lint, theme-startup tests, request-cache tests, sign-in, account totals, photo flows, paid-access guards, purchase/restore controls and checkout-availability regression checks pass. These changes do not establish a measured phone speedup.
+
+The OnePlus remains USB-connected, but the last device check reports Asleep and no running HairMap process. Android Studio mirror activation was attempted without producing a display; another computer-use session was also active in Android Studio. Fresh authenticated navigation/frame timing is still pending an unlocked phone with HairMap open. Public computer HTTP checks returned approximately 0.94–2.72 seconds including logged-out redirects; those are not phone navigation timings. Deployment IDs, final status and private evidence are recorded in audit-verification/performance-followup-2026-12-11.json.
 
 ## Shared loading optimization — 10 December 2026
 

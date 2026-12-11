@@ -1,7 +1,7 @@
 'use client'
 
 import Link, { useLinkStatus } from 'next/link'
-import { usePathname } from 'next/navigation'
+import { usePathname, useSearchParams } from 'next/navigation'
 import HealthIcon from '@/app/components/HealthIcon'
 import { usePlan } from './PlanContext'
 
@@ -58,7 +58,9 @@ function PendingTab() {
 
 export default function BottomNav({activePath}: {activePath?:string} = {}) {
   const currentPath = usePathname()
-  const path = activePath || currentPath
+  const searchParams = useSearchParams()
+  const paywallTab = currentPath === '/upgrade' ? searchParams.get('from') : null
+  const path = paywallTab && /^\/(dashboard|photos|log|coach|progress|learn|streak)(\/|$)/.test(paywallTab) ? paywallTab : activePath || currentPath
   const { isPro } = usePlan()
   return (
     <nav aria-label="Main navigation" className="fixed bottom-0 inset-x-0 z-50" style={{ background: 'var(--bg-nav)', borderTop: '1px solid var(--bg-nav-border)', paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}>
@@ -67,6 +69,14 @@ export default function BottomNav({activePath}: {activePath?:string} = {}) {
           const active = path === href || path.startsWith(href + '/')
           return (
             <Link key={href} href={!isPro && href !== '/account' ? `/upgrade?from=${encodeURIComponent(href)}` : href} aria-current={active ? 'page' : undefined}
+              onNavigate={event => {
+                if (!isPro && currentPath === '/upgrade' && href !== '/account') {
+                  event.preventDefault()
+                  // Only the selected locked tab changes; the paywall is already loaded.
+                  // Next observes native history updates without another server render.
+                  if (path !== href) window.history.pushState(null, '', `/upgrade?from=${encodeURIComponent(href)}`)
+                }
+              }}
               className={`app-tab relative flex flex-col items-center justify-center gap-1 min-h-[48px] rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary ${active ? 'is-selected' : ''}`}
               style={{ color: active ? 'var(--color-primary)' : 'var(--text-secondary)' }}>
               <span key={active ? 'selected' : 'rest'} aria-hidden="true" className="tab-icon flex items-center justify-center w-12 h-8">{icon(active)}</span>
