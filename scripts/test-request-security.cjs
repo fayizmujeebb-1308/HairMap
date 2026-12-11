@@ -53,7 +53,7 @@ async function main() {
     '@/lib/supabase/config': { AUTH_STORAGE_KEY: 'fixture' },
     'next/server': { NextResponse: { next: response, redirect: response } },
     '@supabase/ssr': { createServerClient: (_url, _key, options) => ({ auth: {
-      getUser: async () => { options.cookies.setAll([{ name: 'fixture', value: '', options: { maxAge: 0 } }]); return { data: { user: null } } },
+      getClaims: async () => { options.cookies.setAll([{ name: 'fixture', value: '', options: { maxAge: 0 } }]); return { data: null, error: null } },
     } }) },
   })
   const destination = new URL('https://fixture.invalid/account')

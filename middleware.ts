@@ -32,9 +32,12 @@ export async function middleware(request: NextRequest) {
     }
   )
 
-  // getUser validates the identity and refreshes an expired session as needed.
-  // A separate getSession call repeats that work on every protected navigation.
-  const { data: { user } } = await supabase.auth.getUser()
+  // Verify the signed JWT using Supabase's cached public keys. Unlike getSession,
+  // getClaims validates the signature/expiry and refreshes expired sessions.
+  // Server pages and APIs still use getUser for a fresh account check.
+  const { data: verified, error: claimsError } = await supabase.auth.getClaims()
+  const subject = !claimsError && verified?.claims?.sub
+  const user = typeof subject === 'string' && subject ? { id: subject } : null
 
   const isProtected =
     request.nextUrl.pathname.startsWith('/dashboard') ||
@@ -83,9 +86,6 @@ export async function middleware(request: NextRequest) {
 }
 
 export const config = {
-  // Auth and plan reads use the same US-East database as the page functions.
-  // Running these sequential reads near each visitor adds intercontinental hops.
-  regions: ['iad1'],
   matcher: [
     '/dashboard/:path*',
     '/photos/:path*',
