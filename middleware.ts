@@ -83,6 +83,9 @@ export async function middleware(request: NextRequest) {
 }
 
 export const config = {
+  // Auth and plan reads use the same US-East database as the page functions.
+  // Running these sequential reads near each visitor adds intercontinental hops.
+  regions: ['iad1'],
   matcher: [
     '/dashboard/:path*',
     '/photos/:path*',
