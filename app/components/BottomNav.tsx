@@ -1,6 +1,6 @@
 'use client'
 
-import Link from 'next/link'
+import Link, { useLinkStatus } from 'next/link'
 import { usePathname } from 'next/navigation'
 import HealthIcon from '@/app/components/HealthIcon'
 import { usePlan } from './PlanContext'
@@ -47,6 +47,15 @@ const NAV = [
   },
 ]
 
+function PendingTab() {
+  const { pending } = useLinkStatus()
+  if (!pending) return null
+  return <span role="status" className="absolute top-1 right-2 flex items-center" style={{ color: 'var(--color-primary)' }}>
+    <span aria-hidden="true" className="h-2 w-2 rounded-full bg-current motion-safe:animate-pulse" />
+    <span className="sr-only">Opening tab…</span>
+  </span>
+}
+
 export default function BottomNav({activePath}: {activePath?:string} = {}) {
   const currentPath = usePathname()
   const path = activePath || currentPath
@@ -58,10 +67,11 @@ export default function BottomNav({activePath}: {activePath?:string} = {}) {
           const active = path === href || path.startsWith(href + '/')
           return (
             <Link key={href} href={!isPro && href !== '/account' ? `/upgrade?from=${encodeURIComponent(href)}` : href} aria-current={active ? 'page' : undefined}
-              className={`app-tab flex flex-col items-center justify-center gap-1 min-h-[48px] rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary ${active ? 'is-selected' : ''}`}
+              className={`app-tab relative flex flex-col items-center justify-center gap-1 min-h-[48px] rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary ${active ? 'is-selected' : ''}`}
               style={{ color: active ? 'var(--color-primary)' : 'var(--text-secondary)' }}>
               <span key={active ? 'selected' : 'rest'} aria-hidden="true" className="tab-icon flex items-center justify-center w-12 h-8">{icon(active)}</span>
               <span className={active ? 'text-[11px] font-semibold' : 'text-[11px] font-medium'}>{label}{!isPro && href !== '/account' && <span className="tab-pro-badge" aria-label="Subscription required">PRO</span>}</span>
+              <PendingTab />
             </Link>
           )
         })}
