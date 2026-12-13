@@ -20,6 +20,8 @@ export async function GET(request: Request) {
     if (!error) {
       // Check if user has completed onboarding
       const { data: { user } } = await supabase.auth.getUser()
+      // Recovery must reach the password form even before onboarding is complete.
+      if (user && next === '/reset-password') return NextResponse.redirect(new URL('/reset-password', origin))
       if (user) {
         const { data: profile } = await supabase
           .from('profiles')

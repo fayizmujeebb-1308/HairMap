@@ -27,7 +27,7 @@ async function freePort(){const s=net.createServer();await new Promise(r=>s.list
     const session={access_token:access,refresh_token:'synthetic-refresh',expires_at:now+3600,expires_in:3600,token_type:'bearer',user:{id:owner}}
     const cookie='hairmap-session=base64-'+encode(session)
     const response=await fetch(base+'/',{headers:{cookie},redirect:'manual'})
-    assert.equal(response.status,307,'Launch must use an HTTP redirect, not a streamed 200 document')
+    assert.equal(response.status,307,'Launch must use an HTTP redirect, not a streamed 200 document; local diagnostic '+JSON.stringify({authReads,profileReads,unexpectedReads,privateReads,location:response.headers.get('location')}))
     assert.equal(response.headers.get('location'),'/dashboard');assert.equal(authReads,1)
     const hinted=await fetch(base+'/',{headers:{cookie:'hairmap-app-launch=1'},redirect:'manual'})
     assert.equal(hinted.status,307);assert.equal(new URL(hinted.headers.get('location'),base).pathname,'/dashboard');assert.equal(authReads,1,'Native launch hint skips landing-page auth work')

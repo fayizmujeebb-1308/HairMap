@@ -1,10 +1,11 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useRef } from 'react'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
 
 export default function ForgotPasswordPage() {
+  const busy = useRef(false)
   const [email, setEmail] = useState('')
   const [loading, setLoading] = useState(false)
   const [sent, setSent] = useState(false)
@@ -12,22 +13,19 @@ export default function ForgotPasswordPage() {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
+    if (busy.current) return
+    busy.current = true
     setLoading(true)
     setError('')
-
-    const supabase = createClient()
-    const { error } = await supabase.auth.resetPasswordForEmail(email, {
-      redirectTo: `${window.location.origin}/auth/reset-password`,
-    })
-
-    if (error) {
-      setError(error.message)
-      setLoading(false)
-      return
-    }
-
-    setSent(true)
-    setLoading(false)
+    try {
+      const supabase = createClient()
+      const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
+        redirectTo: window.location.origin + '/auth/callback?next=/reset-password',
+      })
+      if (error) { setError('The reset link could not be sent. Please try again later.'); return }
+      setSent(true)
+    } catch { setError('Check your connection and try again.') }
+    finally { busy.current = false; setLoading(false) }
   }
 
   if (sent) {
@@ -56,16 +54,16 @@ export default function ForgotPasswordPage() {
         <p className="text-gray-500 text-sm mb-8">Enter your email and we&apos;ll send you a reset link</p>
 
         {error && (
-          <div className="bg-red-50 border border-red-200 text-red-700 text-sm px-4 py-3 rounded-lg mb-6" style={{ borderWidth: '0.5px' }}>
+          <div role="alert" className="bg-red-50 border border-red-200 text-red-700 text-sm px-4 py-3 rounded-lg mb-6" style={{ borderWidth: '0.5px' }}>
             {error}
           </div>
         )}
 
         <form method="post" onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1.5">Email</label>
+            <label htmlFor="recovery-email" className="block text-sm font-medium text-gray-700 mb-1.5">Email</label>
             <input
-              type="email"
+              type="email" id="recovery-email" name="email" autoComplete="email"
               value={email}
               onChange={e => setEmail(e.target.value)}
               required

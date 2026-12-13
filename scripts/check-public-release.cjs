@@ -15,6 +15,6 @@ async function main() {
   const report = { checkedAt: new Date().toISOString(), origin, scope: 'Public GET checks only; does not certify production migration or private flows', checks, releaseReady: false }
   fs.writeFileSync(path.resolve(__dirname, '../audit-verification/public-release.json'), JSON.stringify(report, null, 2) + '\n')
   console.log(JSON.stringify(report, null, 2))
-  if (checks.some(check => !check.passed)) process.exitCode = 1
+  if (checks.some(check => !check.passed || !check.headers?.nosniff || !check.headers?.frameDeny || check.oldForecastClaimPresent || check.oldRestoreTitlePresent)) process.exitCode = 1
 }
 main().catch(() => { console.error('Public checks could not complete.'); process.exitCode = 1 })

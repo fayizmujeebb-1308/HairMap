@@ -1,12 +1,13 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { MIN_PASSWORD_LENGTH } from '@/lib/password-strength'
 
 export default function ResetPasswordPage() {
   const router = useRouter()
+  const busy = useRef(false)
   const [password, setPassword] = useState('')
   const [confirm, setConfirm] = useState('')
   const [loading, setLoading] = useState(false)
@@ -21,12 +22,15 @@ export default function ResetPasswordPage() {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
+    if (busy.current) return
     if (password !== confirm) { setError('Passwords do not match'); return }
     if (password.length < MIN_PASSWORD_LENGTH) { setError('Password must be at least 8 characters'); return }
 
+    busy.current = true
     setLoading(true)
     setError('')
 
+    try {
     const supabase = createClient()
     const { error } = await supabase.auth.updateUser({ password })
 
@@ -37,6 +41,8 @@ export default function ResetPasswordPage() {
     }
 
     router.push('/dashboard')
+    } catch { setError('Your password could not be updated. Check your connection and try again.') }
+    finally { busy.current = false; setLoading(false) }
   }
 
   return (
@@ -46,7 +52,7 @@ export default function ResetPasswordPage() {
         <p className="text-gray-500 text-sm mb-8">Choose a strong password for your account</p>
 
         {error && (
-          <div className="bg-red-50 border border-red-200 text-red-700 text-sm px-4 py-3 rounded-lg mb-6" style={{ borderWidth: '0.5px' }}>
+          <div role="alert" className="bg-red-50 border border-red-200 text-red-700 text-sm px-4 py-3 rounded-lg mb-6" style={{ borderWidth: '0.5px' }}>
             {error}
           </div>
         )}

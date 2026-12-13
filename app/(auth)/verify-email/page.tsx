@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, Suspense } from 'react'
+import { useState, useEffect, useRef, Suspense } from 'react'
 import { useSearchParams } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 
@@ -9,6 +9,9 @@ function VerifyEmailContent() {
   const email = searchParams.get('email') || ''
   const [cooldown, setCooldown] = useState(0)
   const [sent, setSent] = useState(false)
+  const [error, setError] = useState('')
+  const [sending, setSending] = useState(false)
+  const busy = useRef(false)
 
   useEffect(() => {
     if (cooldown > 0) {
@@ -18,11 +21,16 @@ function VerifyEmailContent() {
   }, [cooldown])
 
   async function resend() {
-    if (cooldown > 0) return
-    const supabase = createClient()
-    await supabase.auth.resend({ type: 'signup', email })
-    setSent(true)
-    setCooldown(60)
+    if (cooldown > 0 || busy.current) return
+    if (!email || email.length > 320) { setError('Return to sign up and enter your email address.'); return }
+    busy.current = true; setSending(true); setError(''); setSent(false)
+    try {
+      const supabase = createClient()
+      const { error } = await supabase.auth.resend({ type: 'signup', email })
+      if (error) { setError('The email could not be resent. Please try again later.'); return }
+      setSent(true); setCooldown(60)
+    } catch { setError('Check your connection and try again.') }
+    finally { busy.current = false; setSending(false) }
   }
 
   return (
@@ -46,12 +54,13 @@ function VerifyEmailContent() {
           <p className="text-primary text-sm mb-4">Email resent successfully!</p>
         )}
 
+        {error && <p role="alert" className="text-sm mb-4 text-red-600">{error}</p>}
         <button
           onClick={resend}
-          disabled={cooldown > 0}
+          disabled={cooldown > 0 || sending}
           className="text-sm text-primary hover:text-primary-dark disabled:text-gray-400 disabled:cursor-not-allowed transition-colors font-medium"
         >
-          {cooldown > 0 ? `Resend in ${cooldown}s` : 'Resend email'}
+          {sending ? 'Sending…' : cooldown > 0 ? `Resend in ${cooldown}s` : 'Resend email'}
         </button>
       </div>
     </div>

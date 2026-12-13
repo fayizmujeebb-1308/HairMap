@@ -43,3 +43,10 @@ audit-verification/sql-runtime/
 *.jks
 *.keystore
 /android/key.properties
+
+# Private local test evidence, device captures and chat diagnostics
+/audit-verification/
+/android-verification/
+/billing-verification/
+/theme-verification/
+/chat-log-*.json

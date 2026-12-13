@@ -1,5 +1,33 @@
 # Play Console declarations — review before submission
 
+## Current technical evidence — 13 December 2026
+
+This section supersedes the historical deployment/version statements below. It prepares the remaining form work; no new declaration or agreement was submitted.
+
+- Console currently confirms internal version 9 / 1.0.7 active, available to testers and Not reviewed. Listing text, icon and feature graphic are saved; phone screenshots are absent.
+- AI consent, tracking-only prompts and private photo storage are deployed. Both AI endpoints require same-origin requests, explicit sharing confirmation and current database Pro status. No new real AI request or private photo transmission was made during this audit.
+- Photo summaries send at most six owned photos through five-minute signed URLs, their date/angle labels and aggregate photo/routine-entry counts. No profile name, classifications, treatment names or notes are added to that prompt. Chat sends the user's messages/recent conversation; a user may type personal information themselves.
+- Supabase stores account/profile information, optional tracking preferences, routines, completion/skip/note entries, progress photos, AI results, push subscriptions and billing identifiers/entitlements. RLS is enabled on public tables; photo storage is private. This does not verify provider retention or backups.
+- Collage preparation is local: selected images are processed into a JPEG and saved in account-scoped IndexedDB with a seven-day expiry checked when reopened. Separate progress-photo uploads go to Supabase. Native saving writes the requested JPEG to Pictures/HairMap; it does not scan the Gallery.
+- Android uses Google Play, web uses Paddle. HairMap processes receipt/subscription identifiers and account entitlements; it does not collect full card details through its own forms.
+- Resend reminder email can contain the saved routine name and first name. Upstash schedules the authenticated reminder worker. There is no verified Resend domain, so general-user delivery must not be claimed ready.
+- Public account-deletion instructions exist. The authenticated deletion handler requires the owned email plus DELETE, removes owned stored photos and requests Auth deletion. Synthetic handler tests cover failures; no live user was deleted during this audit. Deleting HairMap does not cancel provider subscriptions.
+- Reviewed native manifest requests INTERNET and the merged build adds Google Play Billing. No advertising SDK was found in the reviewed dependency/integration list. Operational hosting/SDK logs still require provider-specific review; absence of an ad SDK is not a declaration of zero data collection.
+
+### Remaining Data safety review
+
+| Topic in the form | Implementation evidence | Remaining verification |
+| --- | --- | --- |
+| Personal information / identifiers | Email, account ID, optional name/country/profile fields | Match each field to the current form categories and required/optional wording |
+| Health information | User-entered routines, side-effect notes, self-selected stage and tracking records | Include optional health-related fields; do not describe the app as collecting no health data |
+| Photos / user content | Cloud progress-photo uploads and optional AI photo sharing | Distinguish local-only collage preparation from uploads and provider processing |
+| Messages / other user content | Optional coach conversation sent to OpenRouter | Check upstream model-provider processing/retention terms before choosing sharing exceptions |
+| Purchase history / identifiers | Verified Play/Paddle subscriptions linked to an account | Review both provider integrations and billing-record retention |
+| App diagnostics / device identifiers | Hosting requests/errors and SDK/service operation | Check provider settings; code review alone cannot certify every collected field |
+| Deletion / security practices | In-app flow, public request instructions, HTTPS and private storage | Final deployed synthetic-account deletion acceptance plus backup/log retention review |
+
+Google's form distinguishes collection from sharing and has a service-provider exception; do not assume every integration qualifies without checking its actual terms. Off-device data processed only briefly still needs consideration in the form. See [Google's Data safety guidance](https://support.google.com/googleplay/android-developer/answer/10787469). Apps offering account creation need both in-app and external deletion paths; see [Google's account-deletion requirements](https://support.google.com/googleplay/android-developer/answer/13327111). These are review criteria, not a certification that the current form is complete.
+
 ## Health classification saved — 9 December 2026
 
 Saved Medication and treatment management plus Other. Other description: "Personal hair-care progress photos, routine logs and reminders, and informational AI summaries of user-selected records. The app does not diagnose conditions, prescribe treatment or provide clinical decision support." No medical-device/clinical-support category selected. Console reports no additional regional requirements currently needed and Dashboard shows 6/12 setup tasks. Not sent for review; recheck final deployment against these statements before submission. Content rating requires explicit IARC agreement acceptance.

@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useRef } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
@@ -39,6 +39,7 @@ export default function LoginPage() {
   const [showPw, setShowPw] = useState(false)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
+  const busy = useRef(false)
   const [focusedField, setFocusedField] = useState<string | null>(null)
 
   useEffect(() => {
@@ -49,9 +50,12 @@ export default function LoginPage() {
 
   async function handleLogin(e: React.FormEvent) {
     e.preventDefault()
+    if (busy.current) return
+    busy.current = true
     setLoading(true)
     setError('')
 
+    try {
     const supabase = createClient()
     const { data, error } = await supabase.auth.signInWithPassword({ email, password })
 
@@ -82,9 +86,13 @@ export default function LoginPage() {
 
     router.push('/dashboard?intro=1')
     router.refresh()
+    } catch { setError('Sign-in could not finish. Please check your connection and try again.') }
+    finally { busy.current = false; setLoading(false) }
   }
 
   async function handleGoogle() {
+    if (busy.current) return
+    busy.current = true
     setLoading(true)
     setError('')
     try {
@@ -94,7 +102,7 @@ export default function LoginPage() {
     } catch (failure) {
       setError(failure instanceof Error ? failure.message : 'Google sign-in is unavailable. Please try again.')
       setLoading(false)
-    }
+    } finally { busy.current = false }
   }
 
   return (
@@ -104,16 +112,16 @@ export default function LoginPage() {
         <p className="text-gray-500 text-sm mb-8">Sign in to your HairMap account</p>
 
         {error && (
-          <div className="bg-red-50 border border-red-200 text-red-700 text-sm px-4 py-3 rounded-xl mb-6" style={{ borderWidth: '0.5px' }}>
+          <div role="alert" className="bg-red-50 border border-red-200 text-red-700 text-sm px-4 py-3 rounded-xl mb-6" style={{ borderWidth: '0.5px' }}>
             {error}
           </div>
         )}
 
         <form method="post" onSubmit={handleLogin} className="space-y-4">
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1.5">Email</label>
+            <label htmlFor="login-email" className="block text-sm font-medium text-gray-700 mb-1.5">Email</label>
             <input
-              type="email"
+              type="email" id="login-email" name="email" autoComplete="email"
               value={email}
               onChange={e => setEmail(e.target.value)}
               required
@@ -126,14 +134,14 @@ export default function LoginPage() {
 
           <div>
             <div className="flex items-center justify-between mb-1.5">
-              <label className="block text-sm font-medium text-gray-700">Password</label>
+              <label htmlFor="login-password" className="block text-sm font-medium text-gray-700">Password</label>
               <Link href="/forgot-password" className="text-xs" style={{ color: '#059669' }}>
                 Forgot password?
               </Link>
             </div>
             <div className="relative">
               <input
-                type={showPw ? 'text' : 'password'}
+                type={showPw ? 'text' : 'password'} id="login-password" name="password" autoComplete="current-password"
                 value={password}
                 onChange={e => setPassword(e.target.value)}
                 required
@@ -142,7 +150,7 @@ export default function LoginPage() {
                 onBlur={() => setFocusedField(null)}
                 placeholder="••••••••"
               />
-              <button type="button" onClick={() => setShowPw(v => !v)}
+              <button type="button" aria-label={showPw ? 'Hide password' : 'Show password'} aria-pressed={showPw} onClick={() => setShowPw(v => !v)}
                 className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 active:text-gray-600">
                 {showPw
                   ? <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21" /></svg>
