@@ -26,7 +26,8 @@ export default function PhotoSlot({ angle, label, desc, photoUrl: initialUrl, ph
   const pending = preparing || uploadPending
   const [error, setError]     = useState('')
   const [preview, setPreview] = useState(false)
-  const [imageFailed, setImageFailed] = useState(false)
+  const [failedPreviewUrl, setFailedPreviewUrl] = useState<string | null>(null)
+  const imageFailed = Boolean(url && failedPreviewUrl === url)
   const [refreshing, reload] = useTransition()
   const inputRef              = useRef<HTMLInputElement>(null)
   const objectUrlRef = useRef<string | null>(null)
@@ -41,7 +42,7 @@ export default function PhotoSlot({ angle, label, desc, photoUrl: initialUrl, ph
     return () => { dialog?.close(); trigger?.focus() }
   }, [preview, url, photoId])
   useEffect(() => {
-    if (!busy.current) { setUrl(initialUrl); setPhotoId(initialPhotoId); setImageFailed(false) }
+    if (!busy.current) { setUrl(initialUrl); setPhotoId(initialPhotoId); setFailedPreviewUrl(null) }
   }, [initialUrl, initialPhotoId])
   useEffect(() => () => { if (objectUrlRef.current) URL.revokeObjectURL(objectUrlRef.current) }, [])
 
@@ -49,7 +50,7 @@ export default function PhotoSlot({ angle, label, desc, photoUrl: initialUrl, ph
     if (busy.current) return
     busy.current = true
     setPreparing(true)
-    setImageFailed(false)
+    setFailedPreviewUrl(null)
     setError('')
     const previousUrl = url
     try {
@@ -67,6 +68,7 @@ export default function PhotoSlot({ angle, label, desc, photoUrl: initialUrl, ph
       const res = await uploadPhoto(fd)
       if (res.photoId) {
         setPhotoId(res.photoId)
+        setFailedPreviewUrl(null)
         setUrl(res.url ?? null)
         if (res.error) setError(res.error)
         router.refresh()
@@ -144,7 +146,7 @@ export default function PhotoSlot({ angle, label, desc, photoUrl: initialUrl, ph
             <span className="sr-only">Add or replace {label.toLowerCase()} photo</span>
           </button>
           {url && !imageFailed ? (
-            <Image src={url} alt={label} fill className="object-cover" sizes="50vw" unoptimized onError={() => setImageFailed(true)} />
+            <Image key={url} src={url} alt={label} fill className="object-cover" sizes="50vw" unoptimized onError={() => setFailedPreviewUrl(url)} />
           ) : unavailable ? previewRecovery : (
             <div className="absolute inset-0 flex flex-col items-center justify-center gap-2">
               <div className="w-12 h-12 rounded-2xl bg-gray-100 flex items-center justify-center">
@@ -245,7 +247,7 @@ export default function PhotoSlot({ angle, label, desc, photoUrl: initialUrl, ph
           </button>
           </div>
           <div className="relative w-full max-w-sm aspect-square rounded-2xl overflow-hidden" onClick={e => e.stopPropagation()}>
-            {url && !imageFailed ? <Image src={url} alt={label} fill className="object-cover" sizes="90vw" unoptimized onError={() => setImageFailed(true)} /> : previewRecovery}
+            {url && !imageFailed ? <Image key={url} src={url} alt={label} fill className="object-cover" sizes="90vw" unoptimized onError={() => setFailedPreviewUrl(url)} /> : previewRecovery}
           </div>
           {unavailable && <p className="mt-3 text-xs" style={{ color: 'var(--text-secondary)' }}>Your saved record stays in your journal.</p>}
           <button type="button" disabled={pending || removing}
