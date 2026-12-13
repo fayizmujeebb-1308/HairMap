@@ -29,6 +29,7 @@ async function main(){
   const {html,calls}=await renderPaidScreen(route)
   assert.equal(calls.filter(c=>c.rpc==='hairmap_activity_overview').length,1)
   assert(!/NaN|undefined|\-36 more/.test(html));assert(html.includes('401'))
+  if(route==='dashboard')assert.match(html,/>401<\/p><p[^>]*>Days logged<\/p>/,'Home must show all-time days, not its 63-day calendar window')
   if(route==='progress')assert(html.includes('150001'))
   if(route==='streak'){assert(html.includes('Milestone reached'));assert(!html.includes('real results begin'));assert(html.includes('Your record keeps growing.'))}
   const empty=await renderPaidScreen(route,{empty:true});assert(!/NaN|undefined/.test(empty.html))

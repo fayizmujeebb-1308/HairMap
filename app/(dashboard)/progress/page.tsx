@@ -177,7 +177,7 @@ async function ProgressPage() {
       {/* ── 8-week bar chart ── */}
       <div className="px-5 py-4 " style={glassCard}>
         <p className="text-xs font-semibold text-gray-700 mb-4">Weekly logging</p>
-        <div className="flex items-end gap-1.5 h-24">
+        <div className="flex items-end gap-1.5 pt-5">
           {weeklyData.map((w, i) => {
             const isLast = i === weeklyData.length - 1
             const height = Math.max(4, (w.pct / 100) * 96)
@@ -185,7 +185,7 @@ async function ProgressPage() {
               <div key={i} className="flex-1 flex flex-col items-center gap-1">
                 <div className="w-full relative flex items-end" style={{ height: 96 }}>
                   <div
-                    className="w-full rounded-t-lg transition-all duration-700"
+                    className="w-full rounded-t-lg motion-safe:transition-all motion-safe:duration-700"
                     style={{
                       height,
                       background: isLast

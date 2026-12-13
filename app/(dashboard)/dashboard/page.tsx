@@ -42,7 +42,6 @@ async function DashboardPage() {
   if (stackError) throw new Error('Your routines could not be loaded.')
 
   const today = activity.today
-  const logDates = activity.recentDays
   const streak = activity.currentStreak
   const scheduled = (stack ?? []).filter(item => routineDueOnDay(item, today))
   const treatmentCount = scheduled.length
@@ -212,7 +211,7 @@ async function DashboardPage() {
       )}
 
       <section aria-label="Your tracking record" className="tracking-metrics grid grid-cols-3 py-2" style={{borderColor:'var(--bg-card-border)'}}>
-        {[{label:'Days logged',value:logDates.size},{label:'Routine items',value:treatmentCount},{label:'Saved photos',value:photos.reduce((total, photo) => total + photo.count, 0)}].map(metric => <div key={metric.label} className="px-3 first:pl-0" style={{borderColor:'var(--bg-card-border)'}}><p className="text-2xl font-semibold text-gray-900">{metric.value}</p><p className="text-xs text-gray-500 mt-1">{metric.label}</p></div>)}
+        {[{label:'Days logged',value:activity.totalDays},{label:'Routine items',value:treatmentCount},{label:'Saved photos',value:photos.reduce((total, photo) => total + photo.count, 0)}].map(metric => <div key={metric.label} className="px-3 first:pl-0" style={{borderColor:'var(--bg-card-border)'}}><p className="text-2xl font-semibold text-gray-900">{metric.value}</p><p className="text-xs text-gray-500 mt-1">{metric.label}</p></div>)}
       </section>
 
       {/* ── Progress photos ── */}

@@ -55,14 +55,14 @@ const supabase = {
  })
 };
 function require(name) {
- if(name === './PlanContext') return {usePlan:()=>({isPro:false})};
+ if(name === './PlanContext') return {usePlan:()=>({isPro:true})};
  if(name === 'react') return React;
  if(name === '@/lib/supabase/client') return {createClient:()=>supabase};
- if(name === 'next/navigation') return {usePathname:()=>({dashboard:'/dashboard',photos:'/photos',log:'/log',account:'/account',assistant:'/coach'}[new URLSearchParams(location.search).get('screen')]||'/account'),useRouter:()=>({push:()=>{},replace:()=>{},refresh:()=>{}})};
+ if(name === 'next/navigation') return {useSearchParams:()=>new URLSearchParams(location.search),usePathname:()=>({dashboard:'/dashboard',photos:'/photos',log:'/log',account:'/account',assistant:'/coach'}[new URLSearchParams(location.search).get('screen')]||'/account'),useRouter:()=>({push:()=>{},replace:()=>{},refresh:()=>{}})};
  if(name === '@/app/actions/onboarding') return {finishOnboarding:async()=>({success:true}),completeIntro:async()=>({success:true})};
  if(name === 'next/image') return {__esModule:true,default:props=>{const {fill,unoptimized,priority,...rest}=props;return React.createElement('img',{...rest,style:{...rest.style,...(fill?{position:'absolute',width:'100%',height:'100%',objectFit:'cover'}:{})}})}};
  if(name === '@/app/actions/photos') return {uploadPhoto:async form=>{const file=form.get('file');document.getElementById('upload-status').textContent='Prepared '+file.size+' bytes as '+file.type;if(file.size>750*1024||file.type!=='image/jpeg')return {error:'Invalid prepared photo'};return {success:true,photoId:'fixture-new-photo',url:'/fixture-photo.svg'};},deletePhoto:async()=>{document.getElementById('upload-status').textContent='Test photo removed';return {success:true}}};
- if(name === 'next/link') return {__esModule:true,default:props=>React.createElement('a',{...props,onClick:e=>e.preventDefault()},props.children)};
+ if(name === 'next/link') return {__esModule:true,useLinkStatus:()=>({pending:false}),default:props=>React.createElement('a',{...props,onClick:e=>e.preventDefault()},props.children)};
  if(cache[name]) return cache[name].exports;
  const module={exports:{}};cache[name]=module;factories[name](require,module,module.exports);return module.exports;
 }
@@ -111,10 +111,10 @@ setTimeout(refreshStatus,100);
 `
 async function main() {
   const React = require('react')
-  const profile = { onboarding_completed:true, first_name:'Alex', created_at:'2026-11-01T00:00:00Z', norwood_stage:null }
+  const profile = { onboarding_completed:true, first_name:'Alex', created_at:'2026-11-01T00:00:00Z', norwood_stage:null, subscription_status:'pro' }
   const routines = [{id:'fixture-morning-evening',treatment_name:'Daily routine',treatment_type:'other',times_of_day:['morning','evening']},{id:'fixture-once',treatment_name:'Photo check-in',treatment_type:'other',times_of_day:['once']}]
   const logs = [{stack_item_id:routines[0].id,notes:'morning',taken_at:new Date().toISOString()},{stack_item_id:routines[1].id,notes:'once',taken_at:new Date().toISOString()}]
-  const client = {auth:{getUser:async()=>({data:{user:{id:'fixture-user'}}})},from:table=>{
+  const client = {rpc:async name=>({data:name==='hairmap_photo_overview'?[]:[{today:new Date().toISOString().slice(0,10),total_entries:2,total_days:1,current_streak:1,longest_streak:1,recent_days:[new Date().toISOString().slice(0,10)]}],error:null}),auth:{getUser:async()=>({data:{user:{id:'fixture-user'}}})},from:table=>{
     const rows = table==='treatment_stack'?routines:table==='treatment_logs'?logs:[]
     const query={select(_columns,options){this.head=options?.head;return this},eq(){return this},gte(){return this},order(){return this},limit(){return this},maybeSingle:async()=>({data:null,error:null}),single:async()=>({data:profile,error:null}),range:async()=>({data:rows,error:null}),then(resolve){return Promise.resolve({data:this.head?null:rows,count:rows.length,error:null}).then(resolve)}}
     return query
@@ -126,7 +126,7 @@ async function main() {
     const imports={
       react:React,'next/link':{__esModule:true,default:props=>React.createElement('a',props,props.children)},'next/image':{__esModule:true,default:({priority,...props})=>React.createElement('img',props)},
       'next/navigation':{redirect(){throw Error('Unexpected redirect in dashboard fixture')}},
-      '@/lib/supabase/server':{createClient:async()=>client},'@/lib/tracking-timezone':{getTrackingTimezone:async()=> 'UTC'},
+      '@/lib/billing/tracking-page':{withTrackingAccess:(_path,Page)=>Page},'@/lib/billing/plan-access':{getPlanAccess:async()=>({isPro:true})},'@/lib/supabase/server':{createClient:async()=>client,getRequestUser:async()=>({data:{user:{id:'fixture-user'}}}),getRequestProfile:async()=>({data:profile,error:null})},'@/lib/tracking-timezone':{getTrackingTimezone:async()=> 'UTC'},
       '@/lib/billing/native':{isNativeApp:()=>false,playBilling:{}},
       '@/app/components/BottomNav':{__esModule:true,default:()=>null},
       '@/app/components/PlanActions':{__esModule:true,default:()=>React.createElement('div',{className:'space-y-3 mt-5'},React.createElement('button',{className:'plan-action-button'},'Restore purchases'),React.createElement('button',{className:'plan-action-button'},'Manage subscription'))},
@@ -143,7 +143,8 @@ async function main() {
   }
   const dashboardMarkup=require('react-dom/server').renderToString(await serverModule('app/(dashboard)/dashboard/page.tsx').default())
   const screens={dashboard:dashboardMarkup}
-  for(const page of ['log','account','photos']) screens[page]=require('react-dom/server').renderToString(await serverModule('app/(dashboard)/'+page+'/page.tsx').default())
+  for(const page of ['dashboard','log','progress','streak']) screens[page]=(await require('./test-paid-screens.cjs').renderPaidScreen(page)).html
+  for(const page of ['account','photos']) screens[page]=require('react-dom/server').renderToString(await serverModule('app/(dashboard)/'+page+'/page.tsx').default())
   screens.assistant=require('react-dom/server').renderToString(React.createElement(serverModule('app/components/CoachPaywall.tsx').default))
   screens.upgrade=require('react-dom/server').renderToString(React.createElement(serverModule('app/upgrade/UpgradeClient.tsx').default,{userEmail:'',userId:'fixture-user',priceIdMonthly:'',priceIdYearly:'',paddleAccount:null}))
   screens.plan=require('react-dom/server').renderToString(await serverModule('app/(dashboard)/account/plan/page.tsx').default())

@@ -1,33 +1,36 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# HairMap
 
-## Getting Started
+Hair-care routine tracking and a private progress-photo record, with optional tracking summaries. HairMap does not diagnose hair loss, prescribe medication or predict hair growth.
 
-First, run the development server:
+Production web app: https://hair-map.vercel.app. Android package: com.hairmap.app2. Current native release: version 9 / 1.0.7 in Play internal testing. Public launch remains gated by provider verification, final device acceptance, store declarations/screenshots and closed testing. See [the current seven-step checklist](RELEASE-CHECKLIST.md) and [pending work/evidence](PENDING.md). Historical release notes are in RELEASE-HISTORY.md.
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+## Product behavior
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Seven welcome questions establish useful tracking preferences. Unpaid users see a subscription offer, can prepare a real local photo collage/date summary and see a partial preview, then unlock the saved result after a verified purchase. You and My Plan remain available to every signed-in user. Returning users see a named welcome when a name is available. Themes use restrained green accents, a softly animated welcome and reduced-motion support.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Monthly and yearly plans lead; weekly is under More plans. Android checkout, restore and management use Google Play Billing. Web checkout/management use Paddle. Provider receipts are verified server-side before granting Pro. The web catalog exists, but Paddle business verification is still pending; do not assume live selling is approved.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Local development
 
-## Learn More
+Use Node.js 24 and npm. Install the lockfile dependencies with npm ci, configure the matching authorized development environment, then run npm run dev. Production validation is npm run build; npm run lint checks source linting. Never commit environment secrets or use production private data in fixtures.
 
-To learn more about Next.js, take a look at the following resources:
+Tests live in scripts/. Important focused checks include test-startup-redirect.cjs (requires a current production build), test-paid-screens.cjs, test-photo-flows.cjs, test-ai-boundaries.cjs, test-session-scheduler-security.cjs and test-chat-recovery.cjs. The PostgreSQL fixture tests use the existing isolated PGlite installation in audit-verification/sql-runtime; they never stress production. scripts/theme-preview.cjs serves real screen markup/styles with explicitly fictional records and disabled cloud writes. It is design QA, not a substitute for phone testing or genuine Play Store screenshots.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Database and authorization
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Supabase provides Auth, Postgres and private photo storage. Protected pages/actions/APIs verify identity and plan status; database RLS enforces ownership. Public browser keys are not service credentials. Service-only billing/reminder functions must never be granted to ordinary clients.
+
+SQL files in supabase/ are reviewed migrations and verification scripts, not a command to apply every file alphabetically. Check the target project's migration history and prerequisites. Production already includes release safety, billing protections and compact photo/activity overview functions. Activity summaries preserve all-time counts and streaks while returning at most 63 calendar dates. The owner_policy_performance.sql cleanup remains UNAPPLIED after provider confirmation expired on 13 December; isolated permissions tests pass, but it needs the normal reviewed migration flow.
+
+Routine schedules support morning/midday/evening, weekdays and future starts. Optional as-needed entries are manual and have no scheduled reminders. Keep the progress-photo bucket private and owner-check paths before signing URLs.
+
+## Providers and deployment
+
+Production is on Vercel. Deploy only tested matching source with the production environment; do not promote a preview whose billing configuration differs. Google Play verification uses production Google workload identity; keep GCP and billing credentials server-side. Supported product IDs are hairmap_pro_monthly, hairmap_pro_yearly and hairmap_pro_weekly. Regional Android prices come from Play, never a client-side hardcoded entitlement.
+
+Paddle price IDs/client tokens and server webhook/API settings must match the intended environment and reviewed catalog. Webhook signatures use exact bounded raw bytes; stale subscription events must not override newer state. Google subscriptions refresh through the protected daily cron endpoint. Keep its secret private.
+
+Resend general-user delivery still requires a verified domain. Preserve the existing single active reminder schedule and owner/test-sender behavior; do not create a second scheduler. Supabase password minimum is 8, but email confirmation remains disabled pending reliable SMTP. Free-plan backup and leaked-password-screening limitations remain public-launch gates for an approved recovery/security plan.
 
 ## Android release signing
 
@@ -41,31 +44,3 @@ The release bundle is signed with the existing upload keystore at `android/hairm
 Then run `android/gradlew.bat bundleRelease` from the `android` directory. Keep a secure backup of the keystore and use the upload certificate already registered in Play Console.
 
 The Play listing draft and generated feature graphic are in `play-store-assets/`. Capture current in-app screenshots during device testing before completing the store listing.
-
-## Android subscription billing
-
-Release safety: the current local code requires `supabase/release_safety.sql` after the base SQL migrations and before deployment. This includes `treatment_logs.entry_kind` and `record_routine_entry` for note separation and retry-safe routine logging. See REPAIRS-2026-12-06.md for the tested changes and remaining production gates. Use Node.js 22 or newer (production is configured for Node 24). The Capacitor archive dependency is pinned to patched tar 8.1.3; extraction of all five bundled templates is tested. ESLint 9 uses eslint.config.mjs. A future framework/toolchain upgrade remains separate from these security fixes.
-
-The latest migration also adds `treatment_stack.weekly_day`, enables midday logging, enforces scheduled weekdays/start dates and keeps the progress-photo bucket private. Before deployment, use `supabase/verify_release_security.sql` for a read-only metadata audit and review its results. As-needed routines are optional manual entries, limited to one per routine/day; they do not have scheduled reminders.
-
-The web app continues to use Paddle. The Android app uses Google Play Billing for the `hairmap_pro_monthly` and `hairmap_pro_yearly` subscription products. Create those two subscription products and active base plans in Play Console, with the exact product IDs, before making purchases available. Prices are loaded from Google Play so regional pricing is accurate.
-
-Before deploying the web backend:
-
-1. Run `supabase/google_play_billing.sql` in the Supabase SQL Editor.
-2. Enable the Google Play Developer API and grant a service account access to this Play Console app with permissions to read and manage subscriptions.
-3. Configure Vercel OIDC Workload Identity Federation in Google Cloud, and grant the Vercel production identity the `Workload Identity User` role on that service account. This avoids creating a long-lived service-account JSON key.
-4. Add `GCP_PROJECT_NUMBER`, `GCP_WORKLOAD_IDENTITY_POOL_ID`, `GCP_WORKLOAD_IDENTITY_POOL_PROVIDER_ID`, and `GCP_SERVICE_ACCOUNT_EMAIL` as Vercel server environment variables. Keep them server-side; never use `NEXT_PUBLIC_` variables.
-5. Deploy the backend, then build and upload a new Android bundle. Google requires the app listing/product setup and a Play-distributed build before live billing products can be fully enabled.
-
-The SQL migration also blocks users from changing subscription status or billing identifiers directly in their own profile. Run it before deployment. Configure `NEXT_PUBLIC_PADDLE_PRICE_ID_MONTHLY` and `NEXT_PUBLIC_PADDLE_PRICE_ID_YEARLY` in Vercel as well; the web Paddle webhook now grants Pro only for those configured prices and ignores old, out-of-order subscription events.
-
-Purchases are verified server-side against the Google Play Developer API before Pro is granted. To test real purchase flows, the app must be installed from a Play test track and the tester must be configured in Play Console. Existing web subscriptions remain Paddle subscriptions; users manage and cancel Android subscriptions in Google Play.
-
-Vercel runs a daily subscription refresh at `/api/cron/google-play` using `CRON_SECRET`; it checks subscriptions nearing expiry and removes Pro access after Google reports that they have expired. Keep Vercel Cron enabled for the project.
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
