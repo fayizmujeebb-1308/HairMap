@@ -4,7 +4,7 @@ Updated 13 December 2026. This is the current seven-step reference. Older observ
 
 ## 1. Reconcile code and releases — deployed, acceptance still open
 
-- Web production: https://hair-map.vercel.app. Latest verified application: commit 07dffe5e9becc0628b3a6e9fe7e2e7d01953d77d, production deployment dpl_GH91CRzcAyaPrs6MSWic5vWASFJY, READY. Documentation/test-only commits may follow without a production rebuild.
+- Web production: https://hair-map.vercel.app. Latest verified application: commit 95c478df253f449b03bcf643ad298eb8b70e4bb5, production deployment dpl_EmosXtDW24Er1yy4aJSim2dNeWn8, READY. Documentation/test-only commits may follow without a production rebuild.
 - Android: com.hairmap.app2, version code 9 / 1.0.7, uploaded to internal testing. Any subsequent native upload must use an unused code above 9. Source version alone does not validate an existing bundle.
 - Compact photo/activity summaries and the activity index are applied in production. Large routine histories are tested with isolated synthetic data, not private production records.
 - Startup has improved in sampled phone checks, but these are not controlled speed benchmarks. The final direct check detects the OnePlus, but it is asleep on the lock screen; latest paid-feature/device acceptance is still open.
