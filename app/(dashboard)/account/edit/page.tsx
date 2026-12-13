@@ -13,11 +13,12 @@ export default async function EditProfilePage() {
   const { data: { user } } = await getRequestUser()
   if (!user) redirect('/login')
 
-  const { data: p } = await supabase
+  const { data: p, error: profileError } = await supabase
     .from('profiles')
-    .select('*')
+    .select('first_name, last_name, gender, country, ethnicity, norwood_stage, treatment_status')
     .eq('user_id', user.id)
     .single()
+  if (profileError || !p) throw new Error('Your profile could not be loaded. Please try again.')
 
   return (
     <div className="space-y-5">

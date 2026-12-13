@@ -4,7 +4,7 @@ Updated 13 December 2026. This is the current seven-step reference. Older observ
 
 ## 1. Reconcile code and releases — deployed, acceptance still open
 
-- Web production: https://hair-map.vercel.app. Latest verified deployment before final visual corrections: application commit 7936355d5bfd7117571c7f0a5baa2774f3785b02, deployment dpl_GptRJPwxjnfWibyn8NFCPkBtQ9ka, READY.
+- Web production: https://hair-map.vercel.app. Latest verified count/chart correction: application commit 1cbfa967789778d76505054f8261015a7529f071, deployment dpl_DiyUcfdXT5DsS4BZX86FfBqHpVB8, READY. A subsequent profile-load guard is being deployed; consult the latest PENDING.md entry.
 - Android: com.hairmap.app2, version code 9 / 1.0.7, uploaded to internal testing. Any subsequent native upload must use an unused code above 9. Source version alone does not validate an existing bundle.
 - Compact photo/activity summaries and the activity index are applied in production. Large routine histories are tested with isolated synthetic data, not private production records.
 - Startup has improved in sampled phone checks, but these are not controlled speed benchmarks. The phone disconnected during the 13 December continuation; latest paid-feature/device acceptance is still open.
