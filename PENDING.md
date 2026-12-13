@@ -1,4 +1,12 @@
-# HairMap pending work — 11 December 2026
+# HairMap pending work — 13 December 2026
+
+## Latest startup fixes — 13 December 2026
+
+Production deployment dpl_FvBXdsWzpyP1jVL2JyVfn6YVhL8s is READY at hair-map.vercel.app, application commit 915746302a4b1b7e10eeb35dbd824741f7343ccb. Removed the global loading boundary so authenticated launch can return a normal HTTP 307 before rendering; the real local Next production-server integration test verifies the redirect and guest landing with synthetic auth. Kept feature-specific preparation/result loading feedback. Service worker v4 preloads only offline/manifest resources, skips CacheStorage for dynamic/RSC/API/framework requests, and retains offline navigation and safe notification behavior. Build, TypeScript/lint, service-worker and actual startup-redirect tests pass.
+
+The preceding fixes stream optional analysis separately from Photos and use Supabase getClaims in middleware (verified ES256 signature/expiry and cached public keys), while pages/APIs retain fresh getUser checks and database-backed entitlements. Actual SDK tests cover forged/expired tokens, legacy verification fallback and expired-session refresh/persistence. The attempted middleware region pin was ineffective on Vercel and was removed; it is not counted as a speed improvement.
+
+Final phone timing remains unresolved. On 13 December the OnePlus was USB-connected and awake, but the computer-control tool repeatedly returned "window is minimized" for Android Studio even after the user restored it, inventory refresh and a session reset. No fresh controlled cold launch or final UI verification was completed. Read-only counters (27 frames, 9 janky, p95 125ms) are an uncontrolled small sample and do not prove improvement. A public HEAD request to /sw.js returned HTTP 200. The logged-out route checks advanced through /, /dashboard, /photos, /prepare and /result before the final /sw.js body request timed out; a complete fresh smoke run was not obtained. Post-release runtime-log retrieval encountered a connector transport failure. Do not declare overall startup performance fixed from this evidence. Earlier phone observations below are historical.
 
 ## Photo-history scaling and entry loading — 11 December 2026
 
