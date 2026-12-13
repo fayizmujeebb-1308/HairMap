@@ -20,7 +20,7 @@ async function main(){
  user=null;await assert.rejects(page({}),/REDIRECT:\/login/)
  user={id:'fixture'};authError={};await assert.rejects(page({}),/REDIRECT:\/login/)
  const edge={exports:{}};let cookieWrites=[]
- vm.runInNewContext(compile('middleware.ts'),{module:edge,exports:edge.exports,URL,process:{env:{}},require:name=>name==='next/server'?{NextResponse:{next:()=>({cookies:{set:()=>{},getAll:()=>cookieWrites}}),redirect:url=>({url:String(url),cookies:{set:()=>{}}})}}:name==='@/lib/supabase/config'?{AUTH_STORAGE_KEY:'fixture'}:name==='@/lib/supabase/performance'?{timedSupabaseFetch:()=>()=>{throw Error('Network')}}:{createServerClient:()=>({auth:{getClaims:async()=>({data:{claims:user?{sub:user.id}:null},error:null})},from:()=>{throw Error('Redundant cross-region profile lookup')}})}})
+ vm.runInNewContext(compile('middleware.ts'),{module:edge,exports:edge.exports,URL,process:{env:{}},require:name=>name==='next/server'?{NextResponse:{next:()=>({cookies:{set:()=>{},getAll:()=>cookieWrites}}),redirect:url=>({url:String(url),cookies:{set:()=>{}}})}}:name==='@/lib/supabase/config'?{AUTH_STORAGE_KEY:'fixture'}:name==='@/lib/supabase/performance'?{timedSupabaseFetch:()=>()=>{throw Error('Network')}}:{createServerClient:()=>({auth:{getSession:async()=>({data:{session:user?{user}:null},error:null})},from:()=>{throw Error('Redundant cross-region profile lookup')}})}})
  for(const path of ['/photos','/account/plan','/onboarding']){
   const url=new URL('https://fixture.invalid'+path),request={url:String(url),nextUrl:{pathname:path,clone:()=>new URL(url)},cookies:{getAll:()=>[],set(){}}}
   user={id:'fixture'};assert.equal((await edge.exports.middleware(request)).url,undefined)

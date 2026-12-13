@@ -8,7 +8,9 @@ export default function ServiceWorkerRegistrar() {
     if (Capacitor.isNativePlatform()) {
       // Routing only, never identity or entitlement. Keep normal web landing pages.
       try {
-        document.cookie = 'hairmap-app-launch=1; Path=/; Max-Age=31536000; SameSite=Lax; Secure'
+        if (!document.cookie.split('; ').some(value => value.startsWith('hairmap-app-launch='))) {
+          document.cookie = 'hairmap-app-launch=1; Path=/; Max-Age=31536000; SameSite=Lax; Secure'
+        }
       } catch { /* Normal authenticated routing still works if cookies are blocked. */ }
     }
     if ('serviceWorker' in navigator) {

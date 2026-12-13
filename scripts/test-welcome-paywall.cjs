@@ -7,7 +7,7 @@ function matches(tree,predicate){const found=[];function visit(node){if(!React.i
   const questionsModule={exports:{}};vm.runInNewContext(compile('lib/onboarding.ts'),{module:questionsModule,exports:questionsModule.exports})
   const questions=questionsModule.exports.INTRO_QUESTIONS
   const mocks={'react':{...React,useState:initial=>{const index=hook++;if(!(index in values))values[index]=initial;return [values[index],next=>{values[index]=typeof next==='function'?next(values[index]):next}]}},'next/navigation':{useRouter:()=>({replace:value=>{destination=value},refresh:()=>{}})},'next/link':{__esModule:true,default:()=>null},'next/image':{__esModule:true,default:()=>null},'@/lib/onboarding':questionsModule.exports,'@/app/actions/onboarding':{completeIntro:async answers=>{saved=answers;return fail?{error:'Temporary save failure'}:{success:true}}}}
-  vm.runInNewContext(compile('app/onboarding/page.tsx'),{module,exports:module.exports,React,require:name=>mocks[name]||require(name)})
+  vm.runInNewContext(compile('app/onboarding/OnboardingClient.tsx'),{module,exports:module.exports,React,require:name=>mocks[name]||require(name)})
   function render(){hook=0;return module.exports.default()}
   for(let i=0;i<7;i++){
    let tree=render();assert.equal(matches(tree,n=>n.type==='h1')[0].props.children,questions[i].title)

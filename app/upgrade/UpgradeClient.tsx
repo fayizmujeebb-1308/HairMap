@@ -57,6 +57,9 @@ export default function UpgradeClient({ userEmail, userId, priceIdMonthly, price
     setNative(inNativeApp)
     setPlatformReady(true)
     if (inNativeApp) {
+      try {
+        document.cookie = 'hairmap-app-launch=paywall; Path=/; Max-Age=31536000; SameSite=Lax; Secure'
+      } catch { /* The ordinary verified launch flow remains available. */ }
       let alive = true
       let purchaseListener: { remove: () => Promise<void> } | undefined
       let errorListener: { remove: () => Promise<void> } | undefined

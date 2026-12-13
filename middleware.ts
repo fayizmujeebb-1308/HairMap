@@ -7,7 +7,9 @@ export async function middleware(request: NextRequest) {
   // A non-secret native routing hint skips the public landing-page round trip.
   // It grants no access: /dashboard still verifies identity and plan below.
   if (request.nextUrl.pathname === '/') {
-    return request.cookies.get('hairmap-app-launch')?.value === '1'
+    const hint = request.cookies.get('hairmap-app-launch')?.value
+    if (hint === 'paywall') return NextResponse.redirect(new URL('/upgrade?from=%2Fdashboard&launch=1', request.url))
+    return hint === '1'
       ? NextResponse.redirect(new URL('/dashboard', request.url))
       : NextResponse.next({ request })
   }
@@ -39,12 +41,10 @@ export async function middleware(request: NextRequest) {
     }
   )
 
-  // Verify the signed JWT using Supabase's cached public keys. Unlike getSession,
-  // getClaims validates the signature/expiry and refreshes expired sessions.
-  // Server pages and APIs still use getUser for a fresh account check.
-  const { data: verified, error: claimsError } = await supabase.auth.getClaims()
-  const subject = !claimsError && verified?.claims?.sub
-  const user = typeof subject === 'string' && subject ? { id: subject } : null
+  // Refresh cookies here, but NEVER authorize from this unverified session.
+  // Every matched page has a regional getUser gate before rendering private
+  // content. This avoids fetching signing keys and then verifying again there.
+  const { data, error: sessionError } = await supabase.auth.getSession()
 
   const isProtected =
     request.nextUrl.pathname.startsWith('/dashboard') ||
@@ -57,7 +57,7 @@ export async function middleware(request: NextRequest) {
     request.nextUrl.pathname.startsWith('/learn') ||
     request.nextUrl.pathname.startsWith('/streak')
 
-  if (isProtected && !user) {
+  if (isProtected && (sessionError || !data?.session)) {
     const url = request.nextUrl.clone()
     url.pathname = '/login'
     const redirect = NextResponse.redirect(url)
@@ -66,8 +66,8 @@ export async function middleware(request: NextRequest) {
   }
 
   // Paid-page authorization runs in each regional Server Component, sharing
-  // its fresh profile read with the layout. Middleware only refreshes/verifies
-  // identity; do not add another cross-region profile lookup here.
+  // its fresh profile read with the layout. Middleware only refreshes cookies
+  // and redirects obvious guests; it is not an authorization boundary.
 
   return supabaseResponse
 }

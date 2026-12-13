@@ -24,7 +24,7 @@ const modules = {
   ThemePicker: compile('app/components/ThemePicker.tsx'),
   ThemeSync: compile('app/components/ThemeSync.tsx'),
   BottomNav: compile('app/components/BottomNav.tsx'),
-  Onboarding: compile('app/onboarding/page.tsx'),
+  Onboarding: compile('app/onboarding/OnboardingClient.tsx'),
   PhotoSlot: compile('app/components/PhotoSlot.tsx'),
   AIAnalysis: compile('app/components/AIAnalysis.tsx'),
   CoachChat: compile('app/components/CoachChat.tsx'),

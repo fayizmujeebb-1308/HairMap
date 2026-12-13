@@ -50,7 +50,7 @@ async function deliver({status='active',custom=binding,profileMode='user_id',exi
   return {result,lookups,updates}
 }
 async function main() {
-  for (const rawBody of [null, [], {event_type:42}, {event_type:'subscription.updated',data:[]}]) {
+  for (const rawBody of [null, [], 'x'.repeat(300000), {event_type:42}, {event_type:'subscription.updated',data:[]}]) {
     const invalid=await deliver({rawBody})
     assert.equal(invalid.result.status,400)
     assert.equal(invalid.updates.length,0)

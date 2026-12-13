@@ -30,7 +30,7 @@ const {createClient}=require('@supabase/supabase-js'),crypto=require('node:crypt
     if(String(input).includes('/.well-known/jwks.json'))return Response.json({keys:[jwk]})
     throw Error('Unexpected refresh verification request')
   }}})
-  const refreshed=await renewing.auth.getClaims();assert.equal(refreshed.error,null);assert.equal(refreshed.data.claims.sub,owner);assert.equal(refreshes,1);assert.match(saved,/synthetic-rotated-refresh/)
+  const refreshed=await renewing.auth.getSession();assert.equal(refreshed.error,null);assert.equal(refreshed.data.session.user.id,owner);assert.equal(refreshes,1);assert.match(saved,/synthetic-rotated-refresh/)
   await renewing.auth.stopAutoRefresh()
   console.log('Passed actual SDK ES256 verification, cached JWKS, zero remote user lookups for valid asymmetric tokens, forged/expired rejection, legacy server fallback and expired-session refresh/persistence. Synthetic keys and accounts only.')
 })().catch(e=>{console.error(e);process.exitCode=1})
