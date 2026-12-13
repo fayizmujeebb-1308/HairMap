@@ -1,5 +1,11 @@
 # HairMap pending work — 13 December 2026
 
+## Continuation — recoverable private photo previews
+
+PhotoSlot now handles expired/broken and missing signed preview URLs without making the saved record look absent. It keeps Saved status, offers an explicit Reload preview action through the existing owned server refresh, and keeps photo options/removal reachable. It never automatically uploads, deletes or repeatedly refreshes a failed image. New signed props clear the error state. Upload status now stays Saving until the record is saved, replacing the premature Done label on a temporary local preview. The recovery layout and dialog were checked with synthetic images in all three themes at phone widths including the actual two-column tile width on a 320px viewport. No private gallery was accessed or photo transmitted.
+
+Actual-component tests cover failed/missing URL state, manual refresh, preserved options, no upload/deletion and successful props recovery; existing owned photo/action regressions pass. TypeScript/lint and the production build pass. This is browser/component evidence, not physical Gallery acceptance. Deployment is being verified below.
+
 ## Continuation — reminder accuracy and sign-in resilience
 
 Removed the reminder worker's 366-entry history read and exact-streak email claim: that window could undercount a long history, especially with several logs per day. Reminder delivery retains the same schedule, owner/duplicate checks and neutral tracking text; exact streaks stay in the app's full-history summary. This saves one history query per due routine reminder. No live email was sent by the tests.

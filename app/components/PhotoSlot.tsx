@@ -26,20 +26,22 @@ export default function PhotoSlot({ angle, label, desc, photoUrl: initialUrl, ph
   const pending = preparing || uploadPending
   const [error, setError]     = useState('')
   const [preview, setPreview] = useState(false)
+  const [imageFailed, setImageFailed] = useState(false)
+  const [refreshing, reload] = useTransition()
   const inputRef              = useRef<HTMLInputElement>(null)
   const objectUrlRef = useRef<string | null>(null)
   const busy = useRef(false)
   const dialogRef = useRef<HTMLDialogElement>(null)
   const previewTriggerRef = useRef<HTMLButtonElement>(null)
   useEffect(() => {
-    if (!preview || !url) return
+    if (!preview || (!url && !photoId)) return
     const dialog = dialogRef.current
     const trigger = previewTriggerRef.current
     dialog?.showModal()
     return () => { dialog?.close(); trigger?.focus() }
-  }, [preview, url])
+  }, [preview, url, photoId])
   useEffect(() => {
-    if (!busy.current) { setUrl(initialUrl); setPhotoId(initialPhotoId) }
+    if (!busy.current) { setUrl(initialUrl); setPhotoId(initialPhotoId); setImageFailed(false) }
   }, [initialUrl, initialPhotoId])
   useEffect(() => () => { if (objectUrlRef.current) URL.revokeObjectURL(objectUrlRef.current) }, [])
 
@@ -47,6 +49,7 @@ export default function PhotoSlot({ angle, label, desc, photoUrl: initialUrl, ph
     if (busy.current) return
     busy.current = true
     setPreparing(true)
+    setImageFailed(false)
     setError('')
     const previousUrl = url
     try {
@@ -114,6 +117,15 @@ export default function PhotoSlot({ angle, label, desc, photoUrl: initialUrl, ph
     finally { setRemoving(false) }
   }
 
+  const unavailable = Boolean(url || photoId) && (!url || imageFailed)
+  const previewRecovery = <div className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-2 px-3 text-center" style={{ background: 'var(--bg-surface)' }}>
+    <p role="status" className="text-xs font-medium" style={{ color: 'var(--text-secondary)' }}>Preview unavailable</p>
+    <button type="button" aria-label={`Reload ${label.toLowerCase()} photo preview`} disabled={refreshing || pending} onClick={() => reload(() => router.refresh())}
+      className="min-h-[44px] rounded-lg px-3 text-xs font-semibold text-primary disabled:opacity-50">
+      {refreshing ? 'Reloading…' : 'Reload preview'}
+    </button>
+  </div>
+
   return (
     <>
       <div
@@ -131,9 +143,9 @@ export default function PhotoSlot({ angle, label, desc, photoUrl: initialUrl, ph
             className="absolute inset-0 z-10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-3px] focus-visible:outline-primary">
             <span className="sr-only">Add or replace {label.toLowerCase()} photo</span>
           </button>
-          {url ? (
-            <Image src={url} alt={label} fill className="object-cover" sizes="50vw" unoptimized />
-          ) : (
+          {url && !imageFailed ? (
+            <Image src={url} alt={label} fill className="object-cover" sizes="50vw" unoptimized onError={() => setImageFailed(true)} />
+          ) : unavailable ? previewRecovery : (
             <div className="absolute inset-0 flex flex-col items-center justify-center gap-2">
               <div className="w-12 h-12 rounded-2xl bg-gray-100 flex items-center justify-center">
                 <svg className="w-6 h-6 text-primary" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
@@ -156,12 +168,12 @@ export default function PhotoSlot({ angle, label, desc, photoUrl: initialUrl, ph
           )}
 
           {/* Uploaded — view full button */}
-          {url && !pending && (
+          {(url || photoId) && !pending && !unavailable && (
             <button
               ref={previewTriggerRef}
               aria-label={`Preview ${label.toLowerCase()} photo`}
               onClick={e => { e.stopPropagation(); setConfirmRemoval(false); setPreview(true) }}
-              className="absolute top-2 right-2 z-20 w-10 h-10 rounded-lg bg-black/40 flex items-center justify-center active:scale-90 transition-transform"
+              className="absolute top-2 right-2 z-30 w-10 h-10 rounded-lg bg-black/40 flex items-center justify-center active:scale-90 transition-transform"
             >
               <svg className="w-3.5 h-3.5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                 <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0zM10 7v3m0 0v3m0-3h3m-3 0H7" />
@@ -177,8 +189,14 @@ export default function PhotoSlot({ angle, label, desc, photoUrl: initialUrl, ph
               <p className="text-xs font-semibold text-gray-800">{label}</p>
               <p className="text-[10px] text-gray-400 mt-0.5">{desc}</p>
             </div>
-            {url
-              ? <span className="text-[10px] text-primary font-semibold">✓ Done</span>
+            {pending
+              ? <span className="text-[10px] text-primary font-medium">Saving…</span>
+              : photoId
+              ? unavailable ? <button ref={previewTriggerRef} type="button" aria-label={`Photo options for ${label.toLowerCase()}`}
+                  onClick={() => { setConfirmRemoval(false); setPreview(true) }}
+                  className="min-h-[44px] flex flex-col justify-center gap-1 text-[10px] text-primary font-semibold">
+                  <span>Saved</span><span className="underline">Options</span>
+                </button> : <span className="text-[10px] text-primary font-semibold">Saved</span>
               : <span className="text-[10px] text-primary font-medium">+ Add</span>
             }
           </div>
@@ -204,7 +222,7 @@ export default function PhotoSlot({ angle, label, desc, photoUrl: initialUrl, ph
       />
 
       {/* Lightbox preview */}
-      {preview && url && (
+      {preview && (url || photoId) && (
         <dialog
           ref={dialogRef}
           aria-label={`${label} photo preview`}
@@ -227,8 +245,12 @@ export default function PhotoSlot({ angle, label, desc, photoUrl: initialUrl, ph
           </button>
           </div>
           <div className="relative w-full max-w-sm aspect-square rounded-2xl overflow-hidden" onClick={e => e.stopPropagation()}>
-            <Image src={url} alt={label} fill className="object-cover" sizes="90vw" unoptimized />
+            {url && !imageFailed ? <Image src={url} alt={label} fill className="object-cover" sizes="90vw" unoptimized onError={() => setImageFailed(true)} /> : previewRecovery}
           </div>
+          {unavailable && <p className="mt-3 text-xs" style={{ color: 'var(--text-secondary)' }}>Your saved record stays in your journal.</p>}
+          <button type="button" disabled={pending || removing}
+            onClick={() => { dialogRef.current?.close(); setPreview(false); inputRef.current?.click() }}
+            className="mt-3 min-h-[44px] text-sm font-semibold text-primary">Add a new photo</button>
           {photoId && <div className="mt-4">
             {confirmRemoval ? <>
               <p className="text-sm leading-relaxed">Remove this photo from your account? This cannot be undone. Other photos stay in your history.</p>
