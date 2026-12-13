@@ -1,8 +1,7 @@
-const CACHE_NAME = 'hairmap-v3'
+const CACHE_NAME = 'hairmap-v4'
 const OFFLINE_URL = '/offline'
 
 const PRECACHE_URLS = [
-  '/',
   '/offline',
   '/manifest.json',
 ]
@@ -24,7 +23,8 @@ self.addEventListener('activate', event => {
 })
 
 self.addEventListener('fetch', event => {
-  if (event.request.method !== 'GET' || new URL(event.request.url).origin !== self.location.origin) return
+  const url = new URL(event.request.url)
+  if (event.request.method !== 'GET' || url.origin !== self.location.origin) return
   if (event.request.mode === 'navigate') {
     event.respondWith(
       fetch(event.request).catch(() =>
@@ -34,9 +34,11 @@ self.addEventListener('fetch', event => {
     return
   }
 
-  event.respondWith(
-    caches.match(event.request).then(cached => cached || fetch(event.request))
-  )
+  // RSC, API and framework assets use the browser's HTTP cache/network directly.
+  // They were never stored here, so a CacheStorage lookup only delayed them.
+  if (url.pathname === '/manifest.json' && !url.search) {
+    event.respondWith(caches.match(event.request).then(cached => cached || fetch(event.request)))
+  }
 })
 
 self.addEventListener('push', event => {

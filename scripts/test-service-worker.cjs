@@ -1,6 +1,6 @@
 const fs = require('node:fs'), vm = require('node:vm'), assert = require('node:assert/strict')
 async function main() {
-  const handlers = {}, removed = [], notices = [], opened = [], navigated = []
+  const handlers = {}, removed = [], notices = [], opened = [], navigated = [], precached = []
   let focused = 0, claimed = 0
   const context = {
     URL, fetch: async () => { throw Error('offline fixture') },
@@ -10,7 +10,7 @@ async function main() {
       { url: 'https://other.invalid/?next=https://fixture.invalid', focus: async () => { throw Error('Must not focus other origins') } },
       { url: 'https://fixture.invalid/dashboard', navigate: async url => { navigated.push(url) }, focus: async () => { focused++ } },
     ], openWindow: async url => { opened.push(url) } },
-    caches: { keys: async () => ['hairmap-v2', 'hairmap-v3', 'unrelated-app-cache'], delete: async name => { removed.push(name) }, match: async () => new Response('offline fixture') },
+    caches: { open: async () => ({addAll:async urls=>precached.push(...urls)}), keys: async () => ['hairmap-v2', 'hairmap-v3', 'hairmap-v4', 'unrelated-app-cache'], delete: async name => { removed.push(name) }, match: async () => new Response('offline fixture') },
   }
   vm.runInNewContext(fs.readFileSync('public/sw.js', 'utf8'), context)
   async function event(name, properties = {}) {
@@ -18,8 +18,10 @@ async function main() {
     handlers[name]({ ...properties, waitUntil: value => { pending = value } })
     await pending
   }
+  await event('install')
+  assert.deepEqual(precached, ['/offline','/manifest.json'])
   await event('activate')
-  assert.deepEqual(removed, ['hairmap-v2']); assert.equal(claimed, 1)
+  assert.deepEqual(removed, ['hairmap-v2','hairmap-v3']); assert.equal(claimed, 1)
   for (const url of ['https://other.invalid/phish', '//other.invalid/phish', 'javascript:alert(1)', 'https://user:password@fixture.invalid/log']) {
     await event('push', { data: { json: () => ({ title: 'Reminder', body: 'Routine', url }) } })
     assert.equal(notices.at(-1).data.url, 'https://fixture.invalid/log')
@@ -33,6 +35,9 @@ async function main() {
   assert.deepEqual(navigated, ['https://fixture.invalid/log']); assert.equal(focused, 1); assert.equal(opened.length, 0)
   for (const request of [{ method: 'POST', url: 'https://fixture.invalid/api/account/delete' }, { method: 'GET', url: 'https://other.invalid/' }]) {
     handlers.fetch({ request, respondWith: () => { throw Error('Must not intercept this request') } })
+  }
+  for(const path of ['/photos?_rsc=fixture','/api/billing/status','/_next/static/chunk.js','/manifest.json?dynamic=1']) {
+    handlers.fetch({request:{method:'GET',url:'https://fixture.invalid'+path,mode:'cors'},respondWith:()=>{throw Error('Dynamic/app requests must skip CacheStorage')}})
   }
   let offline
   handlers.fetch({ request: { method: 'GET', url: 'https://fixture.invalid/log', mode: 'navigate' }, respondWith: promise => { offline = promise } })
