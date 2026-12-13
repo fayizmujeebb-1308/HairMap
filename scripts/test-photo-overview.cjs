@@ -1,4 +1,6 @@
 const fs = require('node:fs'), assert = require('node:assert/strict')
+const vm = require('node:vm'), ts = require('typescript')
+function loadPure(file){const m={exports:{}};vm.runInNewContext(ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,{module:m,exports:m.exports,Number,Date,Map,Set});return m.exports}
 const { PGlite } = require('../audit-verification/sql-runtime/node_modules/@electric-sql/pglite')
 
 ;(async () => {
@@ -38,6 +40,14 @@ const { PGlite } = require('../audit-verification/sql-runtime/node_modules/@elec
     assert.equal(overview.reduce((n, r) => n + Number(r.photo_count), 0), 100000)
     assert.deepEqual(overview.map(r => ({angle:r.angle,count:Number(r.photo_count),first_id:r.first_id,latest_id:r.latest_id})).sort((a,b)=>a.angle.localeCompare(b.angle)), expected)
     assert(overview.every(r => r.first_storage_path.startsWith(owner) && r.latest_storage_path.startsWith(owner)))
+    // Connect the actual SQL summary to the actual application selection/signing helpers.
+    let overviewCalls=0,signCalls=0
+    const compact=await loadPure('lib/photo-overview.ts').readPhotoOverview({rpc:async name=>{assert.equal(name,'hairmap_photo_overview');overviewCalls++;return {data:JSON.parse(JSON.stringify(overview)),error:null}}})
+    const selected=loadPure('lib/analysis-photos.ts').selectAnalysisPhotos(compact)
+    assert.equal(overviewCalls,1);assert.equal(selected.length,6);assert.equal(new Set(selected.map(p=>p.id)).size,6)
+    assert.equal(compact.reduce((n,r)=>n+r.count,0),100000)
+    const signed=await loadPure('lib/photos.ts').signedPhotoUrls({storage:{from:bucket=>{assert.equal(bucket,'progress-photos');return {createSignedUrls:async(paths,seconds)=>{signCalls++;assert.equal(paths.length,6);assert.equal(seconds,300);assert(paths.every(p=>p.startsWith(owner+'/')));return {data:paths.map(p=>({path:p,signedUrl:'https://fixture.invalid/owned-preview'})),error:null}}}}}},owner,selected.map(p=>p.storage_path),300)
+    assert.equal(signCalls,1);assert.equal(signed.size,6)
     const plan = (await db.query(`explain (analyze,buffers,format json) select id from progress_photos
       where user_id=(select auth.uid()) and angle='front'
       order by taken_at desc nulls last,id asc limit 1`)).rows
@@ -55,8 +65,8 @@ const { PGlite } = require('../audit-verification/sql-runtime/node_modules/@elec
     await db.exec('reset role')
     const security=(await db.query("select prosecdef,proconfig from pg_proc where proname='hairmap_photo_overview'")).rows[0]
     assert.equal(security.prosecdef,false)
-    const result = { syntheticRows:100000, returnedRows:overview.length, payloadBytes:Buffer.byteLength(JSON.stringify(overview)), localQueryMs:durationMs, ownerIsolation:true, nullDatesAndTies:true, indexedLatestLookup:true, note:'In-memory PostgreSQL test; not a real-device latency benchmark.' }
-    fs.writeFileSync('audit-verification/photo-overview-stress-2026-12-11.json', JSON.stringify(result,null,2))
+    const result = { syntheticRows:100000, returnedRows:overview.length, payloadBytes:Buffer.byteLength(JSON.stringify(overview)), localQueryMs:durationMs, boundedAnalysisCandidates:selected.length, signingBatches:signCalls, ownerIsolation:true, nullDatesAndTies:true, indexedLatestLookup:true, note:'In-memory PostgreSQL test; not a real-device latency benchmark.' }
+    fs.writeFileSync('audit-verification/photo-overview-stress-'+new Date().toISOString().slice(0,10)+'.json', JSON.stringify(result,null,2))
     console.log(result)
   } finally { await db.close() }
 })().catch(e => { console.error(e); process.exitCode=1 })

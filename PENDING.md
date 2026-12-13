@@ -1,5 +1,22 @@
 # HairMap pending work — 13 December 2026
 
+## Current release checkpoint — 13 December 2026
+
+The two-hour continuation's final application is deployed: **07dffe5e9becc0628b3a6e9fe7e2e7d01953d77d**, production **dpl_GH91CRzcAyaPrs6MSWic5vWASFJY**, READY at https://hair-map.vercel.app. Later documentation/test-only commits do not require a new production rollout. This supersedes the in-progress deployment wording in historical entries below.
+
+Completed in this window: compact full-history activity counts/streaks; indexed owned/completed logs; bounded AI photo/activity loading and signing; stricter AI/session/scheduler boundaries; retryable chat and auth failures; eight-character password enforcement at app/provider; correct Home all-time day count; chart spacing and motion preference; profile-load overwrite prevention; real password-recovery callback routing; labelled auth fields; current launch/declaration worksheets and private-evidence Git exclusions.
+
+Verification: production build/TypeScript/lint; real local Next auth/access/redirect/logout checks; actual-component/handler tests; approximately 92k synthetic routine records and 100k synthetic photo records; real synthetic collage JPEG pixels, exact saved reveal, owner isolation and error cases. Photo stress returns seven rows/2,724 bytes, selects six analysis photos and signs one batch (61ms isolated SQL measurement, not a phone benchmark). Theme text/card contrast passes in all three themes; actual markup reviewed at 390px and paywall at 320px without horizontal overflow. Live login/recovery labels, visibility toggle and empty-email blocking verified. Anonymous live auth pages, external-destination rejection, guest account guard, home/privacy/deletion and cron denial checks pass. The latest available error/fatal log summaries were empty; absence of logged errors is not proof of all flows.
+
+**Remaining gates, in order:**
+
+1. **Unlocked-phone acceptance:** the final direct ADB check detects OnePlus AC2001 / Android 12, but it is Asleep with the lock screen showing. Android Studio was restored and its device selector opened; no unlock, wake or auth action was attempted. No fresh startup or paid-phone benchmark is claimed. Confirm real email-recovery arrival/return on the intended browser/device, final cold startup, paid features, purchase/restore lifecycle and native collage save on the latest deployed code. One local root redirect test was intermittent (200 once; isolated rerun passed), so startup is not declared fully resolved.
+2. **Provider setup:** Resend still has no verified sending domain; general-user confirmation/recovery/reminder delivery needs actual sender/SMTP acceptance. Supabase email confirmation remains off, with Free-plan backup/leaked-password limitations. Paddle business verification is Not started despite active correct prices. OAuth branding/custom domain needs the correct owner/domain setup. No upgrade, domain purchase or identity submission was made.
+3. **Reviewed database proposal:** duplicate ownership-policy cleanup confirmation expired and remains unapplied. The activity summary/index migration IS applied. Preserve this distinction; do not bypass the provider confirmation flow. Proposed cleanup and before/after permission tests are saved.
+4. **Store preparation:** internal version 9 / 1.0.7 is active, not publicly reviewed. Final genuine phone screenshots, dedicated reviewer access, owner declarations/IARC/trader/data-safety verification and actual closed testing remain. No fabricated screenshots, reviewer credentials, identity, agreement acceptance or public submission were supplied.
+
+No real purchase, account deletion, credential change, complimentary grant or private-photo/AI transmission was made in this window. The actual complimentary entitlement remains unchanged. Small local fixtures were used; C: had about 39.35 GiB free at the check. Temporary preview servers were stopped.
+
 ## Two-hour continuation — started 13 December 2026, 17:46 IST
 
 Work window requested through approximately 19:46 IST. Current priorities: large-history scaling, paid-feature acceptance where no-charge testing is available, endpoint/security hardening, restrained theme consistency and a factual release checklist. Account/legal/provider approvals are not being invented or purchased.
