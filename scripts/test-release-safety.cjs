@@ -20,20 +20,20 @@ async function main() {
       for (let n = 0; n < bytes.length; n += size) c.enqueue(bytes.slice(n, n + size))
       c.close()
     } })) })
-    const noConsent = await route.POST(new Request('https://fixture.invalid/api/ai-coach', { method: 'POST', body: JSON.stringify({ message: 'Help' }) }))
+    const noConsent = await route.POST(new Request('https://fixture.invalid/api/ai-coach', { method: 'POST', headers: {origin:'https://fixture.invalid'}, body: JSON.stringify({ message: 'Help' }) }))
     assert.equal(noConsent.status, 400)
-    const result = await route.POST(new Request('https://fixture.invalid/api/ai-coach', { method: 'POST', headers: { 'x-hairmap-ai-consent': 'yes' }, body: JSON.stringify({ message: 'Help' }) }))
+    const result = await route.POST(new Request('https://fixture.invalid/api/ai-coach', { method: 'POST', headers: { origin: 'https://fixture.invalid', 'x-hairmap-ai-consent': 'yes' }, body: JSON.stringify({ message: 'Help' }) }))
     assert.equal(result.status, 200)
     assert.equal(await result.text(), message)
-    const invalid = await route.POST(new Request('https://fixture.invalid/api/ai-coach', { method: 'POST', headers: { 'x-hairmap-ai-consent': 'yes' }, body: 'null' }))
+    const invalid = await route.POST(new Request('https://fixture.invalid/api/ai-coach', { method: 'POST', headers: { origin:'https://fixture.invalid', 'x-hairmap-ai-consent': 'yes' }, body: 'null' }))
     assert.equal(invalid.status, 400)
   }
   let touchedData = false
   const analysis = load('app/api/ai-analysis/route.ts', {
     '@/lib/supabase/server': { createClient: async () => { touchedData = true; throw new Error('Must not access records without confirmation') } },
-    '@/lib/ai-quota': {}, '@/lib/history': {},
+    '@/lib/ai-quota': {}, '@/lib/photo-overview': {}, '@/lib/activity-overview': {}, '@/lib/analysis-photos': {}, '@/lib/photos': {}, '@/lib/tracking-timezone': {},
   })
-  const blocked = await analysis.POST(new Request('https://fixture.invalid/api/ai-analysis', { method: 'POST' }))
+  const blocked = await analysis.POST(new Request('https://fixture.invalid/api/ai-analysis', { method: 'POST', headers:{origin:'https://fixture.invalid'} }))
   assert.equal(blocked.status, 400)
   assert.equal(touchedData, false)
   for (const fail of [false, true]) {

@@ -6,18 +6,7 @@ import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { beginGoogleSignIn } from '@/lib/google-sign-in'
 
-function getPasswordStrength(password: string): { score: number; label: string; color: string } {
-  let score = 0
-  if (password.length >= 8) score++
-  if (/[A-Z]/.test(password)) score++
-  if (/[0-9]/.test(password)) score++
-  if (/[^A-Za-z0-9]/.test(password)) score++
-
-  if (score <= 1) return { score, label: 'Weak', color: 'bg-red-400' }
-  if (score === 2) return { score, label: 'Fair', color: 'bg-yellow-400' }
-  if (score === 3) return { score, label: 'Good', color: 'bg-blue-400' }
-  return { score, label: 'Strong', color: 'bg-green-500' }
-}
+import { getPasswordStrength, MIN_PASSWORD_LENGTH } from '@/lib/password-strength'
 
 const glassCard = {
   background: 'var(--bg-card)',
@@ -60,6 +49,8 @@ export default function SignupPage() {
 
   async function handleSignup(e: React.FormEvent) {
     e.preventDefault()
+    if (password.length < MIN_PASSWORD_LENGTH) { setError('Password must be at least 8 characters'); return }
+    if (!firstName.trim() || !lastName.trim() || firstName.trim().length > 80 || lastName.trim().length > 80) { setError('Enter your first and last name, up to 80 characters each.'); return }
     if (password !== confirm) { setError('Passwords do not match'); return }
     if (!terms) { setError('Please agree to the Terms of Service'); return }
     if (strength.score < 2) { setError('Please choose a stronger password'); return }
@@ -69,10 +60,10 @@ export default function SignupPage() {
 
     const supabase = createClient()
     const { data, error } = await supabase.auth.signUp({
-      email,
+      email: email.trim(),
       password,
       options: {
-        data: { first_name: firstName, last_name: lastName },
+        data: { first_name: firstName.trim(), last_name: lastName.trim() },
         emailRedirectTo: `${window.location.origin}/auth/callback`,
       },
     })
@@ -134,9 +125,10 @@ export default function SignupPage() {
         <form method="post" onSubmit={handleSignup} className="space-y-4">
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1.5">First name</label>
+              <label htmlFor="first-name" className="block text-sm font-medium text-gray-700 mb-1.5">First name</label>
               <input
                 type="text"
+                id="first-name" autoComplete="given-name" maxLength={80}
                 value={firstName}
                 onChange={e => setFirstName(e.target.value)}
                 required
@@ -147,9 +139,10 @@ export default function SignupPage() {
               />
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1.5">Last name</label>
+              <label htmlFor="last-name" className="block text-sm font-medium text-gray-700 mb-1.5">Last name</label>
               <input
                 type="text"
+                id="last-name" autoComplete="family-name" maxLength={80}
                 value={lastName}
                 onChange={e => setLastName(e.target.value)}
                 required
@@ -162,10 +155,11 @@ export default function SignupPage() {
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1.5">Email</label>
+            <label htmlFor="signup-email" className="block text-sm font-medium text-gray-700 mb-1.5">Email</label>
             <input
               type="email"
-              value={email}
+              id="signup-email" autoComplete="email"
+                value={email}
               onChange={e => setEmail(e.target.value)}
               required
               style={{ ...inputBase, ...(focusedField === 'email' ? inputFocus : {}) }}
@@ -176,10 +170,11 @@ export default function SignupPage() {
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1.5">Password</label>
+            <label htmlFor="signup-password" className="block text-sm font-medium text-gray-700 mb-1.5">Password</label>
             <div className="relative">
               <input
                 type={showPw ? 'text' : 'password'}
+                id="signup-password" autoComplete="new-password" minLength={MIN_PASSWORD_LENGTH}
                 value={password}
                 onChange={e => setPassword(e.target.value)}
                 required
@@ -212,10 +207,11 @@ export default function SignupPage() {
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1.5">Confirm password</label>
+            <label htmlFor="signup-confirm" className="block text-sm font-medium text-gray-700 mb-1.5">Confirm password</label>
             <div className="relative">
               <input
                 type={showPw ? 'text' : 'password'}
+                id="signup-confirm" autoComplete="new-password" minLength={MIN_PASSWORD_LENGTH}
                 value={confirm}
                 onChange={e => setConfirm(e.target.value)}
                 required

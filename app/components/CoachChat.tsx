@@ -32,17 +32,20 @@ export default function CoachChat({ firstName }: { firstName: string }) {
   const [streaming, setStreaming] = useState(false)
   const [streamingText, setStreamingText] = useState('')
   const [consent, setConsent] = useState(false)
+  const [error, setError] = useState('')
   const busy = useRef(false)
   const bottomRef = useRef<HTMLDivElement>(null)
   const inputRef = useRef<HTMLTextAreaElement>(null)
 
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: 'smooth' })
-  }, [history, streamingText])
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    bottomRef.current?.scrollIntoView({ behavior: streaming || reducedMotion ? 'auto' : 'smooth' })
+  }, [history, streamingText, streaming])
 
   async function send(message: string) {
     if (!message.trim() || busy.current || !consent) return
     busy.current = true
+    setError('')
     const userMsg: Message = { role: 'user', content: message }
     setHistory(h => [...h, userMsg])
     setInput('')
@@ -56,25 +59,33 @@ export default function CoachChat({ firstName }: { firstName: string }) {
         body: JSON.stringify({ message, history }),
       })
 
-      if (!res.ok || !res.body) throw new Error('Failed')
+      if (!res.ok) {
+        const data = await res.json().catch(() => null)
+        throw new Error(typeof data?.error === 'string' ? data.error.slice(0, 240) : 'The assistant is unavailable. Please try again.')
+      }
+      if (!res.body) throw new Error('The reply could not be opened. Please try again.')
 
       const reader = res.body.getReader()
       const decoder = new TextDecoder()
       let full = ''
 
-      while (true) {
+      try { while (true) {
         const { done, value } = await reader.read()
         if (done) { full += decoder.decode(); break }
         const chunk = decoder.decode(value, { stream: true })
         full += chunk
+        if (full.length > 16000) throw new Error('The reply could not finish. Please try again.')
         setStreamingText(full)
-      }
+      } } finally { void reader.cancel().catch(() => {}); reader.releaseLock() }
 
       if (!full.trim()) throw new Error('Empty response')
       setHistory(h => [...h, { role: 'assistant', content: full }])
       setStreamingText('')
-    } catch {
-      setHistory(h => [...h, { role: 'assistant', content: 'Something went wrong. Try again.' }])
+    } catch (cause) {
+      // Keep a retryable question; errors are not invented assistant messages.
+      setHistory(h => h.filter(message => message !== userMsg))
+      setInput(message)
+      setError(cause instanceof Error ? cause.message : 'The assistant could not connect. Please try again.')
     } finally {
       busy.current = false
       setStreamingText('')
@@ -98,7 +109,7 @@ export default function CoachChat({ firstName }: { firstName: string }) {
           <div className="space-y-4 pt-2">
             <div className="bg-white rounded-2xl  px-4 py-4">
               <p className="text-sm text-gray-700 leading-relaxed">
-                Hey {firstName} 👋 I can help you use HairMap, organize routine notes, set reminders, and keep progress photos consistent.
+                Hi {firstName}. I can help you use HairMap, organize routine notes, set reminders, and keep progress photos consistent.
               </p>
             </div>
             <div className="space-y-2">
@@ -151,6 +162,7 @@ export default function CoachChat({ firstName }: { firstName: string }) {
 
       {/* Input */}
       <div className="shrink-0 pt-2">
+        {error && <p role="alert" className="mb-3 text-xs leading-relaxed text-red-500">{error}</p>}
         <label className="mb-3 flex items-start gap-2 text-xs leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
           <input type="checkbox" checked={consent} onChange={event => setConsent(event.target.checked)} disabled={streaming} className="mt-0.5 shrink-0" />
           <span>I agree to send my messages and recent chat history to OpenRouter and its AI model provider for replies. This is optional; avoid identifying or sensitive details. <Link href="/privacy" className="underline">Privacy details</Link></span>

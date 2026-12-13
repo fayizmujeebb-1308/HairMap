@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
+import { MIN_PASSWORD_LENGTH } from '@/lib/password-strength'
 
 export default function ResetPasswordPage() {
   const router = useRouter()
@@ -12,7 +13,7 @@ export default function ResetPasswordPage() {
   const [error, setError] = useState('')
 
   const checks = [
-    { label: 'At least 8 characters', pass: password.length >= 8 },
+    { label: 'At least 8 characters', pass: password.length >= MIN_PASSWORD_LENGTH },
     { label: 'One uppercase letter', pass: /[A-Z]/.test(password) },
     { label: 'One number', pass: /[0-9]/.test(password) },
     { label: 'Passwords match', pass: password === confirm && confirm.length > 0 },
@@ -21,7 +22,7 @@ export default function ResetPasswordPage() {
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
     if (password !== confirm) { setError('Passwords do not match'); return }
-    if (password.length < 8) { setError('Password must be at least 8 characters'); return }
+    if (password.length < MIN_PASSWORD_LENGTH) { setError('Password must be at least 8 characters'); return }
 
     setLoading(true)
     setError('')
@@ -52,9 +53,10 @@ export default function ResetPasswordPage() {
 
         <form method="post" onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1.5">New password</label>
+            <label htmlFor="reset-password" className="block text-sm font-medium text-gray-700 mb-1.5">New password</label>
             <input
               type="password"
+              id="reset-password" autoComplete="new-password" minLength={MIN_PASSWORD_LENGTH}
               value={password}
               onChange={e => setPassword(e.target.value)}
               required
@@ -65,9 +67,10 @@ export default function ResetPasswordPage() {
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1.5">Confirm password</label>
+            <label htmlFor="reset-confirm" className="block text-sm font-medium text-gray-700 mb-1.5">Confirm password</label>
             <input
               type="password"
+              id="reset-confirm" autoComplete="new-password" minLength={MIN_PASSWORD_LENGTH}
               value={confirm}
               onChange={e => setConfirm(e.target.value)}
               required

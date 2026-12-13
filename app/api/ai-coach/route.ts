@@ -6,6 +6,7 @@ import { claimAIRequest } from '@/lib/ai-quota'
 import { readJsonObject } from '@/lib/request-json'
 
 export async function POST(req: Request) {
+  if (req.headers.get('origin') !== new URL(req.url).origin) return NextResponse.json({ error: 'Invalid request origin' }, { status: 403 })
   if (req.headers.get('x-hairmap-ai-consent') !== 'yes') {
     return NextResponse.json({ error: 'Confirm message sharing before using the AI assistant.' }, { status: 400 })
   }
@@ -33,29 +34,13 @@ export async function POST(req: Request) {
     : []
 
   const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
-  if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  const { data: { user }, error: authError } = await supabase.auth.getUser()
+  if (authError || !user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
-  // Pro gate: AI coach is Pro-only (whitelist bypasses)
-  const WHITELISTED = ['b0d806de-9c91-4a57-be07-d524afb368cc']
-  if (!WHITELISTED.includes(user.id)) {
-    const { data: profileCheck } = await supabase
-      .from('profiles')
-      .select('subscription_status')
-      .eq('user_id', user.id)
-      .single()
-
-    const isPro =
-      profileCheck?.subscription_status === 'pro' ||
-      profileCheck?.subscription_status === 'trialing'
-
-    if (!isPro) {
-      return NextResponse.json(
-        { error: 'AI Hair Coach is a Pro feature.', upgrade: true },
-        { status: 403 }
-      )
-    }
-  }
+  const { data: profile, error: profileError } = await supabase.from('profiles')
+    .select('subscription_status').eq('user_id', user.id).single()
+  if (profileError || !profile) return NextResponse.json({ error: 'Your plan could not be checked. Please try again.' }, { status: 503 })
+  if (!['pro', 'trialing'].includes(profile.subscription_status)) return NextResponse.json({ error: 'The assistant requires an active HairMap Pro plan.', upgrade: true }, { status: 403 })
 
   const quota = await claimAIRequest(supabase, 'coach')
   if (quota.error) return NextResponse.json({ error: quota.error }, { status: quota.status })

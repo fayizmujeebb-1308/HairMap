@@ -3,91 +3,54 @@ export const dynamic = 'force-dynamic'
 import { createClient } from '@/lib/supabase/server'
 import { NextResponse } from 'next/server'
 import { claimAIRequest, releaseAnalysisRequest } from '@/lib/ai-quota'
-import { readAllRows, type PhotoHistoryRow } from '@/lib/history'
+import { readPhotoOverview } from '@/lib/photo-overview'
+import { readActivityOverview } from '@/lib/activity-overview'
+import { selectAnalysisPhotos } from '@/lib/analysis-photos'
+import { signedPhotoUrls } from '@/lib/photos'
+import { getTrackingTimezone } from '@/lib/tracking-timezone'
 
 export async function POST(request: Request) {
+  if (request.headers.get('origin') !== new URL(request.url).origin) return NextResponse.json({ error: 'Invalid request origin' }, { status: 403 })
   if (request.headers.get('x-hairmap-ai-consent') !== 'yes') {
     return NextResponse.json({ error: 'Confirm photo and tracking-data sharing before requesting an AI summary.' }, { status: 400 })
   }
   const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
-  if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  const { data: { user }, error: authError } = await supabase.auth.getUser()
+  if (authError || !user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
-  // Whitelist: owner account bypasses Pro check and rate limit
-  const WHITELISTED = ['b0d806de-9c91-4a57-be07-d524afb368cc']
-  const isWhitelisted = WHITELISTED.includes(user.id)
+  // Complimentary accounts use the same database entitlement as paid members.
+  // A hardcoded user ID must never bypass a later entitlement revocation.
+  const { data: profile, error: profileError } = await supabase.from('profiles')
+    .select('subscription_status').eq('user_id', user.id).single()
+  if (profileError || !profile) return NextResponse.json({ error: 'Your plan could not be checked. Please try again.' }, { status: 503 })
+  if (!['pro', 'trialing'].includes(profile.subscription_status)) return NextResponse.json({ error: 'AI summaries require an active HairMap Pro plan.', upgrade: true }, { status: 403 })
 
-  // Pro gate: AI analysis is Pro-only
-  if (!isWhitelisted) {
-    const { data: profile } = await supabase
-      .from('profiles')
-      .select('subscription_status')
-      .eq('user_id', user.id)
-      .single()
-
-    const isPro =
-      profile?.subscription_status === 'pro' ||
-      profile?.subscription_status === 'trialing'
-
-    if (!isPro) {
-      return NextResponse.json(
-        { error: 'AI analysis is a Pro feature. Upgrade at hair-map.vercel.app/upgrade', upgrade: true },
-        { status: 403 }
-      )
-    }
-  }
-
-  // Rate limit: 1 analysis per 30 days for regular users
-  if (!isWhitelisted) {
-    const thirtyDaysAgo = new Date()
-    thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30)
-    const { data: recentAnalysis, error: historyError } = await supabase
-      .from('ai_analyses')
-      .select('id, created_at')
-      .eq('user_id', user.id)
-      .gte('created_at', thirtyDaysAgo.toISOString())
-      .limit(1)
-      .maybeSingle()
-
-    if (historyError) return NextResponse.json({ error: 'Your summary history could not be checked.' }, { status: 503 })
-    if (recentAnalysis) {
-      const nextAvailable = new Date(recentAnalysis.created_at)
-      nextAvailable.setDate(nextAvailable.getDate() + 30)
-      return NextResponse.json({
-        error: `Next analysis available on ${nextAvailable.toLocaleDateString('en-US', { month: 'long', day: 'numeric' })}.`,
-      }, { status: 429 })
-    }
+  const thirtyDaysAgo = new Date()
+  thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30)
+  const { data: recentAnalysis, error: historyError } = await supabase.from('ai_analyses')
+    .select('id, created_at').eq('user_id', user.id).gte('created_at', thirtyDaysAgo.toISOString()).limit(1).maybeSingle()
+  if (historyError) return NextResponse.json({ error: 'Your summary history could not be checked.' }, { status: 503 })
+  if (recentAnalysis) {
+    const nextAvailable = new Date(recentAnalysis.created_at)
+    nextAvailable.setDate(nextAvailable.getDate() + 30)
+    return NextResponse.json({ error: `Next summary available on ${nextAvailable.toLocaleDateString('en-US', { month: 'long', day: 'numeric' })}.` }, { status: 429 })
   }
 
   const quota = await claimAIRequest(supabase, 'analysis')
   if (quota.error || !quota.requestId) return NextResponse.json({ error: quota.error }, { status: quota.status })
   let saved = false
   try {
-  // Fetch everything needed
-  const [photos, logs] = await Promise.all([
-    readAllRows<PhotoHistoryRow>((from, to) => supabase.from('progress_photos').select('id, taken_at, angle, storage_path').eq('user_id', user.id).order('taken_at').order('id').range(from, to)),
-    readAllRows<{ taken_at: string }>((from, to) => supabase.from('treatment_logs').select('taken_at').eq('user_id', user.id).eq('skipped', false).eq('entry_kind', 'completed').order('id').range(from, to)),
+  const timezone = await getTrackingTimezone()
+  const [photos, activity] = await Promise.all([
+    readPhotoOverview(supabase), readActivityOverview(supabase, timezone),
   ])
-
-  // Use routine log counts and photo metadata only; never send treatment names or health classifications.
-  const photoCount = (photos ?? []).length
-
-  // Get signed URLs for up to 6 photos (spread across timeline)
-  const selectedPhotos = photos && photos.length > 0
-    ? photos.filter((_: unknown, i: number, arr: unknown[]) => i === 0 || i === arr.length - 1 || i % Math.max(1, Math.floor(arr.length / 4)) === 0).slice(0, 6)
-    : []
-
-  const photoUrls: string[] = []
-  for (const photo of selectedPhotos) {
-    const { data } = await supabase.storage.from('progress-photos').createSignedUrl(photo.storage_path, 300)
-    if (data?.signedUrl) photoUrls.push(data.signedUrl)
-  }
-
-  // Build prompt
-  const photoDates = selectedPhotos
-    .map((photo: { taken_at: string; angle: string }) => `${photo.angle}: ${new Date(photo.taken_at).toLocaleDateString('en-US')}`)
-    .join('; ') || 'None'
-  const statsText = `Routine log entries: ${logs?.length ?? 0}\nProgress photos saved: ${photoCount}\nSelected photo dates and angles: ${photoDates}`
+  const photoCount = photos.reduce((count, angle) => count + angle.count, 0)
+  const selectedPhotos = selectAnalysisPhotos(photos)
+  const urls = await signedPhotoUrls(supabase, user.id, selectedPhotos.map(photo => photo.storage_path), 300)
+  const photoUrls = selectedPhotos.flatMap(photo => { const url = urls.get(photo.storage_path); return url ? [url] : [] })
+  // Only dates, angle labels and totals: no treatment names, notes or classifications.
+  const photoDates = selectedPhotos.map(photo => `${photo.angle}: ${photo.taken_at ? new Date(photo.taken_at).toLocaleDateString('en-US', { timeZone: timezone }) : 'date not recorded'}`).join('; ') || 'None'
+  const statsText = `Routine log entries: ${activity.totalEntries}\nProgress photos saved: ${photoCount}\nSelected photo dates and angles: ${photoDates}`
 
   const messages: { role: string; content: unknown }[] = [
     {
@@ -114,7 +77,7 @@ Be concise, specific, neutral, and under 180 words.`,
 
   const response = await fetch('https://openrouter.ai/api/v1/chat/completions', {
     method: 'POST',
-    signal: AbortSignal.timeout(45000),
+    signal: AbortSignal.any([request.signal, AbortSignal.timeout(45000)]),
     headers: {
       'Authorization': `Bearer ${process.env.OPENROUTER_API_KEY}`,
       'Content-Type': 'application/json',

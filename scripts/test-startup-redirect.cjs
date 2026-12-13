@@ -1,10 +1,12 @@
 // Run after npm run build. Uses only local synthetic auth and an isolated server.
+require('node:dns').setDefaultResultOrder('ipv4first')
 const http=require('node:http'),net=require('node:net'),{spawn}=require('node:child_process'),assert=require('node:assert/strict')
 async function freePort(){const s=net.createServer();await new Promise(r=>s.listen(0,'127.0.0.1',r));const port=s.address().port;await new Promise(r=>s.close(r));return port}
 ;(async()=>{
-  let child;const owner='11111111-2222-4333-8444-555555555555';let authReads=0,profileReads=0,unexpectedReads=0,privateReads=0,plan='free',rejectAuth=false
+  let child;const owner='11111111-2222-4333-8444-555555555555';let authReads=0,profileReads=0,unexpectedReads=0,privateReads=0,logoutCalls=0,plan='free',rejectAuth=false
   const auth=http.createServer((req,res)=>{
     if(req.url==='/auth/v1/user'){authReads++;if(rejectAuth){res.statusCode=401;res.setHeader('content-type','application/json');res.end(JSON.stringify({message:'Invalid token'}));return}res.setHeader('content-type','application/json');res.end(JSON.stringify({id:owner,aud:'authenticated',role:'authenticated',email:'fixture@example.invalid',app_metadata:{},user_metadata:{},created_at:'2026-01-01T00:00:00Z'}))}
+    else if(req.url.startsWith('/auth/v1/logout')){logoutCalls++;res.statusCode=204;res.end()}
     else if(req.url.startsWith('/rest/v1/profiles?')){profileReads++;res.setHeader('content-type','application/json');res.end(JSON.stringify({user_id:owner,subscription_status:plan,onboarding_completed:true,first_name:'Fixture',created_at:'2026-01-01'}))}
     else if(req.url.startsWith('/rest/v1/')){privateReads++;res.setHeader('content-type','application/json');
       if(req.url.includes('/rpc/hairmap_activity_overview'))res.end(JSON.stringify([{today:new Date().toISOString().slice(0,10),total_entries:150001,total_days:401,current_streak:401,longest_streak:403,recent_days:[]}]));
@@ -16,7 +18,8 @@ async function freePort(){const s=net.createServer();await new Promise(r=>s.list
   try {
     await new Promise(r=>auth.listen(0,'127.0.0.1',r));const port=await freePort()
     child=spawn(process.execPath,['node_modules/next/dist/bin/next','start','-H','127.0.0.1','-p',String(port)],{cwd:process.cwd(),env:{...process.env,NODE_ENV:'production',NEXT_PUBLIC_SUPABASE_URL:'http://127.0.0.1:'+auth.address().port,NEXT_PUBLIC_SUPABASE_ANON_KEY:'synthetic-local-anon'},stdio:'ignore',windowsHide:true})
-    const base='http://127.0.0.1:'+port;let ready=false
+    // Next's local route handlers use localhost as their canonical origin.
+    const base='http://localhost:'+port;let ready=false
     for(let i=0;i<60;i++){try{if((await fetch(base+'/offline')).ok){ready=true;break}}catch{}await new Promise(r=>setTimeout(r,100))}
     assert(ready,'Local production server did not start')
     const now=Math.floor(Date.now()/1000),encode=x=>Buffer.from(JSON.stringify(x)).toString('base64url')
@@ -57,6 +60,8 @@ async function freePort(){const s=net.createServer();await new Promise(r=>s.list
     }
     rejectAuth=false;
     const guest=await fetch(base+'/');assert.equal(guest.status,200);assert.match(await guest.text(),/Sign in/)
+    const foreignSignout=await fetch(base+'/auth/signout',{method:'POST',headers:{cookie,origin:'https://untrusted.invalid'},redirect:'manual'});assert.equal(foreignSignout.status,403);assert.equal(logoutCalls,0);
+    const signout=await fetch(base+'/auth/signout',{method:'POST',headers:{cookie,origin:base},redirect:'manual'});assert.equal(signout.status,303,'Sign-out response: '+await signout.text());assert.equal(logoutCalls,1);assert(signout.headers.get('set-cookie')?.includes('hairmap-session='));
     console.log('Passed real Next production HTTP checks: native launch hints, stale-plan recovery, all nine paid gates with one verified user/profile read, revocation, forged-session rejection, and guest landing. No production credentials or data used.')
   } finally {if(child && child.exitCode===null){child.kill();await new Promise(r=>child.once('exit',r))}await new Promise(r=>auth.close(r))}
 })().catch(e=>{console.error(e);process.exitCode=1})

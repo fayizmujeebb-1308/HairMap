@@ -10,6 +10,7 @@ import { calendarDay, currentStreak, shiftDay } from '@/lib/calendar'
 import { dispatchReminderOnce, reminderDispatchKey } from '@/lib/reminder-dispatch'
 import { isSupportedPushEndpoint } from '@/lib/push-endpoint'
 import { routineDueOnDay, type RoutineSchedule } from '@/lib/routine-completion'
+import { readTextBody } from '@/lib/request-json'
 
 type Reminder = { id: string; user_id: string; stack_item_id: string; treatment_name: string; reminder_time: string; timezone: string; email_enabled: boolean; push_enabled: boolean; routine: RoutineSchedule | null }
 
@@ -18,7 +19,9 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: 'Reminder verification is not configured' }, { status: 503 })
   }
   const receiver = new Receiver({ currentSigningKey: process.env.QSTASH_CURRENT_SIGNING_KEY, nextSigningKey: process.env.QSTASH_NEXT_SIGNING_KEY })
-  const body = await req.text()
+  let body: string
+  try { body = await readTextBody(req, 16384) }
+  catch { return NextResponse.json({ error: 'Invalid reminder request body' }, { status: 400 }) }
   if (!await receiver.verify({ body, url: req.url, signature: req.headers.get('upstash-signature') ?? '' }).catch(() => false)) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }

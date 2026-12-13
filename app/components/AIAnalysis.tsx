@@ -31,7 +31,10 @@ export default function AIAnalysis({ lastAnalysis, isPro, compact }: { lastAnaly
     try {
       const res = await fetch('/api/ai-analysis', { method: 'POST', headers: { 'X-HairMap-AI-Consent': 'yes' } })
       const data = await res.json()
-      if (data.error) { setError(data.error); return }
+      if (!res.ok || typeof data.analysis !== 'string' || !data.analysis.trim()) {
+        setError(typeof data.error === 'string' ? data.error : 'The summary is unavailable. Please try again.')
+        return
+      }
       setResult(data.analysis)
       setDone(true)
     } catch {

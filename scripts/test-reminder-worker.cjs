@@ -2,7 +2,7 @@ const fs = require('fs'), vm = require('vm'), ts = require('typescript'), assert
 function load(file, mocks = {}, extra = {}) {
   const module = { exports: {} }
   vm.runInNewContext(ts.transpileModule(fs.readFileSync(file, 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText,
-    { module, exports: module.exports, require: name => name in mocks ? mocks[name] : require(name), Date, Intl, Map, Set, URL, Response, Request, console, ...extra })
+    { module, exports: module.exports, require: name => name in mocks ? mocks[name] : name === '@/lib/request-json' ? load('lib/request-json.ts') : require(name), Date, Intl, Map, Set, URL, Response, Request, TextDecoder, console, ...extra })
   return module.exports
 }
 async function check(time, reminderTime, warnings = false, schedule = {frequency:'once_daily',is_active:true}, expected = 1) {

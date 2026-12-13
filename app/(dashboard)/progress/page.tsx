@@ -7,7 +7,8 @@ import { createClient, getRequestUser, getRequestProfile } from '@/lib/supabase/
 import { redirect } from 'next/navigation'
 import Link from 'next/link'
 import Image from 'next/image'
-import AIAnalysis from '@/app/components/AIAnalysis'
+import { Suspense } from 'react'
+import PhotoAnalysisPanel from '@/app/components/PhotoAnalysisPanel'
 import UpgradeGate from '@/app/components/UpgradeGate'
 import PhotoComparisonSlider from '@/app/components/PhotoComparisonSlider'
 import { signedPhotoUrls } from '@/lib/photos'
@@ -43,13 +44,12 @@ async function ProgressPage() {
   const { data: { user } } = await getRequestUser()
   if (!user) redirect('/login')
 
-  const [{ data: profile, error: profileError }, photos, activity, { data: lastAnalysis, error: analysisError }] = await Promise.all([
+  const [{ data: profile, error: profileError }, photos, activity] = await Promise.all([
     getRequestProfile(),
     readPhotoOverview(supabase),
     readActivityOverview(supabase, timezone),
-    supabase.from('ai_analyses').select('analysis, created_at').eq('user_id', user.id).order('created_at', { ascending: false }).limit(1).maybeSingle(),
   ])
-  if (profileError || !profile || analysisError) throw new Error('Your progress settings could not be loaded.')
+  if (profileError || !profile) throw new Error('Your progress settings could not be loaded.')
 
   const ranges = Object.fromEntries(photos.map(photo => [photo.angle, photo]))
   const photoUrls = await signedPhotoUrls(supabase, user.id, Object.values(ranges).flatMap(range => [range.first.storage_path, range.latest.storage_path]))
@@ -59,6 +59,7 @@ async function ProgressPage() {
     const latest = photoUrls.get(range.latest.storage_path)
     if (first && latest) photosByAngle[angle] = { first, latest, count: range.count }
   }
+  const totalPhotoCount = photos.reduce((total, angle) => total + angle.count, 0)
   const comparisonAngles = Object.entries(photosByAngle).filter(([, v]) => v.count >= 2)
 
   const todayStr = activity.today
@@ -209,15 +210,15 @@ async function ProgressPage() {
       </div>
 
       {/* ── AI Analysis ── */}
-      {photoCount < 2 ? (
+      {totalPhotoCount < 2 ? (
         <section className="p-5 space-y-3" style={glassCard}>
-          <h2 className="text-sm font-semibold text-gray-900">Photo analysis</h2>
-          <p className="text-sm text-gray-600 leading-relaxed">Add progress photos to start a visual record. Pro includes informational AI photo analysis every 30 days.</p>
+          <h2 className="text-sm font-semibold text-gray-900">Photo record summary</h2>
+          <p className="text-sm text-gray-600 leading-relaxed">Add progress photos to start a visual record. Pro includes an optional summary of your photo record every 30 days.</p>
           <Link href="/photos" className="inline-flex min-h-[44px] items-center text-sm font-semibold text-primary">Add progress photos →</Link>
         </section>
       ) : (
         <div className="">
-          <AIAnalysis lastAnalysis={lastAnalysis} isPro={isPro} />
+          <Suspense fallback={<p className="text-xs text-gray-500" role="status">Loading your saved summary…</p>}><PhotoAnalysisPanel isPro={isPro} compact={false} /></Suspense>
         </div>
       )}
 

@@ -1,7 +1,7 @@
-/** Read a small JSON object without trusting Content-Length or buffering an unlimited body. */
+/** Read bounded raw text without trusting Content-Length; preserve signature bytes. */
 export async function readTextBody(request: Request, maximumBytes: number): Promise<string> {
   const reader = request.body?.getReader()
-  if (!reader) throw new Error('Invalid request body')
+  if (!reader) return ''
   const decoder = new TextDecoder('utf-8', { fatal: true })
   let bytes = 0
   let text = ''
@@ -11,12 +11,15 @@ export async function readTextBody(request: Request, maximumBytes: number): Prom
       if (done) break
       bytes += value.byteLength
       if (bytes > maximumBytes) {
-        await reader.cancel()
         throw new Error('Invalid request body')
       }
       text += decoder.decode(value, { stream: true })
     }
     text += decoder.decode()
+  } catch (error) {
+    // Stop consuming malformed/oversized uploads, including invalid UTF-8.
+    void reader.cancel().catch(() => {})
+    throw error
   } finally { reader.releaseLock() }
   return text
 }
