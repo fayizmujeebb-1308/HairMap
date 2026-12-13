@@ -6,7 +6,7 @@ import webpush from 'web-push'
 import { NextResponse } from 'next/server'
 import { Receiver } from '@upstash/qstash'
 import { reminderClock, reminderIsDue } from '@/lib/reminders'
-import { calendarDay, currentStreak, shiftDay } from '@/lib/calendar'
+import { calendarDay, shiftDay } from '@/lib/calendar'
 import { dispatchReminderOnce, reminderDispatchKey } from '@/lib/reminder-dispatch'
 import { isSupportedPushEndpoint } from '@/lib/push-endpoint'
 import { routineDueOnDay, type RoutineSchedule } from '@/lib/routine-completion'
@@ -68,7 +68,7 @@ export async function POST(req: Request) {
     try { totals[await dispatchReminderOnce(client, userId, key, send)]++ }
     catch { totals.failed++ }
   }
-  async function notify(userId: string, occurrence: string, title: string, text: string, emailEnabled: boolean, pushEnabled: boolean, scheduled?: { firstName: string; treatmentName: string; streak: number }) {
+  async function notify(userId: string, occurrence: string, title: string, text: string, emailEnabled: boolean, pushEnabled: boolean, scheduled?: { firstName: string; treatmentName: string }) {
     if (emailEnabled) {
       if (!emailReady) totals.failed++
       else {
@@ -122,13 +122,10 @@ export async function POST(req: Request) {
       const clock = reminderClock(new Date(log.taken_at), timezone)
       return clock?.date === today && clock.minute >= Math.max(0, scheduledMinute - 30) && clock.minute < scheduledMinute + 15
     })) continue
-    const { data: logs } = await client.from('treatment_logs').select('taken_at').eq('user_id', reminder.user_id)
-      .eq('skipped', false).eq('entry_kind', 'completed').order('taken_at', { ascending: false }).limit(366)
-    const streak = currentStreak(new Set((logs ?? []).map(log => calendarDay(log.taken_at, timezone))), today)
     const firstName = profile?.first_name || 'there'
     await notify(reminder.user_id, reminder.id + ':' + today + ':' + reminder.reminder_time,
       'Your HairMap routine reminder', 'Open HairMap to view your reminder and record your routine.',
-      reminder.email_enabled, reminder.push_enabled, { firstName, treatmentName: reminder.treatment_name, streak })
+      reminder.email_enabled, reminder.push_enabled, { firstName, treatmentName: reminder.treatment_name })
   }
 
   // Only users currently in their local 20:00 window are considered.

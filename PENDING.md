@@ -1,5 +1,13 @@
 # HairMap pending work — 13 December 2026
 
+## Continuation — reminder accuracy and sign-in resilience
+
+Removed the reminder worker's 366-entry history read and exact-streak email claim: that window could undercount a long history, especially with several logs per day. Reminder delivery retains the same schedule, owner/duplicate checks and neutral tracking text; exact streaks stay in the app's full-history summary. This saves one history query per due routine reminder. No live email was sent by the tests.
+
+Bound the optional login session-bridge request to five seconds; the SDK's existing shared SSR cookie remains the primary session. Actual-component tests verify successful and failing optional bridge calls still navigate. Removed the nonfunctional Remember me checkbox, which never changed session persistence. Login/reset/recovery, actual SDK session/PKCE, scheduler and subscription-only regressions pass. A real local production-server run with a two-second first authentication delay passes HTTP launch redirects, all nine regional gates, paid pages, revocation and forged-session rejection. Build/TypeScript/lint pass; rollout is being verified.
+
+Read-only production metadata confirms paid-write triggers on routines/logs/photos/reminders/push subscriptions and restrictive paid-upload policies on photo storage. Existing ownership protection and the ability to disable old routines/reminders remain; no extra policy rewrite or schema mutation was needed. The separate duplicate-policy cleanup proposal is still unapplied. Direct ADB again detects the OnePlus, but it remains Asleep, so fresh phone testing is still blocked. No wake/unlock, purchase, grant, account deletion or private-photo transmission occurred.
+
 ## Current release checkpoint — 13 December 2026
 
 The two-hour continuation's final application is deployed: **07dffe5e9becc0628b3a6e9fe7e2e7d01953d77d**, production **dpl_GH91CRzcAyaPrs6MSWic5vWASFJY**, READY at https://hair-map.vercel.app. Later documentation/test-only commits do not require a new production rollout. This supersedes the in-progress deployment wording in historical entries below.

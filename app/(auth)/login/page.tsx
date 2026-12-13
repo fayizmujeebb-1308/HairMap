@@ -35,7 +35,6 @@ export default function LoginPage() {
   const router = useRouter()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
-  const [remember, setRemember] = useState(true)
   const [showPw, setShowPw] = useState(false)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
@@ -73,6 +72,7 @@ export default function LoginPage() {
       try {
         await fetch('/api/set-session', {
           method: 'POST',
+          signal: AbortSignal.timeout(5000),
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             access_token: data.session.access_token,
@@ -80,7 +80,7 @@ export default function LoginPage() {
           }),
         })
       } catch {
-        // Non-fatal: session is already in localStorage, cookie is best-effort
+        // The browser SDK already writes the shared SSR cookie. This bridge is best-effort.
       }
     }
 
@@ -158,17 +158,6 @@ export default function LoginPage() {
                 }
               </button>
             </div>
-          </div>
-
-          <div className="flex items-center gap-2">
-            <input
-              type="checkbox"
-              id="remember"
-              checked={remember}
-              onChange={e => setRemember(e.target.checked)}
-              className="w-4 h-4 rounded border-gray-300 text-primary focus:ring-primary"
-            />
-            <label htmlFor="remember" className="text-sm text-gray-600">Remember me</label>
           </div>
 
           <button

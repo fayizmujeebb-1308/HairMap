@@ -18,12 +18,14 @@ async function main() {
   let payload, fail = false
   const { sendReminderEmail, escapeEmailText } = load('lib/resend.ts', { resend: { Resend: class { emails = { send: async value => { payload = value; return { error: fail ? { message: 'fixture' } : null } } } } } })
   assert.equal(escapeEmailText('<&>'), '&lt;&amp;&gt;')
-  const args = { to: 'fixture@example.invalid', firstName: '<script>', treatmentName: '<img>', streak: 0 }
+  const args = { to: 'fixture@example.invalid', firstName: '<script>', treatmentName: '<img>' }
   await sendReminderEmail(args)
   assert.equal(payload.replyTo, 'hairmap.support@gmail.com')
   assert.equal(payload.subject, 'Your HairMap routine reminder')
   assert.ok(payload.html.includes('Your saved reminder for'))
   assert.ok(!payload.html.includes('Every dose counts'))
+  assert.ok(!payload.html.includes('consecutive days'), 'Email must not claim an exact streak from a truncated log window')
+  assert.ok(payload.html.includes('Keep a record of the routine you actually follow.'))
   assert.ok(payload.html.includes('&lt;script&gt;')); assert.ok(payload.html.includes('&lt;img&gt;'))
   assert.ok(!payload.html.includes('<script>'))
   fail = true

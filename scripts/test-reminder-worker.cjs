@@ -18,7 +18,7 @@ async function check(time, reminderTime, warnings = false, schedule = {frequency
     },
     from(table) {
       const query = {
-        select() { return this }, eq() { return this }, order() { return this }, limit() { return this }, gte() { return this }, gt() { return this },
+        select() { return this }, eq() { return this }, order() { return this }, limit(count) { assert.notEqual(count,366,'Scheduled reminders must not download a truncated historical streak'); return this }, gte() { return this }, gt() { return this },
         single: async () => ({ data: { first_name: 'Fixture', notification_medication: true, subscription_status: 'pro' }, error: null }),
         then(resolve, reject) {
           const data = table === 'reminder_settings' ? [reminder]
@@ -36,7 +36,7 @@ async function check(time, reminderTime, warnings = false, schedule = {frequency
     '@/lib/reminders': load('lib/reminders.ts'), '@/lib/calendar': load('lib/calendar.ts'),
     '@/lib/routine-completion': load('lib/routine-completion.ts'),
     '@/lib/reminder-dispatch': load('lib/reminder-dispatch.ts'), '@/lib/push-endpoint': load('lib/push-endpoint.ts'),
-    '@/lib/resend': { sendReminderEmail: async () => { emails++ }, reminderSender: () => 'fixture@example.invalid', escapeEmailText: value => value },
+    '@/lib/resend': { sendReminderEmail: async args => { assert.equal(args.streak,undefined); emails++ }, reminderSender: () => 'fixture@example.invalid', escapeEmailText: value => value },
     '@upstash/qstash': { Receiver: class { async verify(input) { assert.equal(input.url, 'https://fixture.invalid/api/cron/reminders'); return true } } },
     'web-push': { default: { setVapidDetails() {}, sendNotification: async () => { pushes++ } } },
     resend: { Resend: class { emails = { send: async () => { emails++; return { error: null } } } } },

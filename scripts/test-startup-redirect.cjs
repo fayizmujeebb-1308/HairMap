@@ -3,9 +3,9 @@ require('node:dns').setDefaultResultOrder('ipv4first')
 const http=require('node:http'),net=require('node:net'),{spawn}=require('node:child_process'),assert=require('node:assert/strict')
 async function freePort(){const s=net.createServer();await new Promise(r=>s.listen(0,'127.0.0.1',r));const port=s.address().port;await new Promise(r=>s.close(r));return port}
 ;(async()=>{
-  let child;const owner='11111111-2222-4333-8444-555555555555';let authReads=0,profileReads=0,unexpectedReads=0,privateReads=0,logoutCalls=0,plan='free',rejectAuth=false
+  let child;const firstAuthDelay=Number(process.env.HAIRMAP_TEST_FIRST_AUTH_DELAY_MS||0);assert(Number.isFinite(firstAuthDelay)&&firstAuthDelay>=0&&firstAuthDelay<=5000);const owner='11111111-2222-4333-8444-555555555555';let authReads=0,profileReads=0,unexpectedReads=0,privateReads=0,logoutCalls=0,plan='free',rejectAuth=false
   const auth=http.createServer((req,res)=>{
-    if(req.url==='/auth/v1/user'){authReads++;if(rejectAuth){res.statusCode=401;res.setHeader('content-type','application/json');res.end(JSON.stringify({message:'Invalid token'}));return}res.setHeader('content-type','application/json');res.end(JSON.stringify({id:owner,aud:'authenticated',role:'authenticated',email:'fixture@example.invalid',app_metadata:{},user_metadata:{},created_at:'2026-01-01T00:00:00Z'}))}
+    if(req.url==='/auth/v1/user'){authReads++;if(rejectAuth){res.statusCode=401;res.setHeader('content-type','application/json');res.end(JSON.stringify({message:'Invalid token'}));return}res.setHeader('content-type','application/json');{const send=()=>res.end(JSON.stringify({id:owner,aud:'authenticated',role:'authenticated',email:'fixture@example.invalid',app_metadata:{},user_metadata:{},created_at:'2026-01-01T00:00:00Z'}));if(authReads===1&&firstAuthDelay) setTimeout(send,firstAuthDelay);else send()}}
     else if(req.url.startsWith('/auth/v1/logout')){logoutCalls++;res.statusCode=204;res.end()}
     else if(req.url.startsWith('/rest/v1/profiles?')){profileReads++;res.setHeader('content-type','application/json');res.end(JSON.stringify({user_id:owner,subscription_status:plan,onboarding_completed:true,first_name:'Fixture',created_at:'2026-01-01'}))}
     else if(req.url.startsWith('/rest/v1/')){privateReads++;res.setHeader('content-type','application/json');

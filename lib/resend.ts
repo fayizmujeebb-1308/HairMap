@@ -16,19 +16,14 @@ export async function sendReminderEmail({
   to,
   firstName,
   treatmentName,
-  streak,
 }: {
   to: string
   firstName: string
   treatmentName: string
-  streak: number
 }) {
   const resend = getResend()
   const safeFirstName = escapeEmailText(firstName)
   const safeTreatmentName = escapeEmailText(treatmentName)
-  const streakLine = streak >= 2
-    ? `You have recorded activity on <strong>${streak} consecutive days</strong>.`
-    : `Keep a record of the routine you actually follow.`
 
   const { error } = await resend.emails.send({
     from: reminderSender(),
@@ -57,7 +52,7 @@ export async function sendReminderEmail({
                   <p style="margin:0 0 8px;color:#374151;font-size:16px;">Hey ${safeFirstName},</p>
                   <p style="margin:0 0 24px;color:#6b7280;font-size:14px;line-height:1.6;">
                     Your saved reminder for <strong style="color:#111827;">${safeTreatmentName}</strong>.<br/>
-                    ${streakLine}
+                    Keep a record of the routine you actually follow.
                   </p>
 
                   <!-- CTA -->

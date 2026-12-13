@@ -3,14 +3,14 @@ const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/st
 const compile=file=>ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.React,esModuleInterop:true}}).outputText
 function find(node,predicate){if(!React.isValidElement(node))return null;if(predicate(node))return node;for(const child of React.Children.toArray(node.props.children)){const result=find(child,predicate);if(result)return result}return null}
 function setup(page,mode){
- let cursor=0,refCursor=0,calls=0,destination='',options,resolvePending;const values=[],refs=[]
- const operation=async(...args)=>{calls++;options=args;if(mode==='throw')throw Error('synthetic network failure');if(mode==='pending')await new Promise(resolve=>{resolvePending=resolve});return {data:{session:null},error:mode==='error'?{code:'invalid_credentials',message:'fixture rejection'}:null}}
+ let cursor=0,refCursor=0,calls=0,destination='',options,resolvePending,bridgeCalls=0;const values=[],refs=[]
+ const operation=async(...args)=>{calls++;options=args;if(mode==='throw')throw Error('synthetic network failure');if(mode==='pending')await new Promise(resolve=>{resolvePending=resolve});return {data:{session:mode.startsWith('bridge')?{access_token:'synthetic-access',refresh_token:'synthetic-refresh'}:null},error:mode==='error'?{code:'invalid_credentials',message:'fixture rejection'}:null}}
  const imports={react:{...React,useEffect:()=>{},useState:initial=>{const i=cursor++;if(!(i in values))values[i]=initial;return [values[i],value=>{values[i]=typeof value==='function'?value(values[i]):value}]},useRef:initial=>{const i=refCursor++;return refs[i]||(refs[i]={current:initial})}},'@/lib/supabase/client':{createClient:()=>({auth:{signInWithPassword:operation,resetPasswordForEmail:operation,updateUser:operation,resend:operation}})},'@/lib/password-strength':{MIN_PASSWORD_LENGTH:8},'@/lib/google-sign-in':{beginGoogleSignIn:operation},'next/navigation':{useRouter:()=>({push:value=>{destination=value},refresh(){}}),useSearchParams:()=>new URLSearchParams('email=synthetic%40example.invalid')},'next/link':{__esModule:true,default:()=>null}}
- const m={exports:{}};vm.runInNewContext(compile('app/(auth)/'+page+'/page.tsx'),{module:m,exports:m.exports,React,URLSearchParams,window:{location:{origin:'https://fixture.invalid',search:''}},require:name=>{assert(name in imports,name);return imports[name]}})
+ const m={exports:{}};vm.runInNewContext(compile('app/(auth)/'+page+'/page.tsx'),{module:m,exports:m.exports,React,URLSearchParams,AbortSignal,fetch:async(url,options)=>{bridgeCalls++;assert.equal(url,'/api/set-session');assert(options.signal instanceof AbortSignal);assert.equal(JSON.parse(options.body).access_token,'synthetic-access');if(mode==='bridge-failure')throw Error('synthetic bridge timeout');return {ok:true}},window:{location:{origin:'https://fixture.invalid',search:''}},require:name=>{assert(name in imports,name);return imports[name]}})
  const render=()=>{cursor=0;refCursor=0;let tree=m.exports.default();if(tree.type===React.Suspense)tree=tree.props.children.type();return tree}
  const change=(id,value)=>{const field=find(render(),node=>node.props.id===id);assert(field,id);field.props.onChange({target:{value}})}
  const submit=()=>page==='verify-email'?find(render(),node=>node.type==='button').props.onClick():find(render(),node=>node.type==='form').props.onSubmit({preventDefault(){}})
- return {render,change,submit,get calls(){return calls},get destination(){return destination},get options(){return options},release:()=>resolvePending?.()}
+ return {render,change,submit,get bridgeCalls(){return bridgeCalls},get calls(){return calls},get destination(){return destination},get options(){return options},release:()=>resolvePending?.()}
 }
 async function main(){
  for(const page of ['login','forgot-password','reset-password','verify-email'])for(const mode of ['error','throw','ok']){
@@ -28,6 +28,7 @@ async function main(){
   const h=setup(page,'pending');if(page==='reset-password'){h.change('reset-password','SyntheticPass123');h.change('reset-confirm','SyntheticPass123')}
   const first=h.submit();await Promise.resolve();await h.submit();assert.equal(h.calls,1,page+': repeated tap must not duplicate request');h.release();await first
  }
+ for(const mode of ['bridge-ok','bridge-failure']){const h=setup('login',mode);await h.submit();assert.equal(h.bridgeCalls,1);assert.equal(h.destination,'/dashboard?intro=1','Shared SDK session must still navigate when the optional bridge fails')}
  let profileReads=0,user={id:'fixture-owner'};const m={exports:{}},client={auth:{exchangeCodeForSession:async()=>({error:null}),getUser:async()=>({data:{user}})},from:()=>{profileReads++;throw Error('Recovery must not depend on onboarding')}}
  vm.runInNewContext(compile('app/auth/callback/route.ts'),{module:m,exports:m.exports,URL,Date,require:name=>name==='next/server'?{NextResponse:{redirect:url=>new URL(url)}}:{createClient:async()=>client}})
  const response=await m.exports.GET(new Request('https://fixture.invalid/auth/callback?code=synthetic&next=/reset-password'));assert.equal(response.href,'https://fixture.invalid/reset-password');assert.equal(profileReads,0)
