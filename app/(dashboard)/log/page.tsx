@@ -1,3 +1,4 @@
+import { readActivityOverview } from '@/lib/activity-overview'
 import { withTrackingAccess } from '@/lib/billing/tracking-page'
 import HealthIcon from '@/app/components/HealthIcon'
 import { createClient, getRequestUser } from '@/lib/supabase/server'
@@ -6,7 +7,7 @@ import Link from 'next/link'
 import LogDoseButton from '@/app/components/LogDoseButton'
 import SideEffectLogger from '@/app/components/SideEffectLogger'
 import ReminderSetup from '@/app/components/ReminderSetup'
-import { calendarDay, currentStreak, recentDays } from '@/lib/calendar'
+import { calendarDay, recentDays } from '@/lib/calendar'
 import { getTrackingTimezone } from '@/lib/tracking-timezone'
 import { readAllRows } from '@/lib/history'
 import { routineComplete, routineDueOnDay, routineSlots } from '@/lib/routine-completion'
@@ -32,21 +33,19 @@ async function LogPage() {
   const { data: { user } } = await getRequestUser()
   if (!user) redirect('/login')
 
-  const todayStr = calendarDay(new Date(), timezone)
-  const monthStart = todayStr.slice(0, 7) + '-01'
-
-  const [{ data: stack, error: stackError }, todayLogRows, monthLogRows, { data: reminders, error: reminderError }] = await Promise.all([
+  const [{ data: stack, error: stackError }, todayLogRows, activity, { data: reminders, error: reminderError }] = await Promise.all([
     supabase.from('treatment_stack').select('*').eq('user_id', user.id).eq('is_active', true).order('created_at'),
     readAllRows<{ stack_item_id: string | null; notes: string | null; taken_at: string }>((from, to) => supabase.from('treatment_logs').select('stack_item_id, notes, taken_at').eq('user_id', user.id).eq('skipped', false).eq('entry_kind', 'completed').gte('taken_at', new Date(Date.now() - 48 * 3600000).toISOString()).order('id').range(from, to)),
-    readAllRows<{ taken_at: string }>((from, to) => supabase.from('treatment_logs').select('taken_at').eq('user_id', user.id).eq('skipped', false).eq('entry_kind', 'completed').order('id').range(from, to)),
+    readActivityOverview(supabase, timezone),
     supabase.from('reminder_settings').select('*').eq('user_id', user.id).eq('is_active', true),
   ])
   if (stackError || reminderError) throw new Error('Your routines and reminders could not be loaded.')
 
+  const todayStr = activity.today
+  const monthStart = todayStr.slice(0, 7) + '-01'
   const todayLogs = (todayLogRows ?? []).filter(log => calendarDay(log.taken_at, timezone) === todayStr)
-  const monthLogs = (monthLogRows ?? []).filter(log => calendarDay(log.taken_at, timezone) >= monthStart && calendarDay(log.taken_at, timezone) <= todayStr)
-  const loggedDays  = new Set(monthLogs.map(l => calendarDay(l.taken_at, timezone)))
-  const streak      = currentStreak(new Set((monthLogRows ?? []).map(log => calendarDay(log.taken_at, timezone))), todayStr)
+  const loggedDays = new Set(Array.from(activity.recentDays).filter(day => day >= monthStart && day <= todayStr))
+  const streak = activity.currentStreak
   const daysInMonth = Number(todayStr.slice(-2))
   const adherence   = daysInMonth > 0 ? Math.round((loggedDays.size / daysInMonth) * 100) : 0
   const week        = recentDays(todayStr, 7).map(date => ({ date, label: ['S','M','T','W','T','F','S'][new Date(`${date}T12:00:00Z`).getUTCDay()] }))

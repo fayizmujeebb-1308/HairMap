@@ -17,6 +17,7 @@ export function timedSupabaseFetch(source: 'middleware' | 'render'): typeof fetc
           const names: Record<string, string> = {
             '/auth/v1/user': 'auth.user', '/auth/v1/token': 'auth.refresh',
             '/rest/v1/profiles': 'profile', '/rest/v1/rpc/hairmap_photo_overview': 'photos.overview',
+            '/rest/v1/rpc/hairmap_activity_overview': 'activity.overview',
             '/rest/v1/ai_analyses': 'photos.analysis', '/rest/v1/treatment_logs': 'routine.logs',
             '/rest/v1/treatment_stack': 'routine.stack',
           }

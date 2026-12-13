@@ -1,33 +1,17 @@
+import HealthIcon from '@/app/components/HealthIcon'
+import { readActivityOverview } from '@/lib/activity-overview'
 import { withTrackingAccess } from '@/lib/billing/tracking-page'
 import { createClient, getRequestUser } from '@/lib/supabase/server'
 import { redirect } from 'next/navigation'
 import Link from 'next/link'
 import { getPlanAccess } from '@/lib/billing/plan-access'
 import ProFeatureGate from '@/app/components/ProFeatureGate'
-import { calendarDay, currentStreak, recentDays } from '@/lib/calendar'
+import { recentDays, shiftDay } from '@/lib/calendar'
 import { getTrackingTimezone } from '@/lib/tracking-timezone'
-import { readAllRows } from '@/lib/history'
 
 
-function calcLongestStreak(logs: { taken_at: string }[], timezone: string): number {
-  const days = Array.from(new Set(logs.map(l => calendarDay(l.taken_at, timezone)))).sort()
-  if (!days.length) return 0
-  let longest = 1, current = 1
-  for (let i = 1; i < days.length; i++) {
-    const prev = new Date(days[i - 1])
-    const curr = new Date(days[i])
-    const diff = (curr.getTime() - prev.getTime()) / 86400000
-    if (diff === 1) { current++; longest = Math.max(longest, current) }
-    else current = 1
-  }
-  return longest
-}
-
-
-function getMonthLabel(daysAgo: number): string {
-  const d = new Date()
-  d.setDate(d.getDate() - daysAgo)
-  return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
+function dayLabel(day: string) {
+  return new Date(day + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' })
 }
 
 const MILESTONES = [3, 7, 14, 21, 30, 60, 90, 180, 365]
@@ -46,17 +30,15 @@ async function StreakPage() {
   const { data: { user } } = await getRequestUser()
   if (!user) redirect('/login')
 
-  const logs = await readAllRows<{ taken_at: string }>((from, to) => supabase.from('treatment_logs')
-    .select('taken_at').eq('user_id', user.id).eq('skipped', false).eq('entry_kind', 'completed').order('id').range(from, to))
-
-  const allLogs = logs ?? []
-  const logDays = new Set(allLogs.map(l => calendarDay(l.taken_at, timezone)))
-  const streak = currentStreak(logDays, calendarDay(new Date(), timezone))
-  const longest = calcLongestStreak(allLogs, timezone)
-  const totalDays = logDays.size
-  const last28 = recentDays(calendarDay(new Date(), timezone), 28).map(day => logDays.has(day))
+  const activity = await readActivityOverview(supabase, timezone)
+  const logDays = activity.recentDays
+  const streak = activity.currentStreak
+  const longest = activity.longestStreak
+  const totalDays = activity.totalDays
+  const last28 = recentDays(activity.today, 28).map(day => logDays.has(day))
   const adherence28 = Math.round((last28.filter(Boolean).length / 28) * 100)
 
+  const allMilestonesReached = streak >= MILESTONES[MILESTONES.length - 1]
   const nextMilestone = MILESTONES.find(m => m > streak) ?? 365
   const prevMilestone = [...MILESTONES].reverse().find(m => m <= streak) ?? 0
   const milestoneProgress = nextMilestone === prevMilestone
@@ -65,10 +47,10 @@ async function StreakPage() {
 
   const dayWord = streak === 1 ? 'day' : 'days'
   const motivational =
-    streak === 0 ? 'Log your first treatment today to start your streak.' :
-    streak < 3   ? 'Great start — keep going to build momentum.' :
-    streak < 7   ? 'You\'re building a habit. Don\'t break the chain.' :
-    streak < 14  ? 'One week in — consistency is compounding.' :
+    streak === 0 ? 'Record a routine entry to start your tracking history.' :
+    streak < 3   ? 'A small start, saved in your personal record.' :
+    streak < 7   ? 'Your recent routine entries are building a clear record.' :
+    streak < 14  ? 'A week of entries, ready to look back on.' :
     streak < 30  ? 'Your tracking record is growing.' :
     streak < 60  ? 'A month of entries, all in one place.' :
     streak < 90  ? 'Keep recording the routine that works for your schedule.' :
@@ -105,8 +87,8 @@ async function StreakPage() {
                 <span className="text-lg text-gray-400 font-medium mb-1">{dayWord}</span>
               </div>
             </div>
-            <div className="text-5xl select-none">
-              {streak === 0 ? '💤' : streak < 3 ? '🌱' : streak < 7 ? '🔥' : streak < 30 ? '⚡' : '🏆'}
+            <div className="flex h-16 w-16 items-center justify-center rounded-2xl text-primary" style={{ background: 'var(--bg-surface)' }}>
+              <HealthIcon name="streak" className="h-9 w-9" />
             </div>
           </div>
 
@@ -115,7 +97,7 @@ async function StreakPage() {
           {/* Progress to next milestone */}
           <div className="space-y-2">
             <div className="flex justify-between items-center">
-              <p className="text-[11px] text-gray-400">Next milestone: {nextMilestone} days</p>
+              <p className="text-[11px] text-gray-400">{allMilestonesReached ? 'Milestone reached' : 'Next milestone'}: {nextMilestone} days</p>
               <p className="text-[11px] font-semibold text-primary">{milestoneProgress}%</p>
             </div>
             <div className="h-2 rounded-full overflow-hidden" style={{ background: 'rgb(var(--color-primary-rgb) / 0.10)' }}>
@@ -127,7 +109,7 @@ async function StreakPage() {
                 }}
               />
             </div>
-            <p className="text-[10px] text-gray-300">{nextMilestone - streak} more {nextMilestone - streak === 1 ? 'day' : 'days'} to go</p>
+            <p className="text-[10px] text-gray-300">{allMilestonesReached ? 'Your record keeps growing.' : `${nextMilestone - streak} more ${nextMilestone - streak === 1 ? 'day' : 'days'} to go`}</p>
           </div>
         </div>
       </div>
@@ -135,12 +117,12 @@ async function StreakPage() {
       {/* Stats row */}
       <div className="grid grid-cols-3 gap-3 ">
         {[
-          { label: 'Best streak', value: longest, unit: 'd', icon: '🏅' },
-          { label: 'Total days', value: totalDays, unit: 'd', icon: '📅' },
-          { label: '28-day rate', value: adherence28, unit: '%', icon: '📊' },
+          { label: 'Best streak', value: longest, unit: 'd', icon: 'streak' as const },
+          { label: 'Total days', value: totalDays, unit: 'd', icon: 'chart' as const },
+          { label: '28-day rate', value: adherence28, unit: '%', icon: 'chart' as const },
         ].map(s => (
           <div key={s.label} className="rounded-2xl px-3 py-3.5 text-center" style={glassCard}>
-            <p className="text-sm mb-1.5">{s.icon}</p>
+            <div className="flex justify-center text-primary mb-1.5"><HealthIcon name={s.icon} className="h-4 w-4" /></div>
             <div className="flex items-end justify-center gap-0.5">
               <span className="font-serif text-xl text-gray-900 leading-none">{s.value}</span>
               <span className="text-xs text-gray-400 mb-0.5">{s.unit}</span>
@@ -154,7 +136,7 @@ async function StreakPage() {
       <div className="" style={{ ...glassCard, padding: '16px 20px' }}>
         <div className="flex items-center justify-between mb-3">
           <p className="text-xs font-bold text-gray-500 uppercase tracking-widest">Last 28 days</p>
-          <p className="text-[10px] text-gray-300">{getMonthLabel(27)} — today</p>
+          <p className="text-[10px] text-gray-300">{dayLabel(shiftDay(activity.today, -27))} — today</p>
         </div>
 
         <div className="grid grid-cols-7 gap-1.5">
@@ -163,10 +145,8 @@ async function StreakPage() {
           ))}
           {/* Offset for week alignment — find day of week 28 days ago */}
           {(() => {
-            const startDay = new Date()
-            startDay.setDate(startDay.getDate() - 27)
-            // 0=Sun → remap to Mon-first: (day+6)%7
-            const offset = (startDay.getDay() + 6) % 7
+            const startDay = new Date(shiftDay(activity.today, -27) + 'T12:00:00Z')
+            const offset = (startDay.getUTCDay() + 6) % 7
             return Array.from({ length: offset }, (_, i) => (
               <div key={`off-${i}`} />
             ))
@@ -174,7 +154,7 @@ async function StreakPage() {
           {last28.map((logged, i) => (
             <div
               key={i}
-              title={getMonthLabel(27 - i)}
+              title={dayLabel(shiftDay(activity.today, i - 27))}
               className="aspect-square rounded-lg transition-all"
               style={{
                 background: logged
@@ -195,7 +175,7 @@ async function StreakPage() {
           </div>
           <div className="flex items-center gap-1.5">
             <div className="w-3 h-3 rounded" style={{ background: 'rgb(var(--color-primary-rgb) / 0.06)', border: '1px solid rgb(var(--color-primary-rgb) / 0.12)' }} />
-            <p className="text-[10px] text-gray-400">Missed</p>
+            <p className="text-[10px] text-gray-400">No entry</p>
           </div>
         </div>
       </div>
@@ -235,12 +215,12 @@ async function StreakPage() {
                   {m === 3 ? 'First habit loop' :
                    m === 7 ? 'One week strong' :
                    m === 14 ? 'Two weeks in' :
-                   m === 21 ? '21-day habit lock-in' :
+                   m === 21 ? 'Three weeks recorded' :
                    m === 30 ? 'One month' :
                    m === 60 ? 'Two months' :
-                   m === 90 ? 'Three months — real results begin' :
+                   m === 90 ? 'Three months recorded' :
                    m === 180 ? 'Six months' :
-                   'One year — elite consistency'}
+                   'One year recorded'}
                 </p>
               </div>
               {achieved && (

@@ -1,3 +1,4 @@
+import { readActivityOverview } from '@/lib/activity-overview'
 import { withTrackingAccess } from '@/lib/billing/tracking-page'
 import { createClient, getRequestUser, getRequestProfile } from '@/lib/supabase/server'
 import { redirect } from 'next/navigation'
@@ -5,7 +6,7 @@ import Link from 'next/link'
 import Image from 'next/image'
 import HealthIcon from '@/app/components/HealthIcon'
 import { signedPhotoUrls } from '@/lib/photos'
-import { calendarDay, currentStreak } from '@/lib/calendar'
+import { calendarDay } from '@/lib/calendar'
 import { getTrackingTimezone } from '@/lib/tracking-timezone'
 import { readAllRows } from '@/lib/history'
 import { readPhotoOverview } from '@/lib/photo-overview'
@@ -29,12 +30,10 @@ async function DashboardPage() {
   const { data: { user } } = await getRequestUser()
   if (!user) redirect('/login')
 
-  const today = calendarDay(new Date(), timezone)
-
-  const [{ data: profile, error: profileError }, photos, allLogs, todayLogs, { data: stack, error: stackError }] = await Promise.all([
+  const [{ data: profile, error: profileError }, photos, activity, todayLogs, { data: stack, error: stackError }] = await Promise.all([
     getRequestProfile(),
     readPhotoOverview(supabase),
-    readAllRows<{ taken_at: string }>((from, to) => supabase.from('treatment_logs').select('taken_at').eq('user_id', user.id).eq('skipped', false).eq('entry_kind', 'completed').order('id').range(from, to)),
+    readActivityOverview(supabase, timezone),
     readAllRows<{ taken_at: string; stack_item_id: string | null; notes: string | null }>((from, to) => supabase.from('treatment_logs').select('taken_at, stack_item_id, notes').eq('user_id', user.id).eq('skipped', false).eq('entry_kind', 'completed').gte('taken_at', new Date(Date.now() - 48 * 3600000).toISOString()).order('id').range(from, to)),
     supabase.from('treatment_stack').select('id, treatment_name, treatment_type, times_of_day, frequency, weekly_day, started_at, created_at').eq('user_id', user.id).eq('is_active', true),
   ])
@@ -42,8 +41,9 @@ async function DashboardPage() {
   if (!profile?.onboarding_completed) redirect('/onboarding')
   if (stackError) throw new Error('Your routines could not be loaded.')
 
-  const logDates       = new Set((allLogs ?? []).map(l => calendarDay(l.taken_at, timezone)))
-  const streak         = currentStreak(logDates, today)
+  const today = activity.today
+  const logDates = activity.recentDays
+  const streak = activity.currentStreak
   const scheduled = (stack ?? []).filter(item => routineDueOnDay(item, today))
   const treatmentCount = scheduled.length
   const todayEntries = new Set(todayLogs.filter(log => calendarDay(log.taken_at, timezone) === today).map(log => `${log.stack_item_id}:${log.notes ?? 'once'}`))

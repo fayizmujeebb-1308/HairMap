@@ -1,3 +1,4 @@
+import { readActivityOverview } from '@/lib/activity-overview'
 import { withTrackingAccess } from '@/lib/billing/tracking-page'
 import HealthIcon from '@/app/components/HealthIcon'
 import { getPlanAccess } from '@/lib/billing/plan-access'
@@ -10,10 +11,9 @@ import AIAnalysis from '@/app/components/AIAnalysis'
 import UpgradeGate from '@/app/components/UpgradeGate'
 import PhotoComparisonSlider from '@/app/components/PhotoComparisonSlider'
 import { signedPhotoUrls } from '@/lib/photos'
-import { calendarDay, currentStreak, recentDays, shiftDay } from '@/lib/calendar'
+import { recentDays, shiftDay } from '@/lib/calendar'
 import { readPhotoOverview } from '@/lib/photo-overview'
 import { getTrackingTimezone } from '@/lib/tracking-timezone'
-import { readAllRows } from '@/lib/history'
 
 
 type Milestone = { icon: 'streak' | 'treatment' | 'photo'; label: string; done: boolean; progress?: number; total?: number }
@@ -43,10 +43,10 @@ async function ProgressPage() {
   const { data: { user } } = await getRequestUser()
   if (!user) redirect('/login')
 
-  const [{ data: profile, error: profileError }, photos, logs, { data: lastAnalysis, error: analysisError }] = await Promise.all([
+  const [{ data: profile, error: profileError }, photos, activity, { data: lastAnalysis, error: analysisError }] = await Promise.all([
     getRequestProfile(),
     readPhotoOverview(supabase),
-    readAllRows<{ taken_at: string }>((from, to) => supabase.from('treatment_logs').select('taken_at').eq('user_id', user.id).eq('skipped', false).eq('entry_kind', 'completed').order('id').range(from, to)),
+    readActivityOverview(supabase, timezone),
     supabase.from('ai_analyses').select('analysis, created_at').eq('user_id', user.id).order('created_at', { ascending: false }).limit(1).maybeSingle(),
   ])
   if (profileError || !profile || analysisError) throw new Error('Your progress settings could not be loaded.')
@@ -61,13 +61,13 @@ async function ProgressPage() {
   }
   const comparisonAngles = Object.entries(photosByAngle).filter(([, v]) => v.count >= 2)
 
-  const todayStr    = calendarDay(new Date(), timezone)
-  const logDates    = new Set((logs ?? []).map(l => calendarDay(l.taken_at, timezone)))
-  const streak      = currentStreak(logDates, todayStr)
+  const todayStr = activity.today
+  const logDates = activity.recentDays
+  const streak = activity.currentStreak
   const photoCount  = new Set(photos.filter(p => ['front', 'top', 'crown', 'hairline', 'left', 'right'].includes(p.angle)).map(p => p.angle)).size
-  const logCount    = logs?.length ?? 0
+  const logCount = activity.totalEntries
   const daysTracked = Math.max(1, Math.floor((Date.now() - new Date(profile?.created_at ?? Date.now()).getTime()) / 86400000))
-  const adherence   = Math.min(100, Math.round((logDates.size / daysTracked) * 100))
+  const adherence   = Math.min(100, Math.round((activity.totalDays / daysTracked) * 100))
   const days28      = recentDays(todayStr, 28)
   const weeks8      = Array.from({ length: 8 }, (_, index) => {
     const end = shiftDay(todayStr, -(7 - index) * 7)
