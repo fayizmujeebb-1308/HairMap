@@ -4,6 +4,13 @@ import { AUTH_STORAGE_KEY } from '@/lib/supabase/config'
 import { timedSupabaseFetch } from '@/lib/supabase/performance'
 
 export async function middleware(request: NextRequest) {
+  // A non-secret native routing hint skips the public landing-page round trip.
+  // It grants no access: /dashboard still verifies identity and plan below.
+  if (request.nextUrl.pathname === '/') {
+    return request.cookies.get('hairmap-app-launch')?.value === '1'
+      ? NextResponse.redirect(new URL('/dashboard', request.url))
+      : NextResponse.next({ request })
+  }
   let supabaseResponse = NextResponse.next({ request })
 
   const supabase = createServerClient(
@@ -87,6 +94,7 @@ export async function middleware(request: NextRequest) {
 
 export const config = {
   matcher: [
+    '/',
     '/dashboard/:path*',
     '/photos/:path*',
     '/log/:path*',

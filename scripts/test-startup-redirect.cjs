@@ -20,6 +20,10 @@ async function freePort(){const s=net.createServer();await new Promise(r=>s.list
     const response=await fetch(base+'/',{headers:{cookie},redirect:'manual'})
     assert.equal(response.status,307,'Launch must use an HTTP redirect, not a streamed 200 document')
     assert.equal(response.headers.get('location'),'/dashboard');assert.equal(authReads,1)
+    const hinted=await fetch(base+'/',{headers:{cookie:'hairmap-app-launch=1'},redirect:'manual'})
+    assert.equal(hinted.status,307);assert.equal(new URL(hinted.headers.get('location'),base).pathname,'/dashboard');assert.equal(authReads,1,'Native launch hint skips landing-page auth work')
+    const guarded=await fetch(base+'/dashboard',{headers:{cookie:'hairmap-app-launch=1'},redirect:'manual'})
+    assert.equal(guarded.status,307);assert.equal(new URL(guarded.headers.get('location'),base).pathname,'/login','A routing hint must not grant access without a valid session')
     const guest=await fetch(base+'/');assert.equal(guest.status,200);assert.match(await guest.text(),/Sign in/)
     console.log('Passed real Next production HTTP launch: one synthetic auth read, 307 redirect to dashboard before rendering, and guest landing. No production credentials or data used.')
   } finally {if(child){child.kill();await new Promise(r=>child.once('exit',r))}await new Promise(r=>auth.close(r))}
