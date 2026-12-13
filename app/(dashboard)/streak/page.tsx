@@ -1,4 +1,5 @@
-import { createClient } from '@/lib/supabase/server'
+import { withTrackingAccess } from '@/lib/billing/tracking-page'
+import { createClient, getRequestUser } from '@/lib/supabase/server'
 import { redirect } from 'next/navigation'
 import Link from 'next/link'
 import { getPlanAccess } from '@/lib/billing/plan-access'
@@ -37,12 +38,12 @@ const glassCard = {
   borderRadius: 12,
 } as const
 
-export default async function StreakPage() {
+async function StreakPage() {
   const access = await getPlanAccess()
   if (!access.isPro) return <ProFeatureGate feature="Understand your consistency" description="Explore detailed streaks, your routine calendar and tracking milestones with HairMap Pro. Today's basic streak remains available on Home." />
   const timezone = await getTrackingTimezone()
   const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
+  const { data: { user } } = await getRequestUser()
   if (!user) redirect('/login')
 
   const logs = await readAllRows<{ taken_at: string }>((from, to) => supabase.from('treatment_logs')
@@ -266,3 +267,5 @@ export default async function StreakPage() {
     </div>
   )
 }
+
+export default withTrackingAccess("/streak", StreakPage)

@@ -8,7 +8,7 @@ const env = {PADDLE_WEBHOOK_SECRET:'fixture-secret',NEXT_PUBLIC_PADDLE_PRO_MONTH
 function load(file, imports={}) {
   const module={exports:{}}
   vm.runInNewContext(ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS}}).outputText,{
-    module,exports:module.exports,process:{env},Buffer,Date,TextEncoder,crypto:crypto.webcrypto,console,
+    module,exports:module.exports,process:{env},Buffer,Date,TextEncoder,TextDecoder,crypto:crypto.webcrypto,console,
     require:name=>name==='server-only'?{}:imports[name]||require(name),
   })
   return module.exports
@@ -38,6 +38,7 @@ async function deliver({status='active',custom=binding,profileMode='user_id',exi
   })}
   const route=load('app/api/paddle/webhook/route.ts',{
     '@/lib/supabase/admin':{createAdminClient:()=>admin},
+    '@/lib/request-json':load('lib/request-json.ts'),
     '@/lib/billing/paddle-config':config,
     '@/lib/billing/paddle-account':account,
     'next/server':{NextResponse:{json:(body,opts)=>({body,status:opts?.status||200})}},
@@ -45,7 +46,7 @@ async function deliver({status='active',custom=binding,profileMode='user_id',exi
   const body=JSON.stringify(rawBody === undefined ? {event_type:'subscription.updated',occurred_at:new Date().toISOString(),data:{id:'sub_test',customer_id:'ctm_test',custom_data:custom,status,items:[{price:{id:price}}]}} : rawBody)
   const timestamp=Math.floor(Date.now()/1000)
   const signature=crypto.createHmac('sha256',env.PADDLE_WEBHOOK_SECRET).update(`${timestamp}:${body}`).digest('hex')
-  const result=await route.POST({headers:{get:()=>`ts=${timestamp};h1=${badSignature?'00'.repeat(32):signature}`},text:async()=>body})
+  const result=await route.POST(new Request('https://fixture.invalid/api/paddle/webhook',{method:'POST',headers:{'paddle-signature':`ts=${timestamp};h1=${badSignature?'00'.repeat(32):signature}`},body}))
   return {result,lookups,updates}
 }
 async function main() {

@@ -1,10 +1,10 @@
 import Link from 'next/link'
-import {createClient} from '@/lib/supabase/server'
+import { createClient, getRequestUser } from '@/lib/supabase/server'
 import {redirect} from 'next/navigation'
 import {trackingPreferences} from '@/lib/onboarding'
 
 export default async function PreferencesPage(){
-  const client=await createClient();const {data:{user}}=await client.auth.getUser()
+  const client=await createClient();const {data:{user}}=await getRequestUser()
   if(!user)redirect('/login')
   const {data:profile,error}=await client.from('profiles').select('onboarding_answers,subscription_status').eq('user_id',user.id).single()
   if(error || !profile)throw new Error('Your tracking preferences could not be loaded.')

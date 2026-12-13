@@ -1,3 +1,4 @@
+import { withTrackingAccess } from '@/lib/billing/tracking-page'
 import { createClient, getRequestUser, getRequestProfile } from '@/lib/supabase/server'
 import { redirect } from 'next/navigation'
 import Link from 'next/link'
@@ -22,7 +23,7 @@ function formatDate(timezone: string) {
 }
 
 
-export default async function DashboardPage() {
+async function DashboardPage() {
   const timezone = await getTrackingTimezone()
   const supabase = await createClient()
   const { data: { user } } = await getRequestUser()
@@ -315,3 +316,5 @@ export default async function DashboardPage() {
     </div>
   )
 }
+
+export default withTrackingAccess("/dashboard", DashboardPage)

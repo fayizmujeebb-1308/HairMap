@@ -1,8 +1,9 @@
+import { withTrackingAccess } from '@/lib/billing/tracking-page'
 import Link from 'next/link'
 import { getPlanAccess } from '@/lib/billing/plan-access'
 import ProFeatureGate from '@/app/components/ProFeatureGate'
 import HealthIcon from '@/app/components/HealthIcon'
-import { createClient } from '@/lib/supabase/server'
+import { getRequestUser } from '@/lib/supabase/server'
 import { redirect } from 'next/navigation'
 import { personalizeArticles } from '@/app/lib/personalize'
 
@@ -25,11 +26,10 @@ const glassCard = {
   borderRadius: 12,
 } as const
 
-export default async function LearnPage() {
+async function LearnPage() {
   const access = await getPlanAccess()
   if (!access.isPro) return <ProFeatureGate feature="Make tracking a little easier" description="Read the full HairMap guide library, with practical advice for consistent photos, organized records and routine tracking." />
-  const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
+  const { data: { user } } = await getRequestUser()
   if (!user) redirect('/login')
 
   const articles   = personalizeArticles()
@@ -153,3 +153,5 @@ export default async function LearnPage() {
     </div>
   )
 }
+
+export default withTrackingAccess("/learn", LearnPage)

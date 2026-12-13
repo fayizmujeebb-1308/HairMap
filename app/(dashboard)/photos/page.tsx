@@ -1,3 +1,4 @@
+import { withTrackingAccess } from '@/lib/billing/tracking-page'
 import { createClient, getRequestUser, getRequestProfile } from '@/lib/supabase/server'
 import { redirect } from 'next/navigation'
 import Link from 'next/link'
@@ -18,7 +19,7 @@ const ANGLES = [
   { key: 'right',    label: 'Right',    desc: 'Turn head right 90°' },
 ]
 
-export default async function PhotosPage() {
+async function PhotosPage() {
   const supabase = await createClient()
   const { data: { user } } = await getRequestUser()
   if (!user) redirect('/login')
@@ -154,3 +155,5 @@ export default async function PhotosPage() {
     </div>
   )
 }
+
+export default withTrackingAccess("/photos", PhotosPage)

@@ -1,3 +1,4 @@
+import { withTrackingAccess } from '@/lib/billing/tracking-page'
 import HealthIcon from '@/app/components/HealthIcon'
 import { createClient, getRequestUser } from '@/lib/supabase/server'
 import { redirect } from 'next/navigation'
@@ -25,7 +26,7 @@ const glassCard = {
   borderRadius: 12,
 } as const
 
-export default async function LogPage() {
+async function LogPage() {
   const timezone = await getTrackingTimezone()
   const supabase = await createClient()
   const { data: { user } } = await getRequestUser()
@@ -289,3 +290,5 @@ function TreatmentRow({ item, isLogged, timeOfDay, existingReminders }: {
     </div>
   )
 }
+
+export default withTrackingAccess("/log", LogPage)

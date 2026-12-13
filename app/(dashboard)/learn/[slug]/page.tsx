@@ -1,8 +1,9 @@
+import { withTrackingAccess } from '@/lib/billing/tracking-page'
 import { notFound } from 'next/navigation'
 import Link from 'next/link'
 import { getPlanAccess } from '@/lib/billing/plan-access'
 import ProFeatureGate from '@/app/components/ProFeatureGate'
-import { createClient } from '@/lib/supabase/server'
+import { getRequestUser } from '@/lib/supabase/server'
 import { redirect } from 'next/navigation'
 import { getArticle, ARTICLES } from '@/app/lib/articles'
 import { getCallout, personalizeArticles } from '@/app/lib/personalize'
@@ -34,12 +35,11 @@ const CATEGORY_ICON: Record<string, string> = {
   Science: '🔬', Treatments: '💊', Progress: '📈',
 }
 
-export default async function ArticlePage({ params }: { params: Promise<{ slug: string }> }) {
+async function ArticlePage({ params }: { params: Promise<{ slug: string }> }) {
   const access = await getPlanAccess()
   if (!access.isPro) return <ProFeatureGate feature="Your tracking guide library" description="Unlock practical HairMap guides with Pro, alongside photo comparisons, detailed statistics and the optional assistant." />
   const { slug } = await params
-  const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
+  const { data: { user } } = await getRequestUser()
   if (!user) redirect('/login')
 
   const article = getArticle(slug)
@@ -182,3 +182,5 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
     </div>
   )
 }
+
+export default withTrackingAccess("/learn/[slug]", ArticlePage)

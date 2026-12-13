@@ -1,7 +1,6 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { createClient } from '@/lib/supabase/client'
 
 import { THEMES, normalizeTheme, type ThemeId } from '@/lib/themes'
 import { saveThemePreference } from '@/lib/theme-preferences'
@@ -32,6 +31,7 @@ export default function ThemePicker() {
     // Serialize saves so rapidly choosing another palette cannot leave the
     // account with an older choice after requests complete out of order.
     saveQueue.current = saveQueue.current.then(async () => {
+      const { createClient } = await import('@/lib/supabase/client')
       const supabase = createClient()
       const { data, error: authError } = await supabase.auth.getUser()
       if (current !== selection.current) return

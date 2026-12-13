@@ -1,9 +1,10 @@
+import { withTrackingAccess } from '@/lib/billing/tracking-page'
 import { getRequestUser, getRequestProfile } from '@/lib/supabase/server'
 import { redirect } from 'next/navigation'
 import CoachChat from '@/app/components/CoachChat'
 import CoachPaywall from '@/app/components/CoachPaywall'
 
-export default async function CoachPage() {
+async function CoachPage() {
   const { data: { user } } = await getRequestUser()
   if (!user) redirect('/login')
 
@@ -37,3 +38,5 @@ export default async function CoachPage() {
     </div>
   )
 }
+
+export default withTrackingAccess("/coach", CoachPage)

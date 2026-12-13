@@ -1,4 +1,4 @@
-import { createClient } from '@/lib/supabase/server'
+import { createClient, getRequestUser } from '@/lib/supabase/server'
 import { redirect } from 'next/navigation'
 import Link from 'next/link'
 import ProfileForm from '@/app/components/ProfileForm'
@@ -10,7 +10,7 @@ const NORWOOD    = [1, 2, 3, 4, 5, 6, 7]
 
 export default async function EditProfilePage() {
   const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
+  const { data: { user } } = await getRequestUser()
   if (!user) redirect('/login')
 
   const { data: p } = await supabase

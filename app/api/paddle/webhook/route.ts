@@ -2,6 +2,7 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { NextRequest, NextResponse } from 'next/server'
 import { configuredProPriceIds } from '@/lib/billing/paddle-config'
 import { verifiedPaddleUserId } from '@/lib/billing/paddle-account'
+import { readTextBody } from '@/lib/request-json'
 
 export const dynamic = 'force-dynamic'
 
@@ -12,7 +13,9 @@ export async function POST(req: NextRequest) {
   if (!secret) return NextResponse.json({ error: 'Misconfigured' }, { status: 500 })
 
   const signature = req.headers.get('paddle-signature') ?? ''
-  const body = await req.text()
+  let body: string
+  try { body = await readTextBody(req, 256 * 1024) }
+  catch { return NextResponse.json({ error: 'Invalid request body' }, { status: 400 }) }
   if (!await verifyPaddleSignature(body, signature, secret)) {
     return NextResponse.json({ error: 'Invalid signature' }, { status: 401 })
   }

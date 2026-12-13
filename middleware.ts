@@ -65,29 +65,9 @@ export async function middleware(request: NextRequest) {
     return redirect
   }
 
-  const path = request.nextUrl.pathname
-  const accountRoute = path === '/account' || path.startsWith('/account/')
-  const onboardingRoute = path === '/onboarding' || path.startsWith('/onboarding/')
-  if (user && !accountRoute && !onboardingRoute) {
-    const { data: profile, error } = await supabase.from('profiles')
-      .select('subscription_status, onboarding_completed').eq('user_id', user.id).single()
-    if (error || !profile) {
-      const unavailable = NextResponse.redirect(new URL('/plan-unavailable', request.url))
-      supabaseResponse.cookies.getAll().forEach(cookie => unavailable.cookies.set(cookie))
-      return unavailable
-    }
-    const target = !profile.onboarding_completed ? '/onboarding'
-      : !['pro', 'trialing'].includes(profile.subscription_status) ? '/upgrade' : null
-    if (target) {
-      const destination = new URL(target, request.url)
-      const intro=request.nextUrl.searchParams.get('intro')
-      if (intro==='1'||intro==='2') destination.searchParams.set('intro',intro)
-      if (target === '/upgrade') destination.searchParams.set('from', path)
-      const paywall = NextResponse.redirect(destination)
-      supabaseResponse.cookies.getAll().forEach(cookie => paywall.cookies.set(cookie))
-      return paywall
-    }
-  }
+  // Paid-page authorization runs in each regional Server Component, sharing
+  // its fresh profile read with the layout. Middleware only refreshes/verifies
+  // identity; do not add another cross-region profile lookup here.
 
   return supabaseResponse
 }

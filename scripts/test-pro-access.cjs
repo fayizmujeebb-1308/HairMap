@@ -18,6 +18,7 @@ async function checkPage(path, isPro) {
   function Gate() {}
   const stopData = () => { throw new Error('PAID_DATA_STARTED') }
   vm.runInNewContext(compile(path), { module, exports: module.exports, React, require: name => {
+    if (name === '@/lib/billing/tracking-page') return { withTrackingAccess: (_path, Page) => Page }
     if (name === '@/lib/billing/plan-access') return { getPlanAccess: async () => ({ isPro }) }
     if (name === '@/app/components/ProFeatureGate') return { __esModule: true, default: Gate }
     return new Proxy({ __esModule: true, default: stopData }, { get: (target, key) => key in target ? target[key] : stopData })

@@ -1,7 +1,6 @@
 'use client'
 
 import { FormEvent, useState } from 'react'
-import { createClient } from '@/lib/supabase/client'
 import {deletePreparedResult} from '@/lib/prepared-result'
 
 export default function AccountDeletion({ accountEmail }: { accountEmail: string }) {
@@ -15,6 +14,7 @@ export default function AccountDeletion({ accountEmail }: { accountEmail: string
     setError('')
     setPending(true)
     try {
+      const { createClient } = await import('@/lib/supabase/client')
       const {data:{user}}=await createClient().auth.getUser()
       const response = await fetch('/api/account/delete', {
         method: 'POST',

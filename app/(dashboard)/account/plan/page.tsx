@@ -1,12 +1,12 @@
 import Link from 'next/link'
-import { createClient } from '@/lib/supabase/server'
+import { createClient, getRequestUser } from '@/lib/supabase/server'
 import { redirect } from 'next/navigation'
 import PlanActions from '@/app/components/PlanActions'
 
 const FEATURES = ['Routine logging and reminders', 'Progress photos and side-by-side comparisons', 'Detailed streaks and tracking statistics', 'Full guide library', 'Optional AI assistant and tracking summaries']
 export default async function MyPlanPage() {
   const client = await createClient()
-  const {data:{user}} = await client.auth.getUser()
+  const {data:{user}} = await getRequestUser()
   if (!user) redirect('/login')
   const {data:p,error} = await client.from('profiles').select('subscription_status, complimentary_pro, google_play_subscription_status, google_play_product_id, google_play_expiry, paddle_subscription_status, paddle_customer_id').eq('user_id',user.id).single()
   if(error || !p) throw new Error('Your plan could not be loaded. Please try again.')

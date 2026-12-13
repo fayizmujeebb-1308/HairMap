@@ -2,6 +2,7 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { createClient } from '@/lib/supabase/server'
 import { NextResponse, type NextRequest } from 'next/server'
 import { AUTH_STORAGE_KEY } from '@/lib/supabase/config'
+import { readJsonObject } from '@/lib/request-json'
 
 export const dynamic = 'force-dynamic'
 
@@ -49,7 +50,7 @@ export async function POST(request: NextRequest) {
 
   let confirmation: { email?: unknown; phrase?: unknown }
   try {
-    confirmation = await request.json()
+    confirmation = await readJsonObject(request, 4096)
   } catch {
     return NextResponse.json({ error: 'Invalid request body' }, { status: 400 })
   }

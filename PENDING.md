@@ -1,5 +1,16 @@
 # HairMap pending work — 13 December 2026
 
+## Regional access checks and security hardening — 13 December 2026
+
+Removed the duplicate middleware profile lookup on protected screens. Every one of the nine paid pages now runs a regional Server Component gate using the same request-scoped verified-user/profile reads as its layout. This is not authorization in a persistent layout alone. Routine setup now has a server gate around its existing client component. Guest, unpaid, onboarding-incomplete, revoked-plan, profile-error and valid Pro/trial cases pass; a real local Next production-server test confirms all nine unpaid routes perform exactly one regional profile read and do not start private page queries. Middleware still verifies signed claims and refreshes sessions; API/action/database protections remain in place.
+
+Learn, streaks, and account detail pages now reuse verified identity per render. Deferred Supabase browser imports in theme saving and account deletion reduced the build-reported Account first-load JavaScript from 175 kB to 110 kB (about 37%). This is a bundle-size reduction, not a measured 37% speedup.
+
+Security: bounded raw-body reading added for Paddle webhooks (256 KiB, preserving exact signature bytes) and bounded object parsing for account deletion (4 KiB, rejecting null/arrays/malformed/oversized bodies). Production and full dependency audits report zero known advisories. Live database audit confirms RLS on all ten public tables and a private photo bucket. The authenticated SECURITY DEFINER quota RPC is intentional: inspected definition derives ownership from auth.uid(), fixes search_path and applies atomic per-user quotas. Its usage tables intentionally have no direct-client policies. Leaked-password protection remains disabled; Supabase documents this as Pro-plan-only: https://supabase.com/docs/guides/auth/password-security . No plan upgrade was made.
+
+Validation: production build including TypeScript/lint; real HTTP access/redirect tests; 17 targeted security, access, billing, photo, theme and routine suites passed. These checks do not guarantee the absence of every vulnerability. Live deployment and device follow-up are being completed; do not treat local bundle results as an overall device performance acceptance.
+
+
 ## Android Studio recovered and native launch retested — 13 December 2026
 
 The mirror-control blocker below is now historical: Android Studio was reopened with a new window, the OnePlus Nord was mirrored successfully, and the app was tested. Production application commit 7ed7c8de4cd3ed4502f02ec1647b6fcc935664ea is READY in deployment dpl_GFeuyPbR7KvVQwDyxpERkg7XvoYw at hair-map.vercel.app.
