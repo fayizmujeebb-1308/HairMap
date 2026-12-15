@@ -3,7 +3,7 @@ const compile=p=>ts.transpileModule(fs.readFileSync(p,'utf8'),{compilerOptions:{
 const gate={exports:{}};let user={id:'fixture'},authError=null,profile={subscription_status:'free',onboarding_completed:true},error=null
 vm.runInNewContext(compile('lib/billing/tracking-page.tsx'),{module:gate,exports:gate.exports,React,URLSearchParams,require:name=>name==='next/navigation'?{redirect:path=>{throw Error('REDIRECT:'+path)}}:{getRequestUser:async()=>({data:{user},error:authError}),getRequestProfile:async()=>({data:profile,error})}})
 async function main(){
- const paths=['dashboard','photos','log','log/setup','coach','progress','learn','learn/[slug]','streak']
+ const paths=['dashboard','photos','photos/history','log','log/setup','coach','progress','learn','learn/[slug]','streak']
  for(const path of paths){
   const file=fs.readFileSync('app/(dashboard)/'+path+'/page.tsx','utf8')
   assert.match(file,/export default withTrackingAccess\(/,'Every paid page must gate its own response')
@@ -26,6 +26,6 @@ async function main(){
   user={id:'fixture'};assert.equal((await edge.exports.middleware(request)).url,undefined)
   user=null;assert.equal(new URL((await edge.exports.middleware(request)).url).pathname,'/login')
  }
- console.log('Passed all nine regional page gates: unpaid/onboarding/expired/revoked/guest/error handling, valid Pro/trial, preserved welcome, and no middleware database lookup.')
+ console.log('Passed all ten regional page gates: unpaid/onboarding/expired/revoked/guest/error handling, valid Pro/trial, preserved welcome, and no middleware database lookup.')
 }
 main().catch(e=>{console.error(e);process.exitCode=1})

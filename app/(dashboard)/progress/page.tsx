@@ -295,6 +295,7 @@ async function ProgressPage() {
           <div className="px-5 py-4 " style={glassCard}>
             <p className="text-xs font-semibold text-gray-700 mb-0.5">Before vs Now</p>
             <p className="text-[10px] text-gray-400 mb-4">First and latest records from different dates. Lighting, styling and framing can change appearance.</p>
+            <Link href="/photos/history" className="text-sm text-primary font-semibold min-h-[44px] inline-flex items-center mb-3">Choose my own comparison pair →</Link>
             <div className="space-y-5">
               {comparisonAngles.map(([angle, data]) => (
                 <PhotoComparisonSlider

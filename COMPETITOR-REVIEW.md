@@ -29,7 +29,7 @@ A personal haircare record: consistent photos, routines chosen by the user, remi
 | Coach / record summaries | Present, consent and Pro gated | Explain limitations; avoid fabricated answers/scores |
 | My Plan / restore / subscription management | Present | Keep separate Play/web billing and verification |
 | Capture ghost overlay / repeatable camera setup | Not present in the reviewed capture flow | High-priority next capability; needs permission/lifecycle/device work |
-| Full date-selectable photo history | Current overview is first/latest; not a full date picker | Next phase, with bounded pagination and owner checks |
+| Historical photo selection | Added: one angle at a time, 12-record batches, pair selection retained across older batches | Owned/Pro-gated; device acceptance remains open |
 | Appointment-ready report with context | Not established as a complete export flow | High-value next phase; inspect export scope/consent before implementing |
 | Community / social feed | Not present | Defer: moderation/privacy cost, weak launch value |
 | Automatic density/growth or treatment-effect scores | Not a validated HairMap capability | Do not add or advertise |
@@ -38,12 +38,12 @@ A personal haircare record: consistent photos, routines chosen by the user, remi
 
 Photo check-in guide on Photos: missing baseline angles, due angles using the chosen weekly/fortnightly/calendar-month schedule, different-date record coverage, and a practical repeat-photo checklist. Uses existing owned summary data and tracking timezone; no new database query for photo history, AI request, image transmission, permission or notification. Schedule means in-app guidance, not a newly scheduled push/email.
 
-Progress now shows every eligible standard angle rather than just the first three. Two photos saved the same day are no longer presented as a time comparison. Null, invalid, future or reversed endpoint dates do not qualify. Dates describe saved records, because the current upload action records upload time; we do not mislabel these as verified capture dates. This conservative view uses first/latest endpoints and does not claim to find the fairest pair across all history.
+Progress now shows every eligible standard angle rather than just the first three. Two photos saved the same day are no longer presented as a time comparison. Null, invalid, future or reversed endpoint dates do not qualify. Dates describe saved records, because the current upload action records upload time; we do not mislabel these as verified capture dates. The default Progress view uses first/latest endpoints. The new History & comparisons page lets users choose their own pair across bounded older batches; it does not automatically identify a visually matched pair.
 
 ## Distinctive direction: a useful journey record
 
 Positioning to build toward: **Know what to record next. See what changed in your routine. Bring a clearer record to your next appointment.**
 
-The differentiator should be the quality of this joined experience: a repeatable photo setup, dated routine changes/notes alongside comparisons, and an optional appointment pack that explicitly shows gaps and uncertainty. Individual pieces already exist in competitors. Do not claim “first,” “only,” clinical accuracy, guaranteed regrowth or proof a treatment works. The current release delivers the next-photo guidance portion; camera setup, joined context timeline and appointment export are future work, not shipped promises.
+The differentiator should be the quality of this joined experience: a repeatable photo setup, dated routine changes/notes alongside comparisons, and an optional appointment pack that explicitly shows gaps and uncertainty. Individual pieces already exist in competitors. Do not claim “first,” “only,” clinical accuracy, guaranteed regrowth or proof a treatment works. The current release delivers next-photo guidance and user-selected historical comparisons; camera setup, joined context timeline and appointment export are future work, not shipped promises.
 
 Priority order: (1) validate this guide and remaining launch gates; (2) camera alignment and capture-date/condition records; (3) bounded historical pair selection; (4) private appointment export containing selected photos, routine changes and user questions. Keep these additions within the existing Pro boundary while preserving account, privacy and plan controls for everyone.

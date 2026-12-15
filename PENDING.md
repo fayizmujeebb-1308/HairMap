@@ -1,3 +1,10 @@
+## Historical photo selection — 15 December 2026
+
+Added /photos/history, linked from Photos and Progress. Users browse one angle in 12-record batches and select an earlier/later pair, retaining either selection across batches. Comparisons require two different owned records of the chosen angle and distinct ordered local saved dates; no diagnosis or automatic growth claim. Preview failures offer explicit refresh and are scoped to each signed URL.
+
+Server page uses the same per-request Pro/onboarding/auth gate as the other paid pages. Both bounded queries scope user_id and angle; selection accepts at most two UUIDs, cursor fields are validated and database microseconds preserved. Keyset pagination follows the existing owner/angle/date/id index ordering and includes undated legacy records without gaps at ties. At most 12 thumbnail records and two selected records are signed. No new schema, permission, AI request, purchase, private photo upload, or dependency was introduced.
+
+Production build including TypeScript/lint passes. Synthetic history tests cover all-row pagination, same-time/microsecond/null cases, cursor injection, cross-owner/angle rejection, preserved selections, failed reads and actual-page pair guards. Preview recovery, all ten per-page access gates and existing paid screen tests pass. No physical-device or live private-data acceptance is claimed. Deployment verification follows this checkpoint.
 ## Competitor review and photo guidance — 15 December 2026
 
 Production application 7e48c5d7d1b1b7ecb5b05a79013628ddeb75566e is READY in dpl_86D9FXes9U9mk2t9Km6vC7WtA5kC at https://hair-map.vercel.app. Public-page/security-header and unauthenticated cron checks pass. No new device acceptance is claimed.

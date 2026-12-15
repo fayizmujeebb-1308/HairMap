@@ -52,7 +52,7 @@ async function PhotosPage() {
 
   return (
     <div className="space-y-5">
-      <Link href="/prepare" className="plan-action-button text-center">Create a dated photo collage</Link>
+      <div className="flex flex-wrap gap-3"><Link href="/photos/history" className="plan-action-button text-center">History & comparisons</Link><Link href="/prepare" className="plan-action-button text-center">Create a dated photo collage</Link></div>
       {preferences.cadence&&<p className="text-xs" style={{color:'var(--text-secondary)'}}>Your photo check-in: {preferences.cadence.toLowerCase()}. <Link href="/account/preferences" className="text-primary underline">Your preferences</Link></p>}
 
       {/* ── Header ── */}
