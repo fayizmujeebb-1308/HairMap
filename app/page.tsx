@@ -40,11 +40,11 @@ export default async function WelcomePage() {
         </div>
 
         <h1 className="font-serif text-4xl sm:text-5xl md:text-6xl text-gray-900 leading-tight mb-6 max-w-3xl">
-          Keep your hair-care routine and progress together
+          Your hair journey,<br/>with context.
         </h1>
 
         <p className="text-gray-500 text-lg sm:text-xl max-w-xl mb-10 leading-relaxed">
-          Log treatments, set reminders, and compare consistent photos over time—all in one place.
+          Know what to record next. Compare your own photos. Keep your routine and journal together, without the camera-roll guesswork.
         </p>
 
         <div className="flex flex-col sm:flex-row gap-3 w-full max-w-sm">
@@ -62,6 +62,14 @@ export default async function WelcomePage() {
             Sign In
           </Link>
         </div>
+      </section>
+
+      <section className="px-6 py-14 border-t border-gray-100" aria-labelledby="how-hairmap-works">
+        <div className="max-w-4xl mx-auto"><p className="text-sm font-semibold text-primary">A clearer record, one check-in at a time</p><h2 id="how-hairmap-works" className="font-serif text-3xl text-gray-900 mt-3 mb-8">Built around your real journey.</h2><div className="grid sm:grid-cols-3 gap-5">{[
+          ['01', 'Know your next step', 'Choose a photo frequency. HairMap points out missing baseline angles and check-ins due under your schedule.'],
+          ['02', 'Compare your records', 'Browse older photos by angle and choose an earlier and later record. Keep lighting and framing consistent for useful comparisons.'],
+          ['03', 'Keep something tangible', 'Prepare a dated collage and timeline from your own photos. With Pro, reveal and save it, or make an optional journal card to share.'],
+        ].map(([number, title, text]) => <article key={number} className="rounded-xl border border-gray-200 p-6"><p className="text-sm text-primary font-semibold">{number}</p><h3 className="text-lg font-semibold text-gray-900 mt-4">{title}</h3><p className="text-sm text-gray-600 leading-relaxed mt-3">{text}</p></article>)}</div><p className="text-sm text-gray-500 leading-relaxed mt-6">HairMap is a personal tracking tool. Photo differences can reflect lighting, styling or camera position; they do not establish hair growth or treatment effect. Core tracking and exports require Pro. <Link href="/pricing" className="underline text-primary">See plans</Link>.</p></div>
       </section>
 
       {/* Stats */}

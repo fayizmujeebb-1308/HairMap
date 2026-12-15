@@ -10,7 +10,7 @@ export default async function OGImage() {
     (
       <div
         style={{
-          background: 'linear-gradient(135deg, #f0fdf4 0%, #ecfdf5 50%, #d1fae5 100%)',
+          background: '#F3F7F3',
           width: '100%',
           height: '100%',
           display: 'flex',
@@ -23,7 +23,7 @@ export default async function OGImage() {
         {/* Logo */}
         <div style={{
           width: 80, height: 80, borderRadius: 12,
-          background: 'var(--brand-gradient)',
+          background: '#216F50',
           display: 'flex', alignItems: 'center', justifyContent: 'center',
           marginBottom: 24,
           boxShadow: 'none',
@@ -35,19 +35,18 @@ export default async function OGImage() {
           HairMap
         </h1>
         <p style={{ fontSize: 28, color: '#6b7280', margin: '16px 0 0', fontWeight: 400 }}>
-          Keep your hair-care routine and progress together
+          Your hair journey, with context.
         </p>
 
         {/* Feature pills */}
         <div style={{ display: 'flex', gap: 32, marginTop: 48 }}>
-          {[['Photo summaries', '📸'], ['Routine tracking', '💊'], ['Progress photos', '📈']].map(([label, icon]) => (
+          {['Photo comparisons', 'Routine tracking', 'Your journal'].map(label => (
             <div key={label} style={{
               background: 'rgba(255,255,255,0.8)',
               border: '1px solid rgba(255,255,255,0.9)',
               borderRadius: 12, padding: '16px 24px',
               display: 'flex', alignItems: 'center', gap: 12,
             }}>
-              <span style={{ fontSize: 24 }}>{icon}</span>
               <span style={{ fontSize: 18, color: '#374151', fontWeight: 600 }}>{label}</span>
             </div>
           ))}

@@ -1,3 +1,10 @@
+## Product-led sharing — 15 December 2026
+
+Added an optional share-card builder after the verified Pro collage reveal. It generates a separate JPEG in the active theme; default output contains only record counts, with no name, exact dates or photos. A clear unchecked opt-in adds the actual collage/date labels. Users preview before explicitly sharing or saving. Unsupported sharing offers Save, cancellation remains silent, duplicate taps are blocked, bitmap/object-URL resources are released, and late generation after unmount does not allocate a preview. Existing exact saved collage and billing verification are unchanged. No photo upload, public hosting, referral tracking, social post or message was introduced.
+
+Landing page, metadata and flat botanical social preview now describe the shipped next-check-in, historical comparison and collage workflow with Pro requirements and comparison limitations. MARKETING.md records positioning and future launch assets without unsupported uniqueness/growth claims.
+
+Production build/TypeScript/lint and existing result/collage regressions pass. Actual JPEG tests cover three palettes, default privacy, opt-in image cleanup and sharing outcomes; actual-component tests cover preview/consent reset, no automatic actions, native payload, duplicate taps and cleanup. Light and Dark synthetic generated cards were visually inspected. No physical share-target/Gallery acceptance is claimed. Deployment verification follows this checkpoint.
 ## Historical photo selection — 15 December 2026
 
 Added /photos/history, linked from Photos and Progress. Users browse one angle in 12-record batches and select an earlier/later pair, retaining either selection across batches. Comparisons require two different owned records of the chosen angle and distinct ordered local saved dates; no diagnosis or automatic growth claim. Preview failures offer explicit refresh and are scoped to each signed URL.

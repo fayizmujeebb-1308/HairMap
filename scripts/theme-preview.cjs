@@ -128,7 +128,7 @@ async function main() {
       'next/navigation':{redirect(){throw Error('Unexpected redirect in dashboard fixture')}},
       '@/lib/billing/tracking-page':{withTrackingAccess:(_path,Page)=>Page},'@/lib/billing/plan-access':{getPlanAccess:async()=>({isPro:true})},'@/lib/supabase/server':{createClient:async()=>client,getRequestUser:async()=>({data:{user:{id:'fixture-user'}}}),getRequestProfile:async()=>({data:profile,error:null})},'@/lib/tracking-timezone':{getTrackingTimezone:async()=> 'UTC'},
       '@/lib/billing/native':{isNativeApp:()=>false,playBilling:{}},
-      '@capacitor/core':{Capacitor:{isNativePlatform:()=>false},registerPlugin:()=>({})},
+      './ShareJournalCard':{__esModule:true,default:()=>null},'@capacitor/core':{Capacitor:{isNativePlatform:()=>false},registerPlugin:()=>({})},
       '@/app/components/BottomNav':{__esModule:true,default:()=>null},
       '@/app/components/PlanActions':{__esModule:true,default:()=>React.createElement('div',{className:'space-y-3 mt-5'},React.createElement('button',{className:'plan-action-button'},'Restore purchases'),React.createElement('button',{className:'plan-action-button'},'Manage subscription'))},
       '@/app/components/PhotoSlot':{__esModule:true,default:props=>React.createElement('div',{className:'border rounded-xl p-4',style:{borderColor:'var(--bg-card-border)',background:'var(--bg-card)'}},React.createElement('p',{className:'text-sm font-semibold'},props.label),React.createElement('p',{className:'text-xs mt-2',style:{color:'var(--text-secondary)'}},'No sample photo'))},

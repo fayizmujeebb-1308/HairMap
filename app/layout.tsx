@@ -21,11 +21,11 @@ const dmSerif = DM_Serif_Display({
 export const metadata: Metadata = {
   metadataBase: new URL('https://hair-map.vercel.app'),
   title: 'HairMap — Hair Care Tracker',
-  description: 'Track hair-care routines, reminders, and progress photos over time with HairMap.',
+  description: 'Build your haircare journal with photo comparisons, routine tracking and personalized check-in guidance. Keep your records together with HairMap.',
   manifest: '/manifest.json',
   openGraph: {
     title: 'HairMap — Hair Care Tracker',
-    description: 'Track hair-care routines, reminders, and progress photos over time with HairMap.',
+    description: 'Build your haircare journal with photo comparisons, routine tracking and personalized check-in guidance. Keep your records together with HairMap.',
     url: 'https://hair-map.vercel.app',
     siteName: 'HairMap',
     images: [
@@ -42,7 +42,7 @@ export const metadata: Metadata = {
   twitter: {
     card: 'summary_large_image',
     title: 'HairMap — Hair Care Tracker',
-    description: 'Track hair-care routines, reminders, and progress photos over time with HairMap.',
+    description: 'Build your haircare journal with photo comparisons, routine tracking and personalized check-in guidance. Keep your records together with HairMap.',
     images: ['https://hair-map.vercel.app/opengraph-image'],
   },
   appleWebApp: {
