@@ -128,6 +128,7 @@ async function main() {
       'next/navigation':{redirect(){throw Error('Unexpected redirect in dashboard fixture')}},
       '@/lib/billing/tracking-page':{withTrackingAccess:(_path,Page)=>Page},'@/lib/billing/plan-access':{getPlanAccess:async()=>({isPro:true})},'@/lib/supabase/server':{createClient:async()=>client,getRequestUser:async()=>({data:{user:{id:'fixture-user'}}}),getRequestProfile:async()=>({data:profile,error:null})},'@/lib/tracking-timezone':{getTrackingTimezone:async()=> 'UTC'},
       '@/lib/billing/native':{isNativeApp:()=>false,playBilling:{}},
+      '@capacitor/core':{Capacitor:{isNativePlatform:()=>false},registerPlugin:()=>({})},
       '@/app/components/BottomNav':{__esModule:true,default:()=>null},
       '@/app/components/PlanActions':{__esModule:true,default:()=>React.createElement('div',{className:'space-y-3 mt-5'},React.createElement('button',{className:'plan-action-button'},'Restore purchases'),React.createElement('button',{className:'plan-action-button'},'Manage subscription'))},
       '@/app/components/PhotoSlot':{__esModule:true,default:props=>React.createElement('div',{className:'border rounded-xl p-4',style:{borderColor:'var(--bg-card-border)',background:'var(--bg-card)'}},React.createElement('p',{className:'text-sm font-semibold'},props.label),React.createElement('p',{className:'text-xs mt-2',style:{color:'var(--text-secondary)'}},'No sample photo'))},
@@ -136,6 +137,10 @@ async function main() {
       '@/app/components/ReminderSetup':{__esModule:true,default:()=>null},'@/app/components/SideEffectLogger':{__esModule:true,default:()=>null},
       '@/app/components/LogDoseButton':{__esModule:true,default:props=>React.createElement('button',{type:'button',disabled:props.isLogged,className:'border rounded-md px-3 py-2 text-sm'},props.isLogged?'Recorded':'Log')},
       '@/lib/photos':{signedPhotoUrls:async()=>new Map()},'@/lib/history':{readAllRows:async callback=>(await callback(0,499)).data,photoHistoryRanges:()=>({})},
+    }
+    if(file === 'app/components/ResultReveal.tsx' || file === 'app/components/CollageBuilder.tsx'){
+      const states=file.includes('ResultReveal')?[null,null,'fixture-user','',false,0,true,false]:[[],null,'',false,'','',0,true]
+      imports.react={...React,useEffect:()=>{},useRef:()=>({current:false}),useState:initial=>[previewHook<states.length?states[previewHook++]:initial,()=>{}]}
     }
     if(file === 'app/upgrade/UpgradeClient.tsx') imports.react = {...React,useEffect:()=>{},useState:()=>[previewStates[previewHook++],()=>{}]}
     vm.runInNewContext(compile(file),{module,exports:module.exports,React,Date,Intl,Map,Set,process:{env:{}},require:name=>name in imports?imports[name]:serverModule(name.startsWith('./')?'app/components/'+name.slice(2)+'.tsx':name.replace('@/','')+(name.startsWith('@/app/components/')?'.tsx':'.ts'))})
@@ -151,6 +156,8 @@ async function main() {
   profile.onboarding_answers={focus:'Progress photos',photo_cadence:'Every two weeks',time_budget:'About a minute',reminder_preference:'Evening'}
   profile.subscription_status='pro'
   screens.preferences=require('react-dom/server').renderToString(await serverModule('app/(dashboard)/account/preferences/page.tsx').default())
+  screens.resultError=require('react-dom/server').renderToString(React.createElement(serverModule('app/components/ResultReveal.tsx').default,{userId:'fixture-user'}))
+  screens.builderError=require('react-dom/server').renderToString(React.createElement(serverModule('app/components/CollageBuilder.tsx').default,{userId:'fixture-user',isPro:true}))
   const dashboardFixtureJs=fixtureJs.replace('__DASHBOARD_MARKUP__',JSON.stringify(dashboardMarkup)).replace('__SCREEN_MARKUP__',JSON.stringify(screens))
   const result = await require('postcss')([require('tailwindcss')({ ...configModule.exports.default, content: [path.join(root, 'app/**/*.{ts,tsx}'), {raw: fixtureJs}] })])
     .process(fs.readFileSync(path.join(root, 'app/globals.css'), 'utf8'), {from:path.join(root,'app/globals.css')})

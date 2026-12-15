@@ -1,3 +1,8 @@
+## Continuation — 15 December 2026: saved collage recovery
+
+Fixed device-storage failures being presented as missing drafts, delayed reads replacing a newly prepared collage or resurrecting a removed draft, duplicate writes, and competing save/remove actions. Retry controls preserve the possibility of recovering the existing collage. Account-keyed state and draft-bound preview URLs prevent an old account or image preview appearing during a transition. Blocked database opens close late connections; aborted deletes and image reads report errors instead of hanging.
+
+Production build, TypeScript/lint and synthetic actual-component/storage tests pass, including exact JPEG recovery after checkout and paid result gating. No new physical-device, purchase or Gallery acceptance is claimed. Provider and Play launch gates below remain open. Deployment verification follows this local checkpoint.
 # HairMap pending work — 13 December 2026
 
 ## Current live build — 13 December 2026
@@ -381,3 +386,4 @@ This is the current list. POINT-3-STATUS.md preserves the earlier audit history.
 - Google support case 6-1937000042824 search still shows only the original acknowledgement. The base-plan task is now resolved; merchant clearance remains separate.
 - No actual purchases, new account deletion, real reminder test emails, domain purchase, financial verification or public Play rollout were performed.
 - Original five points: signing complete; signed build/upload complete; billing activation complete for Google with provider/test work above pending; Vercel deployment complete; internal distribution complete with device QA pending.
+

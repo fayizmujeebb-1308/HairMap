@@ -218,7 +218,7 @@ export default function UpgradeClient({ userEmail, userId, priceIdMonthly, price
           </p>
           <p className="text-xs mt-3 text-gray-500">A subscription is required for tracking features. Account settings and subscription recovery remain available.</p>
         </div>
-        {revealPreparedResult ? <PreparedResultCallout userId={userId}/> : <section className="result-card mb-5">
+        {revealPreparedResult ? <PreparedResultCallout key={userId} userId={userId}/> : <section className="result-card mb-5">
           <p className="pro-label">TRY IT BEFORE YOU DECIDE</p>
           <h2 className="font-semibold mt-2">See your photos as one clear timeline.</h2>
           <p className="text-sm mt-2 leading-relaxed" style={{color:'var(--text-secondary)'}}>Choose your photos and dates. We’ll prepare your actual collage and show a partial preview, without payment. Pro reveals the full journal, timeline and saving.</p>

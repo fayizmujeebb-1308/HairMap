@@ -6,5 +6,5 @@ export default async function PreparePage(){
   if(!user)redirect('/login')
   const {data:p,error}=await getRequestProfile()
   if(error || !p)throw new Error('Your account could not be checked. Try again.')
-  return <CollageBuilder userId={user.id} isPro={['pro','trialing'].includes(p.subscription_status)}/>
+  return <CollageBuilder key={user.id} userId={user.id} isPro={['pro','trialing'].includes(p.subscription_status)}/>
 }

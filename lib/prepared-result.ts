@@ -20,11 +20,13 @@ export function summarizeJournal(photos:JournalPhoto[],now=new Date()):JournalSu
 
 function openDatabase():Promise<IDBDatabase>{
   return new Promise((resolve,reject)=>{
+    let settled=false
     const request=indexedDB.open('hairmap-prepared-results',1)
+    const fail=(message:string)=>{if(!settled){settled=true;reject(new Error(message))}}
     request.onupgradeneeded=()=>{request.result.createObjectStore('drafts',{keyPath:'ownerId'})}
-    request.onsuccess=()=>resolve(request.result)
-    request.onerror=()=>reject(new Error('Device storage is unavailable. Enable site storage and try again.'))
-    request.onblocked=()=>reject(new Error('Close other HairMap tabs and try again.'))
+    request.onsuccess=()=>{if(settled){request.result.close();return}settled=true;resolve(request.result)}
+    request.onerror=()=>fail('Device storage is unavailable. Enable site storage and try again.')
+    request.onblocked=()=>fail('Close other HairMap tabs and try again.')
   })
 }
 export async function savePreparedResult(result:PreparedResult){
@@ -41,4 +43,4 @@ export async function readPreparedResult(ownerId:string,now=Date.now()):Promise<
     return result
   }finally{db.close()}
 }
-export async function deletePreparedResult(ownerId:string){const db=await openDatabase();try{await new Promise<void>((resolve,reject)=>{const tx=db.transaction('drafts','readwrite');tx.objectStore('drafts').delete(ownerId);tx.oncomplete=()=>resolve();tx.onerror=()=>reject(new Error('The saved collage could not be removed.'))})}finally{db.close()}}
+export async function deletePreparedResult(ownerId:string){const db=await openDatabase();try{await new Promise<void>((resolve,reject)=>{const tx=db.transaction('drafts','readwrite');tx.objectStore('drafts').delete(ownerId);tx.oncomplete=()=>resolve();tx.onerror=()=>reject(new Error('The saved collage could not be removed.'));tx.onabort=()=>reject(new Error('The saved collage was not removed. Please try again.'))})}finally{db.close()}}

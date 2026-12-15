@@ -4,12 +4,14 @@ const tick=()=>new Promise(resolve=>setTimeout(resolve,0))
 ;(async()=>{
  let status='free',profileError=null,owner='owner-A'
  const server={'@/lib/supabase/server':{createClient:async()=>({auth:{getUser:async()=>({data:{user:owner?{id:owner}:null}})},from:()=>({select:()=>({eq:(_field,id)=>{assert.equal(id,owner);return {single:async()=>({data:{subscription_status:status},error:profileError})}}})})})},'next/navigation':{redirect:to=>{throw new Error('REDIRECT '+to)}},'@/app/components/ResultReveal':{__esModule:true,default:()=>null},'next/server':{NextResponse:{json:(body,options)=>Response.json(body,options)}}}
+ server['@/lib/supabase/server'].getRequestUser=async()=>({data:{user:owner?{id:owner}:null}})
+ server['@/lib/supabase/server'].getRequestProfile=async()=>({data:{subscription_status:status},error:profileError})
  const page=load('app/result/page.tsx',server).default, endpoint=load('app/api/billing/status/route.ts',server).GET
  await assert.rejects(page(),/REDIRECT \/upgrade\?result=1/)
  assert.equal((await (await endpoint()).json()).active,false)
  status='pro';const tree=await page();assert.equal(tree.props.userId,'owner-A');const verified=await endpoint();assert.equal((await verified.json()).active,true);assert.match(verified.headers.get('cache-control'),/no-store/)
  profileError={};assert.equal((await endpoint()).status,503);await assert.rejects(page(),/could not be checked/)
- profileError=null;owner=null;assert.equal((await endpoint()).status,401)
+ profileError=null;owner=null;assert.equal((await endpoint()).status,401);await assert.rejects(page(),/REDIRECT \/login/)
  for(const active of [false,true]){
    const effects=[],timers=[],states=[];let destination='',requests=0
    const component=load('app/components/PurchaseConfirmation.tsx',{'react':{...React,useEffect:effect=>effects.push(effect),useState:value=>[value,next=>states.push(next)]},'next/link':{__esModule:true,default:()=>null},'@/lib/prepared-result':{readPreparedResult:async id=>{assert.equal(id,'owner-A');return {collage:'prepared fixture'}}}},{fetch:async()=>{requests++;return {ok:true,json:async()=>({active})}},window:{location:{replace:value=>{destination=value}}},setTimeout:fn=>{timers.push(fn);return 1},clearTimeout:()=>{}})
