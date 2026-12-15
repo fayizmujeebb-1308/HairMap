@@ -2,10 +2,10 @@
 
 Fixed device-storage failures being presented as missing drafts, delayed reads replacing a newly prepared collage or resurrecting a removed draft, duplicate writes, and competing save/remove actions. Retry controls preserve the possibility of recovering the existing collage. Account-keyed state and draft-bound preview URLs prevent an old account or image preview appearing during a transition. Blocked database opens close late connections; aborted deletes and image reads report errors instead of hanging.
 
-Production build, TypeScript/lint and synthetic actual-component/storage tests pass, including exact JPEG recovery after checkout and paid result gating. No new physical-device, purchase or Gallery acceptance is claimed. Provider and Play launch gates below remain open. Deployment verification follows this local checkpoint.
+Production build, TypeScript/lint and synthetic actual-component/storage tests pass, including exact JPEG recovery after checkout and paid result gating. No new physical-device, purchase or Gallery acceptance is claimed. Provider and Play launch gates below remain open. Production deployment dpl_3ZDtPefPpmxS8FLeYeiKL1UYEX4H is READY for application dfc9c4f3665bf7bd131dd0687c2669bef35a813d at https://hair-map.vercel.app. Public release checks pass; unauthenticated cron endpoints reject requests. Request-security, entitlement and actual SDK session regressions also pass.
 # HairMap pending work — 13 December 2026
 
-## Current live build — 13 December 2026
+## Previous live build — 13 December 2026
 
 Application **95c478df253f449b03bcf643ad298eb8b70e4bb5** is READY in production **dpl_EmosXtDW24Er1yy4aJSim2dNeWn8**, serving https://hair-map.vercel.app. This includes the reminder/sign-in follow-up and photo-preview recovery below. Local build/TypeScript/lint, actual auth/session/scheduler/paid-write/photo tests and the real synthetic browser flow pass. Local Next launch/access checks pass with both two-second and five-second first-authentication delays. Public home/privacy/deletion checks and security headers pass; both cron GETs reject missing credentials with 401. The live login has the labelled password-manager fields and no ineffective Remember me control. C: had about 40.42 GiB free at the check; local preview processes were stopped.
 
@@ -386,4 +386,3 @@ This is the current list. POINT-3-STATUS.md preserves the earlier audit history.
 - Google support case 6-1937000042824 search still shows only the original acknowledgement. The base-plan task is now resolved; merchant clearance remains separate.
 - No actual purchases, new account deletion, real reminder test emails, domain purchase, financial verification or public Play rollout were performed.
 - Original five points: signing complete; signed build/upload complete; billing activation complete for Google with provider/test work above pending; Vercel deployment complete; internal distribution complete with device QA pending.
-

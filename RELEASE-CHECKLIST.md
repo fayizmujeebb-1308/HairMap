@@ -1,10 +1,10 @@
 # HairMap launch checklist
 
-Updated 13 December 2026. This is the current seven-step reference. Older observations are preserved in RELEASE-HISTORY.md; detailed evidence and remaining technical work are in PENDING.md.
+Updated 15 December 2026. This is the current seven-step reference. Older observations are preserved in RELEASE-HISTORY.md; detailed evidence and remaining technical work are in PENDING.md.
 
 ## 1. Reconcile code and releases — deployed, acceptance still open
 
-- Web production: https://hair-map.vercel.app. Latest verified application: commit 95c478df253f449b03bcf643ad298eb8b70e4bb5, production deployment dpl_EmosXtDW24Er1yy4aJSim2dNeWn8, READY. Documentation/test-only commits may follow without a production rebuild.
+- Web production: https://hair-map.vercel.app. Latest verified application: commit dfc9c4f3665bf7bd131dd0687c2669bef35a813d, production deployment dpl_3ZDtPefPpmxS8FLeYeiKL1UYEX4H, READY. Documentation/test-only commits may follow without a production rebuild.
 - Android: com.hairmap.app2, version code 9 / 1.0.7, uploaded to internal testing. Any subsequent native upload must use an unused code above 9. Source version alone does not validate an existing bundle.
 - Compact photo/activity summaries and the activity index are applied in production. Large routine histories are tested with isolated synthetic data, not private production records.
 - Startup has improved in sampled phone checks, but these are not controlled speed benchmarks. The final direct check detects the OnePlus, but it is asleep on the lock screen; latest paid-feature/device acceptance is still open.
