@@ -2,7 +2,7 @@
 const fs=require('node:fs'),vm=require('node:vm'),ts=require('typescript'),React=require('react'),assert=require('node:assert/strict')
 const {renderToStaticMarkup}=require('react-dom/server')
 function compile(file){return ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.React,esModuleInterop:true}}).outputText}
-function pure(file){const m={exports:{}};vm.runInNewContext(compile(file),{module:m,exports:m.exports,React,Date,Intl,Map,Set,Number,require});return m.exports}
+function pure(file,imports={}){const m={exports:{}};vm.runInNewContext(compile(file),{module:m,exports:m.exports,React,Date,Intl,Map,Set,Number,require:name=>imports[name]||require(name)});return m.exports}
 const calendar=pure('lib/calendar.ts'),history=pure('lib/history.ts'),activity=pure('lib/activity-overview.ts'),photos=pure('lib/photo-overview.ts'),routines=pure('lib/routine-completion.ts'),photoUrls=pure('lib/photos.ts')
 async function renderPaidScreen(route,{failure=false,current=401,empty=false}={}){
  const calls=[],owner='synthetic-owner',today=calendar.calendarDay(new Date(),'Asia/Kolkata')
@@ -18,7 +18,7 @@ async function renderPaidScreen(route,{failure=false,current=401,empty=false}={}
  const imports={react:React,'next/navigation':{redirect:path=>{throw Error('REDIRECT:'+path)}},'next/link':{__esModule:true,default:({children,href,className,style,title})=>React.createElement('a',{href,className,style,title},children)},'next/image':{__esModule:true,default:({src,alt})=>React.createElement('img',{src,alt})},
   '@/lib/billing/tracking-page':{withTrackingAccess:(_path,Page)=>Page},'@/lib/billing/plan-access':{getPlanAccess:async()=>({isPro:true})},
   '@/lib/supabase/server':{createClient:async()=>client,getRequestUser:async()=>({data:{user:{id:owner}}}),getRequestProfile:async()=>({data:profile,error:null})},
-  '@/lib/calendar':calendar,'@/lib/history':history,'@/lib/activity-overview':activity,'@/lib/photo-overview':photos,'@/lib/routine-completion':routines,'@/lib/photos':photoUrls,'@/lib/tracking-timezone':{getTrackingTimezone:async()=>'Asia/Kolkata'},
+  '@/lib/photo-checkin':pure('lib/photo-checkin.ts',{'./calendar':calendar}),'@/lib/calendar':calendar,'@/lib/history':history,'@/lib/activity-overview':activity,'@/lib/photo-overview':photos,'@/lib/routine-completion':routines,'@/lib/photos':photoUrls,'@/lib/tracking-timezone':{getTrackingTimezone:async()=>'Asia/Kolkata'},
  }
  const health={exports:{}};vm.runInNewContext(compile('app/components/HealthIcon.tsx'),{module:health,exports:health.exports,React});imports['@/app/components/HealthIcon']=health.exports
  const m={exports:{}};vm.runInNewContext(compile('app/(dashboard)/'+route+'/page.tsx'),{module:m,exports:m.exports,React,Date,Intl,Map,Set,Number,Math,require:name=>imports[name]||{__esModule:true,default:()=>null}})

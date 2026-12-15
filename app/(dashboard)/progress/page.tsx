@@ -1,3 +1,4 @@
+import {photoCheckin} from '@/lib/photo-checkin'
 import { readActivityOverview } from '@/lib/activity-overview'
 import { withTrackingAccess } from '@/lib/billing/tracking-page'
 import HealthIcon from '@/app/components/HealthIcon'
@@ -60,7 +61,8 @@ async function ProgressPage() {
     if (first && latest) photosByAngle[angle] = { first, latest, count: range.count }
   }
   const totalPhotoCount = photos.reduce((total, angle) => total + angle.count, 0)
-  const comparisonAngles = Object.entries(photosByAngle).filter(([, v]) => v.count >= 2)
+  const readyAngles = new Set<string>(photoCheckin(photos, null, activity.today, timezone).comparable.map(item => item.angle))
+  const comparisonAngles = Object.entries(photosByAngle).filter(([angle]) => readyAngles.has(angle))
 
   const todayStr = activity.today
   const logDates = activity.recentDays
@@ -292,9 +294,9 @@ async function ProgressPage() {
         isPro ? (
           <div className="px-5 py-4 " style={glassCard}>
             <p className="text-xs font-semibold text-gray-700 mb-0.5">Before vs Now</p>
-            <p className="text-[10px] text-gray-400 mb-4">Your first photo compared to your latest</p>
+            <p className="text-[10px] text-gray-400 mb-4">First and latest records from different dates. Lighting, styling and framing can change appearance.</p>
             <div className="space-y-5">
-              {comparisonAngles.slice(0, 3).map(([angle, data]) => (
+              {comparisonAngles.map(([angle, data]) => (
                 <PhotoComparisonSlider
                   key={angle}
                   angle={angle}
@@ -310,7 +312,7 @@ async function ProgressPage() {
           <div className="">
             <UpgradeGate
               feature="Before vs Now comparison"
-              description="See your first photo side-by-side with your latest to measure real progress."
+              description="See your first photo side-by-side with your latest to review your visual record."
             />
           </div>
         )

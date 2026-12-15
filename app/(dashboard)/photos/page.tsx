@@ -1,3 +1,6 @@
+import PhotoCheckinGuide from '@/app/components/PhotoCheckinGuide'
+import {getTrackingTimezone} from '@/lib/tracking-timezone'
+import {calendarDay} from '@/lib/calendar'
 import { withTrackingAccess } from '@/lib/billing/tracking-page'
 import { createClient, getRequestUser, getRequestProfile } from '@/lib/supabase/server'
 import { redirect } from 'next/navigation'
@@ -45,6 +48,7 @@ async function PhotosPage() {
   const isPro = profile?.subscription_status === 'pro' || profile?.subscription_status === 'trialing'
   const progress = (doneCount / 6) * 100
   const preferences=trackingPreferences(profile.onboarding_answers)
+  const timezone = await getTrackingTimezone()
 
   return (
     <div className="space-y-5">
@@ -107,6 +111,7 @@ async function PhotosPage() {
         </div>
       )}
 
+      <PhotoCheckinGuide photos={photos} cadence={preferences.cadence} today={calendarDay(new Date(), timezone)} timezone={timezone} />
       {/* ── Angle grid ── */}
       <div id="photo-grid" className="grid grid-cols-2 gap-3 ">
         {ANGLES.map((angle, i) => {
