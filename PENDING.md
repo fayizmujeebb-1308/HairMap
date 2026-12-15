@@ -1,5 +1,7 @@
 ## Competitor review and photo guidance — 15 December 2026
 
+Production application 7e48c5d7d1b1b7ecb5b05a79013628ddeb75566e is READY in dpl_86D9FXes9U9mk2t9Km6vC7WtA5kC at https://hair-map.vercel.app. Public-page/security-header and unauthenticated cron checks pass. No new device acceptance is claimed.
+
 Reviewed Google Play, App Store and product sites; source-backed comparison and priorities are in COMPETITOR-REVIEW.md. Added a server-rendered photo check-in guide using existing owned overview records, the saved cadence and tracking timezone. It identifies missing baseline angles, due weekly/fortnightly/calendar-month check-ins and different-date coverage. It uses theme tokens and native disclosure, without client state, AI calls or additional photo-history queries. This is in-app guidance, not a new notification schedule. Progress displays all eligible standard angles, excludes same-day/invalid/future/reversed endpoint pairs and no longer describes a slider as measuring progress. Current photo dates are saved-record dates, not verified capture dates.
 
 Production build including TypeScript/lint passes. Synthetic date/month/leap/timezone and actual-guide rendering tests pass; existing paid overview rendering tests pass. Camera ghost overlay, full historical selection and an appointment export remain future work; no unsupported uniqueness or growth claims were added. Physical-device acceptance and existing launch gates remain open.
