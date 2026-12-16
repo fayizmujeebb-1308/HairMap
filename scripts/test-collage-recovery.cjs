@@ -14,7 +14,7 @@ function mount(file,props,extra,globals={}){
  class Reader{readAsDataURL(){this.result='data:image/jpeg;base64,c3ludGhldGlj';this.onload()}}
  vm.runInNewContext(source,{module:m,exports:m.exports,React,Date,Promise,FileReader:Reader,URL:{createObjectURL:()=>`blob:synthetic-${++serial}`,revokeObjectURL:url=>revoked.push(url)},require:name=>{assert(name in imports,name);return imports[name]},...globals})
  const render=()=>{state=ref=effect=0;return m.exports.default(props)}
- return {render,revoked,setOwner:id=>{props={...props,userId:id}},async settle(){for(let i=0;i<12;i++){const before=revision;render();while(effects.length)effects.shift()();await tick();if(before===revision)return render()}throw Error('Component did not settle')},unmount:()=>cleanup.forEach(fn=>fn?.())}
+ return {render,refs,revoked,setOwner:id=>{props={...props,userId:id}},async settle(){for(let i=0;i<12;i++){const before=revision;render();while(effects.length)effects.shift()();await tick();if(before===revision)return render()}throw Error('Component did not settle')},unmount:()=>cleanup.forEach(fn=>fn?.())}
 }
 async function revealChecks(){
  const owner='synthetic-owner',pending=deferred(),draft=makeDraft(owner,3);let reads=0,nativeSaves=0,deletes=0

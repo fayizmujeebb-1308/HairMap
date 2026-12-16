@@ -1,0 +1,9 @@
+const fs=require('node:fs'),vm=require('node:vm'),ts=require('typescript'),assert=require('node:assert/strict')
+function load(file,imports={}){const m={exports:{}};vm.runInNewContext(ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,{module:m,exports:m.exports,Date,Intl,Map,require:n=>imports[n]});return m.exports}
+const calendar=load('lib/calendar.ts'),api=load('lib/comparison-context.ts',{'./calendar':calendar})
+async function main(){let failure=false;const calls=[];const client={from:table=>{const filters=[],q={select:()=>q,eq:(key,value)=>{filters.push([key,value]);return q},gte:()=>q,lt:()=>q,order:()=>q,limit:async count=>{assert(filters.some(([key,value])=>key==='user_id'&&value==='owner'));calls.push([table,count]);if(table==='treatment_logs'){assert(filters.some(([key,value])=>key==='entry_kind'&&value==='note'));return {error:failure?{}:null,data:[{taken_at:'2026-12-01T20:00:00Z',treatment_name:'Synthetic routine',notes:'Recorded on Dec 2 in India'},{taken_at:'2026-11-30T20:00:00Z',treatment_name:'Synthetic routine',notes:'Recorded on Dec 1 in India'}]}}assert(filters.some(([key,value])=>key==='is_active'&&value===true));return {data:[{treatment_name:'Recorded routine'}],error:null}}};return q}}
+ const context=await api.comparisonContext(client,'owner','2026-12-01','2026-12-01','Asia/Kolkata');assert.equal(context.notes.length,1);assert.match(context.notes[0].notes,/Dec 1/);assert.equal(calls[0][1],101);assert.equal(calls[1][1],13)
+ failure=true;await assert.rejects(api.comparisonContext(client,'owner','2026-12-01','2026-12-02','Asia/Kolkata'),/could not be loaded/)
+ console.log('Passed owner-scoped bounded note/routine context queries, local-calendar range filtering, note-kind restrictions and visible query failures. Synthetic records only.')
+}
+main().catch(e=>{console.error(e);process.exitCode=1})

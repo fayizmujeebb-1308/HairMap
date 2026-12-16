@@ -11,7 +11,7 @@ const client = { from(table) {
   assert.equal(table, 'progress_photos')
   let data = [...rows], equal = [], max, isPair = false, orders = []
   const query = {
-    select(fields) { assert.equal(fields, 'id,angle,taken_at,storage_path'); return this },
+    select(fields) { assert.equal(fields, 'id,angle,taken_at,storage_path,captured_on,photo_conditions,notes'); return this },
     eq(k, v) { equal.push([k, v]); data = data.filter(row => row[k] === v); return this },
     order(k, options) { orders.push([k, options]); return this },
     limit(n) { max = n; assert([2, 13].includes(n)); return this },
@@ -48,7 +48,7 @@ async function main() {
   const href = history.historyHref(pair.selection, { before: 'undated', cursor: uuid(5) }); assert(href.includes('first=' + uuid(1))); assert(href.includes('second=' + uuid(99)))
   fail = true; await assert.rejects(history.readPhotoHistory(client, owner, {}), /could not be loaded/); fail = false
   const calendar = load('lib/calendar.ts')
-  const imports = { 'next/link': { default: 'a' }, '@/app/components/HistoryPhotoPreview': { default: 'preview' }, '@/app/components/PhotoComparisonSlider': { default: 'comparison' }, '@/lib/billing/tracking-page': { withTrackingAccess: (_p, Page) => Page }, '@/lib/supabase/server': { createClient: async () => client, getRequestUser: async () => ({ data: { user: { id: owner } } }) }, 'next/navigation': { redirect: () => { throw Error('LOGIN') } }, '@/lib/photo-history': history, '@/lib/photos': { signedPhotoUrls: async (_c, id, paths) => { assert.equal(id, owner); assert(paths.length <= 14); assert(paths.every(p => p.startsWith(owner + '/'))); return new Map(paths.map(p => [p, 'https://fixture.invalid/' + p])) } }, '@/lib/tracking-timezone': { getTrackingTimezone: async () => 'Asia/Kolkata' }, '@/lib/calendar': calendar }
+  const imports = { '@/app/components/PhotoRecordEditor':{default:'editor'},'@/app/components/ComparisonContext':{default:'context'},react:React,'next/link': { default: 'a' }, '@/app/components/HistoryPhotoPreview': { default: 'preview' }, '@/app/components/PhotoComparisonSlider': { default: 'comparison' }, '@/lib/billing/tracking-page': { withTrackingAccess: (_p, Page) => Page }, '@/lib/supabase/server': { createClient: async () => client, getRequestUser: async () => ({ data: { user: { id: owner } } }) }, 'next/navigation': { redirect: () => { throw Error('LOGIN') } }, '@/lib/photo-history': history, '@/lib/photos': { signedPhotoUrls: async (_c, id, paths) => { assert.equal(id, owner); assert(paths.length <= 14); assert(paths.every(p => p.startsWith(owner + '/'))); return new Map(paths.map(p => [p, 'https://fixture.invalid/' + p])) } }, '@/lib/tracking-timezone': { getTrackingTimezone: async () => 'Asia/Kolkata' }, '@/lib/calendar': calendar }
   const Page = load('app/(dashboard)/photos/history/page.tsx', imports).default
   function elements(node) { if (!node || typeof node !== 'object') return []; return [node, ...React.Children.toArray(node.props?.children).flatMap(elements)] }
   const valid = await Page({ searchParams: Promise.resolve({ first: uuid(6), second: uuid(33) }) })

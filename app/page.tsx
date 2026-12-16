@@ -99,7 +99,7 @@ export default async function WelcomePage() {
       {/* Footer */}
       <footer className="px-6 py-5 border-t border-gray-100 flex items-center justify-between text-xs text-gray-400" style={{ borderWidth: '0.5px' }}>
         <span>© 2026 HairMap</span>
-        <div className="flex gap-4">
+        <div className="flex flex-wrap gap-4"><Link href="/refunds" className="hover:text-gray-600 transition-colors">Refunds</Link><a href="mailto:hairmap.support@gmail.com" className="hover:text-gray-600 transition-colors">Contact</a>
           <Link href="/privacy" className="hover:text-gray-600 transition-colors">Privacy</Link>
           <Link href="/terms" className="hover:text-gray-600 transition-colors">Terms</Link>
         </div>

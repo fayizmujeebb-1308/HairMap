@@ -1,8 +1,9 @@
+import type {PhotoConditions} from './photo-details'
 import type { SupabaseClient } from '@supabase/supabase-js'
 
 export const HISTORY_ANGLES = ['front', 'top', 'crown', 'hairline', 'left', 'right', 'donor'] as const
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
-export type HistoryPhoto = { id: string; angle: string; taken_at: string | null; storage_path: string }
+export type HistoryPhoto = { id: string; angle: string; taken_at: string | null; storage_path: string; captured_on?:string|null; photo_conditions?:PhotoConditions; notes?:string|null }
 export type HistoryQuery = { angle?: string; before?: string; cursor?: string; first?: string; second?: string; intro?: string }
 
 export function historyCursorDate(value: unknown) {
@@ -21,14 +22,14 @@ export function historySelection(input: HistoryQuery) {
 
 export async function readPhotoHistory(client: SupabaseClient, ownerId: string, input: HistoryQuery) {
   const selection = historySelection(input)
-  let page = client.from('progress_photos').select('id,angle,taken_at,storage_path').eq('user_id', ownerId).eq('angle', selection.angle)
+  let page = client.from('progress_photos').select('id,angle,taken_at,storage_path,captured_on,photo_conditions,notes').eq('user_id', ownerId).eq('angle', selection.angle)
     .order('taken_at', { ascending: false, nullsFirst: false }).order('id', { ascending: true }).limit(13)
   if (selection.cursor && selection.before === 'undated') page = page.is('taken_at', null).gt('id', selection.cursor)
   else if (selection.cursor && selection.before) page = page.or(`taken_at.lt.${selection.before},and(taken_at.eq.${selection.before},id.gt.${selection.cursor}),taken_at.is.null`)
   const ids = [...new Set([selection.first, selection.second].filter((value): value is string => !!value))]
   const [result, pair] = await Promise.all([
     page,
-    ids.length ? client.from('progress_photos').select('id,angle,taken_at,storage_path').eq('user_id', ownerId).eq('angle', selection.angle).in('id', ids).limit(2) : Promise.resolve({ data: [], error: null }),
+    ids.length ? client.from('progress_photos').select('id,angle,taken_at,storage_path,captured_on,photo_conditions,notes').eq('user_id', ownerId).eq('angle', selection.angle).in('id', ids).limit(2) : Promise.resolve({ data: [], error: null }),
   ])
   if (result.error || pair.error) throw new Error('Your photo history could not be loaded. Please try again.')
   return { selection, photos: (result.data ?? []).slice(0, 12) as HistoryPhoto[], hasOlder: (result.data?.length ?? 0) > 12, selected: (pair.data ?? []) as HistoryPhoto[] }

@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, useTransition } from 'react'
 import Image from 'next/image'
+import GuidedPhotoCamera from './GuidedPhotoCamera'
 import Link from 'next/link'
 import { uploadPhoto, deletePhoto } from '@/app/actions/photos'
 import { preparePhoto } from '@/lib/photo-upload'
@@ -119,6 +120,7 @@ export default function PhotoSlot({ angle, label, desc, photoUrl: initialUrl, ph
     finally { setRemoving(false) }
   }
 
+  const [cameraOpen,setCameraOpen]=useState(false)
   const unavailable = Boolean(url || photoId) && (!url || imageFailed)
   const previewRecovery = <div className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-2 px-3 text-center" style={{ background: 'var(--bg-surface)' }}>
     <p role="status" className="text-xs font-medium" style={{ color: 'var(--text-secondary)' }}>Preview unavailable</p>
@@ -202,6 +204,7 @@ export default function PhotoSlot({ angle, label, desc, photoUrl: initialUrl, ph
               : <span className="text-[10px] text-primary font-medium">+ Add</span>
             }
           </div>
+          <button type="button" disabled={pending||removing} className="text-xs font-semibold text-primary min-h-[44px]" onClick={()=>setCameraOpen(true)}>Guided camera</button>
           {error === 'UPGRADE_REQUIRED' ? (
             <p className="text-[10px] text-amber-600 mt-1">
               Photo limit reached.{' '}
@@ -213,6 +216,7 @@ export default function PhotoSlot({ angle, label, desc, photoUrl: initialUrl, ph
         </div>
       </div>
 
+      {cameraOpen&&<GuidedPhotoCamera reference={url&&!imageFailed?url:null} label={label} onClose={()=>setCameraOpen(false)} onCapture={file=>void handleFile(file)}/>}
       {/* Hidden file input */}
       <input
         ref={inputRef}

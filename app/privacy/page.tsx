@@ -6,7 +6,7 @@ const glassCard = {
   borderRadius: 12,
 } as const
 
-const LAST_UPDATED = 'November 17, 2026'
+const LAST_UPDATED = 'December 16, 2026'
 
 export default function PrivacyPage() {
   return (
@@ -71,8 +71,8 @@ export default function PrivacyPage() {
             <ul className="list-disc pl-5 space-y-2">
               <li><strong>Account information:</strong> Email address and authentication credentials when you create an account.</li>
               <li><strong>Profile data:</strong> Norwood stage, treatment start date, and other hair health information you choose to provide. Optional onboarding answers include tracking goals, existing tracking habits, photo cadence, reminder preferences, check-in time and app priorities. These preferences do not enable reminders or generate a diagnosis.</li>
-              <li><strong>On-device collage drafts:</strong> The optional pre-purchase collage tool processes selected photos on your device. It stores the prepared collage and date/angle calculations in browser storage under your HairMap account on that device, rather than uploading them to HairMap or an AI provider. Drafts expire after seven days and are removed when next checked, or when you choose Remove saved draft. Photos separately saved in the progress tracker use the cloud storage described below.</li>
-              <li><strong>Progress photos:</strong> Images you upload for tracking. File paths use account and image identifiers. These identifiers link photos to your account and are not anonymous.</li>
+              <li><strong>On-device collage drafts:</strong> The optional pre-purchase collage tool processes selected photos on your device. It stores the prepared collage and date/angle calculations in browser storage under your HairMap account on that device, or as a separate visitor preview before sign-in, rather than uploading them to HairMap or an AI provider. A visitor preview is attached to an account only after you confirm it. Drafts expire after seven days and are removed when next checked, or when you choose Remove saved draft. Photos separately saved in the progress tracker use the cloud storage described below.</li>
+              <li><strong>Progress photos:</strong> Images you upload for tracking, optional dates taken, lighting/camera/hair conditions and photo notes you enter. File paths use account and image identifiers. These identifiers link photos to your account and are not anonymous.</li>
               <li><strong>Treatment logs:</strong> Records of when you log your treatments, including timestamps.</li>
               <li><strong>Operational data:</strong> Requests and errors processed by our hosting and service providers to operate and troubleshoot the app.</li>
               <li><strong>Payment information:</strong> Web payments are processed by Paddle and Android subscriptions by Google Play. HairMap does not receive or store your full card details.</li>
