@@ -4,17 +4,17 @@ Updated 16 December 2026. This is the current seven-step reference. Older observ
 
 ## 1. Reconcile code and releases — deployed, acceptance still open
 
-- Web production: https://hair-map.vercel.app. Latest verified application: commit a2396650e87bec4f593f7fbbc8f9e5852b31b7a2, production deployment dpl_55N9F4mbw2vP92moZkGC4qb7e1b5, READY. Documentation/test-only commits may follow without a production rebuild.
-- Android: com.hairmap.app2, version code 9 / 1.0.7, uploaded to internal testing. Any subsequent native upload must use an unused code above 9. Source version alone does not validate an existing bundle.
+- Web production: https://hair-map.vercel.app. Latest verified application: commit ec1ade4906063612424c3cc656f7b26a5ff348ca, production deployment dpl_9Dsa7DvyAqiYFAgdfHu2bF5Yvk4i, READY. Documentation/test-only commits may follow without a production rebuild.
+- Android: com.hairmap.app2, version code 11 / 1.0.9, active and available to existing internal testers on 16 December. Code 10 was a superseded draft, not rolled out. Future uploads need an unused code above 11. Source version alone does not validate an existing bundle.
 - Compact photo/activity summaries and the activity index are applied in production. Large routine histories are tested with isolated synthetic data, not private production records.
-- Startup has improved in sampled phone checks, but these are not controlled speed benchmarks. The final direct check detects the OnePlus, but it is asleep on the lock screen; latest paid-feature/device acceptance is still open.
+- Startup has improved in sampled phone checks, but these are not controlled speed benchmarks. The OnePlus is connected and was confirmed unlocked, but Android Studio mirroring is blocked; final paid-feature/device acceptance is still open.
 
 ## 2. Finish provider and account setup — blocked on owner/provider actions
 
 - Google Play products and regional prices are active; Android uses Google Play checkout and server verification.
 - Paddle web catalog: monthly $12, yearly $99, weekly $4.99. Monthly/yearly lead; weekly is under More plans. Business verification is Not started. An active catalog does not establish approved live selling.
 - Resend has no verified domain. Preserve the single active reminder schedule and owner/test delivery; do not promise general-user email delivery yet.
-- Supabase minimum password length is now 8. Email confirmation remains disabled pending reliable general-user SMTP. Free plan has no scheduled backups or leaked-password screening. Establish an approved backup/recovery plan before public launch.
+- Supabase minimum password length is now 8. Email confirmation remains disabled pending reliable general-user SMTP. Free plan has no scheduled backups or leaked-password screening. BACKUP-RECOVERY.md defines the remaining owner choices and isolated restore acceptance; backup/restore readiness is still open.
 - Google OAuth display branding/custom authentication domain still needs the correct owner account and domain setup. Do not buy a domain or upgrade a plan without a concrete approved purchase.
 
 ## 3. Finalize and deploy website/API — code live, configuration gates remain
@@ -22,7 +22,7 @@ Updated 16 December 2026. This is the current seven-step reference. Older observ
 - Verified-user, onboarding and Pro checks run on protected pages/actions/APIs; database ownership policies remain authoritative.
 - Photo storage is private, signed URLs are owner scoped, paid grants require provider verification, and complimentary access is managed separately.
 - Full build, TypeScript/lint and targeted session, access, AI, billing, photo and scheduling regressions pass. Known dependency advisory scans were clear at the latest audit; this is not a guarantee against every vulnerability.
-- Proposed duplicate ownership-policy cleanup: supabase/owner_policy_performance.sql. Isolated before/after permission tests pass, but provider confirmation expired and the cleanup is NOT applied. Review schema drift and apply through the normal migration confirmation flow later.
+- Completed duplicate ownership-policy cleanup: supabase/owner_policy_performance.sql. Applied through the migration connector on 16 December after drift review and isolated access tests; production verifies zero duplicates, seven retained owner policies and both indexes. Supabase performance checks report no warnings.
 - Keep production billing/environment configuration when deploying. Preview readiness alone is not production readiness.
 
 ## 4. Final phone acceptance — still required on the final deployed code
@@ -45,3 +45,11 @@ Last verified setup was 6/12. Finish app/reviewer access, content rating includi
 ## 7. Closed testing and public release — not yet ready
 
 The Console requires 12 real testers continuously opted in for 14 days before applying for production access. The last verified count was zero. Internal testing does not satisfy this requirement by itself. Complete the test, address feedback, apply for production access, then submit the approved final release. No public Play launch has been submitted in this continuation.
+## Additional features — implemented, phone acceptance still open
+
+- Guided camera/reference overlay: implemented; live hardware/permission/orientation checks pending on version 11. Camera features are explicitly optional; Play validation reports no supported-device loss.
+- Editable date taken/conditions/photo notes: implemented with owned Pro-only actions and additive production schema. User-entered capture dates remain separate from upload timestamps.
+- Comparison context: implemented for photo notes, up to 50 personal notes and up to 12 currently active routines. A complete historical routine-change audit is not reconstructed.
+- Appointment PDF export: implemented; two selected photos and bounded context/excerpts, explicit omission labels. Valid PDF generation/rendering tested with synthetic data. Native save requires version 11; real phone PDF/Gallery/share acceptance is pending.
+
+The connected phone was confirmed unlocked but still reports installed version 9 / 1.0.7. Android Studio is awaiting approval at its Confirm Exit prompt for a mirror-host restart. No new device UI, purchase or real screenshot acceptance has been claimed.

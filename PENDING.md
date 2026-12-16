@@ -1,3 +1,6 @@
+
+Phone follow-up: the user unlocked the OnePlus and ADB confirmed keyguard cleared. Installed HairMap is still version 9. Android Studio reached Confirm Exit during mirror repair; action-time confirmation is pending. No phone purchases, Gallery writes or screenshots were completed. C: has about 50.23 GiB free at this check.
+
 ## Launch work and four feature implementations — 16 December 2026
 
 Completed the previously unapplied owner-policy cleanup through the migration connector after fresh schema comparison and isolated access-matrix tests. Production verification: 0 duplicate policies, 7 retained ownership policies, both indexes present; Supabase performance checks complete with no warnings. Added capture date/conditions columns through a separate additive migration; photo RLS and existing paid-write triggers remain active.
@@ -10,7 +13,7 @@ Production web build/TypeScript/lint and targeted ownership, metadata, history, 
 
 Fresh provider checks: Paddle HairMap live catalog active at $12/month, $99/year, $4.99/week; business verification Not started and requires personal/DOB/address/legal business details. Added publicly reachable refund policy/contact links and matching web base prices, retaining existing Terms. Play Console remains 6/12 setup and 0 closed-test opt-ins; closed testing/production access are locked. No legal/trader facts, reviewer credentials, identity documents, real payment or tester participation were invented or submitted. TESTER-PLAN.md contains a recruitment template and final acceptance procedure; no messages were sent.
 
-Remaining provider/launch gates: verified sending domain/SMTP and recovery delivery, Google branding/domain ownership, an approved backup destination and verified restore, reviewer account/access, owner declarations/IARC/trader status, genuine phone screenshots, 12 real closed testers for 14 continuous days and production review. Deployment/internal release verification follows this checkpoint.
+Remaining provider/launch gates: verified sending domain/SMTP and recovery delivery, Google branding/domain ownership, an approved backup destination and verified restore, reviewer account/access, owner declarations/IARC/trader status, genuine phone screenshots, 12 real closed testers for 14 continuous days and production review. Production ec1ade4906063612424c3cc656f7b26a5ff348ca is READY in dpl_9Dsa7DvyAqiYFAgdfHu2bF5Yvk4i at hair-map.vercel.app. Live public/access/header/cron checks pass, including pricing and refunds. Internal release 11 (1.0.9) is active/available, not reviewed; Play validation reports no device-support loss and one non-blocking deobfuscation warning. Uploaded AAB SHA-256: DE8ECE287763CB6E43291AE3A610DE4F7E5191229A9B16781339EA7BA0D8FA77.
 ## Experience before sign-up — 16 December 2026
 
 Added public /try using the actual local collage builder: visitors choose their own photos/dates, build the real JPEG and see a partial preview before account creation. Full reveal/export still require verified Pro access. The homepage now leads with this preview and a separate Create Account action. Existing sign-up welcome/questions/billing flow stays intact.
