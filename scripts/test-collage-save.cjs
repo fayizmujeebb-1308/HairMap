@@ -7,6 +7,7 @@ const source=ts.transpileModule(fs.readFileSync('app/components/ResultReveal.tsx
   const values=[draft,{draft,url:'blob:synthetic-collage'},'synthetic-owner','',false]
   const module={exports:{}}
   const mocks={'./ShareJournalCard':{__esModule:true,default:()=>null},'react':{...React,useEffect:()=>{},useRef:()=>({current:false}),useState:initial=>{const index=hook++;return [index in values?values[index]:initial,value=>{if(index===3)notices.push(value)}]}},'next/link':{__esModule:true,default:()=>null},'@capacitor/core':{Capacitor:{isNativePlatform:()=>mode!=='web',isPluginAvailable:()=>mode!=='missing-plugin'},registerPlugin:()=>({saveCollage:async options=>{images.push(options);if(mode==='storage-full')throw new Error('Device storage is full.')}})},'@/lib/prepared-result':{}}
+  mocks['@/lib/native-results']={results:mocks['@capacitor/core'].registerPlugin()};
   class Reader{readAsDataURL(){if(mode==='reader-error'){this.onerror();return}if(mode==='reader-abort'){this.onabort();return}this.result='data:image/jpeg;base64,c3ludGhldGlj';this.onload()}}
   vm.runInNewContext(source,{module,exports:module.exports,React,Error,FileReader:Reader,require:name=>mocks[name]||require(name),document:{createElement:tag=>{assert.equal(tag,'a');const anchor={click:()=>{download={href:anchor.href,name:anchor.download}}};return anchor}}})
   const tree=module.exports.default({userId:'synthetic-owner'})

@@ -1,10 +1,10 @@
 'use client'
 import { useEffect, useRef, useState } from 'react'
-import { Capacitor, registerPlugin } from '@capacitor/core'
+import { Capacitor } from '@capacitor/core'
+import { results } from '@/lib/native-results'
 import type { PreparedResult } from '@/lib/prepared-result'
 import { buildJournalShareCard, shareJournalCard } from '@/lib/journal-share-card'
 
-const results = registerPlugin<{ saveCollage(options: { base64: string }): Promise<void> }>('HairMapResults')
 export default function ShareJournalCard({ draft }: { draft: PreparedResult }) {
   const [includePhotos, setIncludePhotos] = useState(false)
   const [card, setCard] = useState<{ file: File; url: string } | null>(null)

@@ -2,7 +2,7 @@
 const fs = require('node:fs'), path = require('node:path')
 async function main() {
   const origin = 'https://hair-map.vercel.app'
-  const checks = await Promise.all(['/', '/privacy', '/delete-account', '/photos/history', '/api/cron/reminders', '/api/cron/google-play'].map(async route => {
+  const checks = await Promise.all(['/', '/try', '/privacy', '/delete-account', '/photos/history', '/api/cron/reminders', '/api/cron/google-play'].map(async route => {
     try {
       const response = await fetch(origin + route, { redirect: 'manual', signal: AbortSignal.timeout(15000) })
       const text = await response.text()

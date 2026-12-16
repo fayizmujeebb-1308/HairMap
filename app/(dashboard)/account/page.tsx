@@ -1,3 +1,4 @@
+import VisitorJournal from '@/app/components/VisitorJournal'
 import { createClient, getRequestUser, getRequestProfile } from '@/lib/supabase/server'
 import { redirect } from 'next/navigation'
 import Link from 'next/link'
@@ -49,6 +50,7 @@ export default async function AccountPage() {
         <h1 className="font-serif text-[26px] text-gray-900 mt-0.5">Your Profile</h1>
       </div>
 
+      <VisitorJournal key={user.id} userId={user.id}/>
       {/* ── Avatar card ── */}
       <div className="overflow-hidden " style={{ ...glassCard, padding: 0 }}>
         <div className="p-5" style={{ background: 'var(--bg-card)' }}>

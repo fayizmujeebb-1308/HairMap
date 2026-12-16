@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
 import BottomNav from '@/app/components/BottomNav'
+import VisitorJournal from '@/app/components/VisitorJournal'
 import PreparedResultCallout from '@/app/components/PreparedResultCallout'
 import {readPreparedResult} from '@/lib/prepared-result'
 import { isNativeApp, playBilling, type PlayProduct, type PlayPurchaseEvent } from '@/lib/billing/native'
@@ -218,6 +219,7 @@ export default function UpgradeClient({ userEmail, userId, priceIdMonthly, price
           </p>
           <p className="text-xs mt-3 text-gray-500">A subscription is required for tracking features. Account settings and subscription recovery remain available.</p>
         </div>
+        <VisitorJournal key={userId} userId={userId}/>
         {revealPreparedResult ? <PreparedResultCallout key={userId} userId={userId}/> : <section className="result-card mb-5">
           <p className="pro-label">TRY IT BEFORE YOU DECIDE</p>
           <h2 className="font-semibold mt-2">See your photos as one clear timeline.</h2>

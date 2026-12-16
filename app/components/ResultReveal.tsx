@@ -2,9 +2,9 @@
 import ShareJournalCard from './ShareJournalCard'
 import {useEffect,useRef,useState} from 'react'
 import Link from 'next/link'
-import {Capacitor,registerPlugin} from '@capacitor/core'
+import {Capacitor} from '@capacitor/core'
+import {results} from '@/lib/native-results'
 import {readPreparedResult,deletePreparedResult,type PreparedResult} from '@/lib/prepared-result'
-const results=registerPlugin<{saveCollage(options:{base64:string}):Promise<void>}>('HairMapResults')
 export default function ResultReveal({userId}:{userId:string}){
   const [draft,setDraft]=useState<PreparedResult|null>(null)
   const [preview,setPreview]=useState<{draft:PreparedResult;url:string}|null>(null)

@@ -10,6 +10,8 @@ Lead with a practical problem: photos scattered through a camera roll, forgotten
 
 ## Built into the product
 
+The public /try entry now lets visitors prepare their actual journal before creating an account. It shows a partial preview and states that Pro unlocks the full result/export. After sign-in, the visitor chooses whether to attach the local draft to the account; existing current account drafts are preserved. This gives shared-card visitors a concrete first action, rather than only a sign-up form. Photos remain in that browser, with a seven-day draft expiry and a removal control.
+
 After the verified Pro result reveal, a user can create a branded journal card in the current Light/Warm/Dark palette. Default card: photo count, day span and angle count only. No name, exact dates or photos. Optional checkbox explicitly adds the actual collage and its date labels. Preview comes before a separate Share or Save action; generating a card never opens sharing or uploads anything. No public photo hosting or referral tracking was added.
 
 The generated JPEG and user-triggered share text contain the public HairMap web address. This lets a voluntarily shared useful artifact introduce the app. The full saved collage remains unchanged; this is a separate derived card. Unsupported Web Share offers Save instead, using the existing Android Gallery plugin or a browser download. Physical share-target/Gallery acceptance remains unverified in this continuation.

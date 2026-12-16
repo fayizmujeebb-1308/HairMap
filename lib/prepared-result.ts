@@ -1,4 +1,5 @@
 export const RESULT_TTL = 7 * 24 * 60 * 60 * 1000
+export const VISITOR_DRAFT = 'hairmap-visitor-preview'
 export const PHOTO_ANGLES = ['Front','Top','Crown','Hairline','Left','Right','Other'] as const
 export type JournalPhoto = {date:string;angle:string}
 export type JournalSummary = {photoCount:number;dateCount:number;daysCovered:number;angleCount:number;firstDate:string;lastDate:string;comparisonCount:number}
@@ -39,8 +40,31 @@ export async function readPreparedResult(ownerId:string,now=Date.now()):Promise<
   try{
     const result=await new Promise<PreparedResult|undefined>((resolve,reject)=>{const tx=db.transaction('drafts','readonly');const r=tx.objectStore('drafts').get(ownerId);r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(new Error('Your saved collage could not be opened.'))})
     if(!result)return null
-    if(result.ownerId!==ownerId || !(result.collage instanceof Blob) || result.collage.type!=='image/jpeg' || !result.summary || result.summary.photoCount<1 || result.summary.photoCount>6 || !Number.isFinite(result.createdAt) || result.createdAt>now+60000 || now-result.createdAt>RESULT_TTL){await deletePreparedResult(ownerId);return null}
+    if(!currentDraft(result,ownerId,now)){await deletePreparedResult(ownerId);return null}
     return result
   }finally{db.close()}
 }
 export async function deletePreparedResult(ownerId:string){const db=await openDatabase();try{await new Promise<void>((resolve,reject)=>{const tx=db.transaction('drafts','readwrite');tx.objectStore('drafts').delete(ownerId);tx.oncomplete=()=>resolve();tx.onerror=()=>reject(new Error('The saved collage could not be removed.'));tx.onabort=()=>reject(new Error('The saved collage was not removed. Please try again.'))})}finally{db.close()}}
+
+function currentDraft(result:PreparedResult|undefined,ownerId:string,now=Date.now()):result is PreparedResult{
+  return !!result && result.ownerId===ownerId && result.collage instanceof Blob && result.collage.type==='image/jpeg' && !!result.summary && result.summary.photoCount>=1 && result.summary.photoCount<=6 && Number.isFinite(result.createdAt) && result.createdAt<=now+60000 && now-result.createdAt<=RESULT_TTL
+}
+
+export async function importVisitorResult(ownerId:string){
+  if(!ownerId || ownerId===VISITOR_DRAFT)throw new Error('Sign in before attaching this preview.')
+  // Validate both records inside one transaction so another tab cannot swap
+  // either draft between the check and attachment.
+  const db=await openDatabase()
+  try{await new Promise<void>((resolve,reject)=>{
+    const tx=db.transaction('drafts','readwrite'),store=tx.objectStore('drafts')
+    let failure='The preview could not be attached. Your visitor preview has been kept.'
+    const owned=store.get(ownerId)
+    owned.onsuccess=()=>{
+      if(currentDraft(owned.result,ownerId)){failure='Your account already has a saved collage. Review or remove it before importing; your visitor preview has been kept.';tx.abort();return}
+      const request=store.get(VISITOR_DRAFT)
+      request.onsuccess=()=>{const visitor=request.result;if(!currentDraft(visitor,VISITOR_DRAFT)){failure='There is no current visitor preview on this device.';tx.abort();return}store.delete(ownerId);store.add({...visitor,ownerId});store.delete(VISITOR_DRAFT)}
+    }
+    tx.oncomplete=()=>resolve()
+    tx.onerror=tx.onabort=()=>reject(new Error(failure))
+  })}finally{db.close()}
+}

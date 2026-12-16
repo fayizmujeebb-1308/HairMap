@@ -3,12 +3,18 @@ import { createClient } from '@/lib/supabase/server'
 import { redirect } from 'next/navigation'
 
 export default async function WelcomePage() {
-  const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
+  let signedIn = false
+  // Public marketing/preview entry remains usable when optional session lookup
+  // is unavailable. Private pages still verify identity and plan themselves.
+  try {
+    const supabase = await createClient()
+    const { data: { user }, error } = await supabase.auth.getUser()
+    signedIn = !error && !!user
+  } catch { /* Render the public entry; never infer access from a failed lookup. */ }
 
   // The dashboard middleware checks onboarding and plan access. Avoid repeating
   // its profile lookup on this entry route before the redirect.
-  if (user) redirect('/dashboard')
+  if (signedIn) redirect('/dashboard')
 
   return (
     <main className="min-h-screen bg-white flex flex-col">
@@ -49,17 +55,17 @@ export default async function WelcomePage() {
 
         <div className="flex flex-col sm:flex-row gap-3 w-full max-w-sm">
           <Link
-            href="/signup"
+            href="/try"
             className="flex-1 bg-primary hover:bg-primary-dark text-white font-medium py-3 px-6 rounded-lg transition-colors text-center text-sm"
           >
-            Create Account
+            Try my photo journal
           </Link>
           <Link
-            href="/login"
+            href="/signup"
             className="flex-1 bg-white hover:bg-gray-50 text-gray-900 font-medium py-3 px-6 rounded-lg transition-colors text-center text-sm border border-gray-200"
             style={{ borderWidth: '0.5px' }}
           >
-            Sign In
+            Create Account
           </Link>
         </div>
       </section>

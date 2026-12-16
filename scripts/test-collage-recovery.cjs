@@ -9,6 +9,7 @@ function text(node){return React.Children.toArray(node).map(child=>React.isValid
 function mount(file,props,extra,globals={}){
  const values=[],refs=[],deps=[],cleanup=[],effects=[];let state=0,ref=0,effect=0,revision=0,serial=0;const revoked=[]
  const imports={'./ShareJournalCard':{__esModule:true,default:()=>null},react:{...React,useState:initial=>{const i=state++;if(!(i in values))values[i]=initial;return [values[i],next=>{const value=typeof next==='function'?next(values[i]):next;if(!Object.is(value,values[i])){values[i]=value;revision++}}]},useRef:initial=>{const i=ref++;return refs[i]||(refs[i]={current:initial})},useEffect:(fn,next)=>{const i=effect++;if(!deps[i]||next.some((v,j)=>!Object.is(v,deps[i][j]))){deps[i]=next;effects.push(()=>{cleanup[i]?.();cleanup[i]=fn()})}}},'next/link':{__esModule:true,default:({children})=>children},...extra}
+ if(imports['@capacitor/core'])imports['@/lib/native-results']={results:imports['@capacitor/core'].registerPlugin()};
  const m={exports:{}};const source=ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.React,esModuleInterop:true}}).outputText
  class Reader{readAsDataURL(){this.result='data:image/jpeg;base64,c3ludGhldGlj';this.onload()}}
  vm.runInNewContext(source,{module:m,exports:m.exports,React,Date,Promise,FileReader:Reader,URL:{createObjectURL:()=>`blob:synthetic-${++serial}`,revokeObjectURL:url=>revoked.push(url)},require:name=>{assert(name in imports,name);return imports[name]},...globals})
