@@ -1,5 +1,5 @@
 
-Phone follow-up: the user unlocked the OnePlus and ADB confirmed keyguard cleared. Installed HairMap is still version 9. Android Studio reached Confirm Exit during mirror repair; action-time confirmation is pending. No phone purchases, Gallery writes or screenshots were completed. C: has about 50.23 GiB free at this check.
+Phone follow-up: Android Studio was exited and reopened after the user's continuation approval. It detects OnePlus AC2001/API31, but selecting the device still does not open a mirror. Enabled its automatic mirroring-on-connect setting; audio redirection remains off. The IDE error dialog contains four internal Gradle-plugin exceptions (EDT/background-thread and missing ProgressIndicator/Job); their causal relationship to mirroring is unconfirmed. No error report was sent. Installed HairMap was last verified as version 9; update through Play internal testing to 11 remains required. No new phone purchases, Gallery writes or screenshots were completed. Public release checks rerun at 16:21 UTC on 16 December: all nine route/access/header checks pass. The first sandboxed attempt lacked network access; the network-enabled rerun passed. C: last measured about 50.23 GiB free.
 
 ## Launch work and four feature implementations — 16 December 2026
 
