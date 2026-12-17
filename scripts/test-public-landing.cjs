@@ -1,4 +1,42 @@
-const fs=require('node:fs'),vm=require('node:vm'),ts=require('typescript'),React=require('react'),assert=require('node:assert/strict')
-const source=ts.transpileModule(fs.readFileSync('app/page.tsx','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.React,esModuleInterop:true}}).outputText
-async function run(mode){const m={exports:{}};vm.runInNewContext(source,{module:m,exports:m.exports,React,require:name=>name==='next/link'?{__esModule:true,default:()=>null}:name==='next/navigation'?{redirect:path=>{throw Error('REDIRECT:'+path)}}:{createClient:async()=>{if(mode==='unavailable')throw Error('Synthetic unavailable configuration');return {auth:{getUser:async()=>({data:{user:mode==='signed-in'||mode==='auth-error'?{id:'fixture'}:null},error:mode==='auth-error'?{}:null})}}}}});return m.exports.default()}
-;(async()=>{for(const mode of ['guest','unavailable','auth-error'])assert.equal((await run(mode)).type,'main');await assert.rejects(run('signed-in'),/REDIRECT:\/dashboard/);console.log('Passed public landing availability on optional auth errors and verified-user dashboard redirect. No private content or live authentication.')})().catch(e=>{console.error(e);process.exitCode=1})
+const fs = require('node:fs')
+const vm = require('node:vm')
+const ts = require('typescript')
+const React = require('react')
+const assert = require('node:assert/strict')
+
+function load(file, modules) {
+  const module = { exports: {} }
+  const source = ts.transpileModule(fs.readFileSync(file, 'utf8'), {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.React, esModuleInterop: true },
+  }).outputText
+  vm.runInNewContext(source, { module, exports: module.exports, React, URL, require: name => {
+    assert.ok(name in modules, 'Unexpected dependency: ' + name)
+    return modules[name]
+  } })
+  return module.exports
+}
+
+async function main() {
+  const Landing = load('app/page.tsx', { 'next/link': { __esModule: true, default: () => null } }).default
+  assert.equal(Landing().type, 'main')
+
+  const { middleware } = load('middleware.ts', {
+    'next/server': { NextResponse: { next: () => null, redirect: url => url.pathname } },
+    '@supabase/ssr': { createServerClient: () => { throw Error('Root must not call Supabase') } },
+    '@/lib/supabase/config': { AUTH_STORAGE_KEY: 'hairmap-session' },
+    '@/lib/supabase/performance': {},
+  })
+  const url = new URL('https://fixture.invalid/')
+  const route = values => middleware({
+    url: String(url), nextUrl: url,
+    cookies: { get: key => key in values ? { value: values[key] } : undefined },
+  })
+  assert.equal(await route({}), null)
+  assert.equal(await route({ 'hairmap-session-code-verifier': 'fixture' }), null)
+  assert.equal(await route({ 'hairmap-session': 'fixture' }), '/dashboard')
+  assert.equal(await route({ 'hairmap-session.0': 'fixture' }), '/dashboard')
+  assert.equal(await route({ 'hairmap-app-launch': '1' }), '/dashboard')
+  assert.equal(await route({ 'hairmap-app-launch': 'paywall', 'hairmap-session': 'fixture' }), '/upgrade')
+  console.log('Passed static landing and cookie-based routing without a Supabase call.')
+}
+main().catch(error => { console.error(error); process.exitCode = 1 })

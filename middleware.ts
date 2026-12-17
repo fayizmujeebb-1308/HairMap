@@ -9,9 +9,14 @@ export async function middleware(request: NextRequest) {
   if (request.nextUrl.pathname === '/') {
     const hint = request.cookies.get('hairmap-app-launch')?.value
     if (hint === 'paywall') return NextResponse.redirect(new URL('/upgrade?from=%2Fdashboard&launch=1', request.url))
-    return hint === '1'
-      ? NextResponse.redirect(new URL('/dashboard', request.url))
-      : NextResponse.next({ request })
+    // Route an existing session toward the app without verifying it twice.
+    // The dashboard still verifies identity and access before returning data.
+    const hasSessionCookie = request.cookies.get(AUTH_STORAGE_KEY)?.value ||
+      request.cookies.get(`${AUTH_STORAGE_KEY}.0`)?.value
+    if (hint === '1' || hasSessionCookie) {
+      return NextResponse.redirect(new URL('/dashboard', request.url))
+    }
+    return NextResponse.next({ request })
   }
   let supabaseResponse = NextResponse.next({ request })
 

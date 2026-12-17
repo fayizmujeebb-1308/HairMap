@@ -1,21 +1,6 @@
 import Link from 'next/link'
-import { createClient } from '@/lib/supabase/server'
-import { redirect } from 'next/navigation'
 
-export default async function WelcomePage() {
-  let signedIn = false
-  // Public marketing/preview entry remains usable when optional session lookup
-  // is unavailable. Private pages still verify identity and plan themselves.
-  try {
-    const supabase = await createClient()
-    const { data: { user }, error } = await supabase.auth.getUser()
-    signedIn = !error && !!user
-  } catch { /* Render the public entry; never infer access from a failed lookup. */ }
-
-  // The dashboard middleware checks onboarding and plan access. Avoid repeating
-  // its profile lookup on this entry route before the redirect.
-  if (signedIn) redirect('/dashboard')
-
+export default function WelcomePage() {
   return (
     <main className="min-h-screen bg-white flex flex-col">
       {/* Header */}
