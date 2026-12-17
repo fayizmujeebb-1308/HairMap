@@ -50,7 +50,7 @@ const NAV = [
 function PendingTab() {
   const { pending } = useLinkStatus()
   if (!pending) return null
-  return <span role="status" className="absolute top-1 right-2 flex items-center" style={{ color: 'var(--color-primary)' }}>
+  return <span role="status" className="tab-pending absolute top-1 right-2 flex items-center" style={{ color: 'var(--color-primary)' }}>
     <span aria-hidden="true" className="h-2 w-2 rounded-full bg-current motion-safe:animate-pulse" />
     <span className="sr-only">Opening tab…</span>
   </span>
@@ -67,9 +67,10 @@ export default function BottomNav({activePath}: {activePath?:string} = {}) {
       <div className="max-w-lg mx-auto grid grid-cols-5 h-16 px-2">
         {NAV.map(({ href, label, icon }) => {
           const active = path === href || path.startsWith(href + '/')
+          const locked = !isPro && href !== '/account'
           return (
-            <Link key={href} href={!isPro && href !== '/account' ? `/upgrade?from=${encodeURIComponent(href)}` : href} aria-current={active ? 'page' : undefined}
-              prefetch={isPro && href === '/dashboard' && currentPath === '/account' ? true : !isPro && href !== '/account' ? false : undefined}
+            <Link key={href} href={locked ? `/upgrade?from=${encodeURIComponent(href)}` : href} aria-current={active ? 'page' : undefined}
+              prefetch={locked || active ? false : isPro ? true : undefined}
               onNavigate={event => {
                 if (!isPro && currentPath === '/upgrade' && href !== '/account') {
                   event.preventDefault()

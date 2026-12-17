@@ -313,6 +313,7 @@ body {
 /* Green identifies action and selection; short motion confirms navigation. */
 .app-tab { -webkit-tap-highlight-color: transparent; }
 .app-tab .tab-icon { border-radius: 14px; color: var(--text-secondary); background: transparent; transition: background-color 180ms ease, color 180ms ease; }
+.app-tab:has(.tab-pending) .tab-icon { color: var(--color-primary); background: rgb(var(--color-primary-rgb) / .12); }
 .app-tab.is-selected { color: var(--color-primary); }
 .app-tab.is-selected .tab-icon { color: #FFFFFF; background: #216F50; animation: tab-selected 240ms cubic-bezier(.2,.8,.2,1); }
 :root[data-theme="midnight"] .app-tab.is-selected .tab-icon { background: #386D4B; color: #FFFFFF; }
