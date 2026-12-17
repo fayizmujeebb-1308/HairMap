@@ -2,9 +2,9 @@
 
 ## Positioning
 
-**Your hair journey, with context.**
+**A photo and routine journal for alopecia and hair loss.**
 
-Know what to record next. Compare your own photos. Keep your routine and journal together, without the camera-roll guesswork.
+Lead with three use cases people can try themselves: re-create a photo angle with the guided camera, record what changed between check-ins, and bring a dated PDF to an appointment. Introduce HairMap as a personal journal for people living with alopecia or other hair loss. Use this positioning in the landing page, store copy, and app demonstrations. Measure demand through visits to the preview and sign-ups before expanding paid promotion.
 
 Lead with a practical problem: photos scattered through a camera roll, forgotten routine changes, and uncertainty about what to record next. Show the real next-check-in guide, historical comparison and dated collage. Avoid growth percentages, diagnostic scores, treatment efficacy, fake testimonials/download counts or “only app” claims.
 

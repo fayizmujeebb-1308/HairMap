@@ -1,7 +1,7 @@
 import { ImageResponse } from 'next/og'
 
 export const runtime = 'edge'
-export const alt = 'HairMap — Hair Care Tracker'
+export const alt = 'HairMap — Alopecia and hair loss journal'
 export const size = { width: 1200, height: 630 }
 export const contentType = 'image/png'
 
@@ -35,7 +35,7 @@ export default async function OGImage() {
           HairMap
         </h1>
         <p style={{ fontSize: 28, color: '#6b7280', margin: '16px 0 0', fontWeight: 400 }}>
-          Your hair journey, with context.
+          A journal for alopecia and hair loss.
         </p>
 
         {/* Feature pills */}

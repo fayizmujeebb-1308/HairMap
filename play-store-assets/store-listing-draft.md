@@ -1,24 +1,27 @@
 # HairMap — Play Store listing draft
 
-Updated 10 December 2026. Copy saved in the Play Console draft; not submitted for review. Genuine phone screenshots are still missing.
+Revised locally for alopecia and hair loss positioning. The earlier copy remains in Play Console. Genuine phone screenshots are still missing.
 
-**App name:** HairMap: Hair Progress Tracker (30 characters)
+**App name:** HairMap: Hair Loss Journal
 
-**Short description:** Keep a dated hair photo journal, track routines, and review your progress.
+**Short description:** An alopecia and hair loss journal for photos, routines, and appointment notes.
 
 **Full description:**
 
-Keep a clear record of your hair care, one check-in at a time.
+Living with alopecia or other hair loss? Keep your photos, routine changes, and personal notes together, one check-in at a time.
 
 YOUR PHOTO JOURNAL
-• Save progress photos from six repeatable angles.
+• Use the guided camera and an earlier photo overlay to match your framing.
 • Arrange one to six photos into a dated collage.
-• Review your photo history and compare records over time.
+• Review photo history, edit capture dates and conditions, and compare two dated records.
 
 YOUR DAILY ROUTINE
 • Log the treatments and hair-care routines you already follow.
 • Set optional reminders and review your tracking calendar.
 • Save preferences for your photo check-ins and daily rhythm.
+
+PREPARE FOR AN APPOINTMENT
+• Export a PDF with two comparison photos, personal notes, and a snapshot of your current routine.
 
 HELP WHEN YOU WANT IT
 • Request optional AI summaries of selected photos and tracking records.
