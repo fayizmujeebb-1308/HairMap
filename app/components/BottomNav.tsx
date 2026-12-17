@@ -69,7 +69,7 @@ export default function BottomNav({activePath}: {activePath?:string} = {}) {
           const active = path === href || path.startsWith(href + '/')
           return (
             <Link key={href} href={!isPro && href !== '/account' ? `/upgrade?from=${encodeURIComponent(href)}` : href} aria-current={active ? 'page' : undefined}
-              prefetch={!isPro && href !== '/account' ? false : undefined}
+              prefetch={isPro && href === '/dashboard' && currentPath === '/account' ? true : !isPro && href !== '/account' ? false : undefined}
               onNavigate={event => {
                 if (!isPro && currentPath === '/upgrade' && href !== '/account') {
                   event.preventDefault()

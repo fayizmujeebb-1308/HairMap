@@ -55,19 +55,20 @@ export default async function WelcomePage() {
 
         <div className="flex flex-col sm:flex-row gap-3 w-full max-w-sm">
           <Link
-            href="/try"
+            href="/signup"
             className="flex-1 bg-primary hover:bg-primary-dark text-white font-medium py-3 px-6 rounded-lg transition-colors text-center text-sm"
           >
-            Try my photo journal
+            Create account
           </Link>
           <Link
-            href="/signup"
+            href="/try"
             className="flex-1 bg-white hover:bg-gray-50 text-gray-900 font-medium py-3 px-6 rounded-lg transition-colors text-center text-sm border border-gray-200"
             style={{ borderWidth: '0.5px' }}
           >
-            Create Account
+            Preview the photo journal
           </Link>
         </div>
+        <p className="mt-3 max-w-sm text-sm text-gray-500">Optional preview: make a dated collage on this device before creating an account.</p>
       </section>
 
       <section className="px-6 py-14 border-t border-gray-100" aria-labelledby="how-hairmap-works">

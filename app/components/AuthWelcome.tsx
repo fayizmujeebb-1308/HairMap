@@ -21,10 +21,12 @@ export default function AuthWelcome(){
     setReduced(lessMotion);setName(null);setReturning(intro==='1')
     clock.current.elapsed=0;setLeaving(false);setFast(false);setVisible(true)
     let alive=true;const controller=new AbortController()
+    const started=performance.now()
+    const canShowName=()=>alive&&performance.now()-started<400
     // Cached metadata is a display fallback only, never an access-control check.
     if(intro==='1'){
-      void createClient().auth.getSession().then(({data})=>{const cached=welcomeName(null,data.session?.user.user_metadata);if(alive&&cached)setName(previous=>previous||cached)}).catch(()=>{})
-      void fetch('/api/welcome',{credentials:'same-origin',cache:'no-store',signal:controller.signal}).then(async response=>{if(!response.ok)return;const data=await response.json();if(alive&&typeof data.name==='string')setName(data.name)}).catch(()=>{})
+      void createClient().auth.getSession().then(({data})=>{const cached=welcomeName(null,data.session?.user.user_metadata);if(canShowName()&&cached)setName(previous=>previous||cached)}).catch(()=>{})
+      void fetch('/api/welcome',{credentials:'same-origin',cache:'no-store',signal:controller.signal}).then(async response=>{if(!response.ok)return;const data=await response.json();if(canShowName()&&typeof data.name==='string')setName(data.name)}).catch(()=>{})
     }
     return()=>{alive=false;controller.abort()}
   },[path])

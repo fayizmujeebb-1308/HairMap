@@ -1,3 +1,4 @@
+import { Suspense } from 'react'
 import { readActivityOverview } from '@/lib/activity-overview'
 import { withTrackingAccess } from '@/lib/billing/tracking-page'
 import { createClient, getRequestUser, getRequestProfile } from '@/lib/supabase/server'
@@ -24,6 +25,79 @@ function formatDate(timezone: string) {
 }
 
 
+async function DashboardPhotoLog({ supabase, userId, photos }: {
+  supabase: Awaited<ReturnType<typeof createClient>>
+  userId: string
+  photos: Awaited<ReturnType<typeof readPhotoOverview>>
+}) {
+  const photoUrls = await signedPhotoUrls(supabase, userId, photos.map(range => range.latest.storage_path))
+  const latestPhotos: Record<string, string> = {}
+  for (const range of photos) {
+    const p = { ...range.latest, angle: range.angle }
+    const url = photoUrls.get(p.storage_path)
+    if (!latestPhotos[p.angle] && url) {
+      latestPhotos[p.angle] = url
+    }
+  }
+  const photoAngles = Object.keys(latestPhotos).slice(0, 4)
+  const hasPhotos   = photoAngles.length > 0
+
+  return (
+  <div className="rounded-2xl overflow-hidden "
+    style={{
+      background: 'var(--bg-card)',
+      border: '1px solid var(--bg-card-border)',
+      boxShadow: 'none',
+    }}>
+    <div className="px-5 py-4">
+      <div className="flex items-center justify-between mb-3">
+        <div>
+          <p className="text-[10px] text-gray-400 uppercase tracking-widest font-semibold">Progress</p>
+          <p className="text-sm font-semibold text-gray-900 mt-0.5">Photo log</p>
+        </div>
+        <span className="text-[10px] text-gray-400 font-medium px-2 py-1 bg-gray-50 rounded-lg">
+          {Object.keys(latestPhotos).length}/6 angles
+        </span>
+      </div>
+
+      {hasPhotos ? (
+        <div className="flex gap-2 overflow-x-auto pb-1 -mx-1 px-1 scrollbar-none">
+          {photoAngles.map(angle => (
+            <div key={angle} className="w-20 h-20 rounded-xl flex-shrink-0 overflow-hidden relative bg-gray-100">
+              <Image src={latestPhotos[angle]} alt={angle} fill className="object-cover" sizes="80px" unoptimized />
+              <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent" />
+              <p className="absolute bottom-1.5 left-1.5 text-[9px] text-white font-semibold capitalize">{angle}</p>
+            </div>
+          ))}
+          {/* Progress rings for missing angles */}
+          {photoAngles.length < 4 && Array.from({ length: Math.min(2, 4 - photoAngles.length) }).map((_, i) => (
+            <div key={`empty-${i}`} className="w-20 h-20 rounded-xl flex-shrink-0 bg-gray-50 flex items-center justify-center border border-dashed border-gray-200">
+              <svg className="w-6 h-6 text-gray-300" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4" />
+              </svg>
+            </div>
+          ))}
+        </div>
+      ) : (
+        <div className="rounded-xl px-4 py-5 text-center" style={{ background: 'var(--bg-surface)' }}>
+          <div className="flex justify-center text-primary mb-3"><HealthIcon name="photo" className="w-7 h-7" /></div>
+          <p className="text-xs font-semibold text-gray-700 mb-0.5">No photos yet</p>
+          <p className="text-[10px] text-gray-400 leading-relaxed">Keep photos taken under similar conditions.</p>
+        </div>
+      )}
+    </div>
+    <Link href="/photos"
+      className="flex items-center justify-between px-5 py-3 transition-colors active:bg-primary/5"
+      style={{ borderTop: '0.5px solid rgb(var(--color-primary-rgb) / 0.10)', background: 'rgb(var(--color-primary-rgb) / 0.03)' }}>
+      <span className="text-sm font-semibold text-primary">{hasPhotos ? 'View all photos' : 'Upload first photos'}</span>
+      <svg className="w-4 h-4 text-primary" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
+        <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
+      </svg>
+    </Link>
+  </div>
+  )
+}
+
 async function DashboardPage() {
   const timezone = await getTrackingTimezone()
   const supabase = await createClient()
@@ -49,19 +123,6 @@ async function DashboardPage() {
   const loggedToday = new Set(scheduled.filter(item => routineComplete(item, todayEntries)).map(item => item.id))
   const pendingCount   = scheduled.filter(s => !loggedToday.has(s.id)).length
   const allDoneToday   = treatmentCount > 0 && pendingCount === 0
-
-  const photoUrls = await signedPhotoUrls(supabase, user.id, photos.map(range => range.latest.storage_path))
-  const latestPhotos: Record<string, string> = {}
-  for (const range of photos) {
-    const p = { ...range.latest, angle: range.angle }
-    const url = photoUrls.get(p.storage_path)
-    if (!latestPhotos[p.angle] && url) {
-      latestPhotos[p.angle] = url
-    }
-  }
-  const photoAngles = Object.keys(latestPhotos).slice(0, 4)
-  const hasPhotos   = photoAngles.length > 0
-
 
   return (
     <div className="space-y-4 pb-2">
@@ -214,59 +275,9 @@ async function DashboardPage() {
         {[{label:'Days logged',value:activity.totalDays},{label:'Routine items',value:treatmentCount},{label:'Saved photos',value:photos.reduce((total, photo) => total + photo.count, 0)}].map(metric => <div key={metric.label} className="px-3 first:pl-0" style={{borderColor:'var(--bg-card-border)'}}><p className="text-2xl font-semibold text-gray-900">{metric.value}</p><p className="text-xs text-gray-500 mt-1">{metric.label}</p></div>)}
       </section>
 
-      {/* ── Progress photos ── */}
-      <div className="rounded-2xl overflow-hidden "
-        style={{
-          background: 'var(--bg-card)',
-          border: '1px solid var(--bg-card-border)',
-          boxShadow: 'none',
-        }}>
-        <div className="px-5 py-4">
-          <div className="flex items-center justify-between mb-3">
-            <div>
-              <p className="text-[10px] text-gray-400 uppercase tracking-widest font-semibold">Progress</p>
-              <p className="text-sm font-semibold text-gray-900 mt-0.5">Photo log</p>
-            </div>
-            <span className="text-[10px] text-gray-400 font-medium px-2 py-1 bg-gray-50 rounded-lg">
-              {Object.keys(latestPhotos).length}/6 angles
-            </span>
-          </div>
-
-          {hasPhotos ? (
-            <div className="flex gap-2 overflow-x-auto pb-1 -mx-1 px-1 scrollbar-none">
-              {photoAngles.map(angle => (
-                <div key={angle} className="w-20 h-20 rounded-xl flex-shrink-0 overflow-hidden relative bg-gray-100">
-                  <Image src={latestPhotos[angle]} alt={angle} fill className="object-cover" sizes="80px" unoptimized />
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent" />
-                  <p className="absolute bottom-1.5 left-1.5 text-[9px] text-white font-semibold capitalize">{angle}</p>
-                </div>
-              ))}
-              {/* Progress rings for missing angles */}
-              {photoAngles.length < 4 && Array.from({ length: Math.min(2, 4 - photoAngles.length) }).map((_, i) => (
-                <div key={`empty-${i}`} className="w-20 h-20 rounded-xl flex-shrink-0 bg-gray-50 flex items-center justify-center border border-dashed border-gray-200">
-                  <svg className="w-6 h-6 text-gray-300" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
-                    <path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4" />
-                  </svg>
-                </div>
-              ))}
-            </div>
-          ) : (
-            <div className="rounded-xl px-4 py-5 text-center" style={{ background: 'var(--bg-surface)' }}>
-              <div className="flex justify-center text-primary mb-3"><HealthIcon name="photo" className="w-7 h-7" /></div>
-              <p className="text-xs font-semibold text-gray-700 mb-0.5">No photos yet</p>
-              <p className="text-[10px] text-gray-400 leading-relaxed">Keep photos taken under similar conditions.</p>
-            </div>
-          )}
-        </div>
-        <Link href="/photos"
-          className="flex items-center justify-between px-5 py-3 transition-colors active:bg-primary/5"
-          style={{ borderTop: '0.5px solid rgb(var(--color-primary-rgb) / 0.10)', background: 'rgb(var(--color-primary-rgb) / 0.03)' }}>
-          <span className="text-sm font-semibold text-primary">{hasPhotos ? 'View all photos' : 'Upload first photos'}</span>
-          <svg className="w-4 h-4 text-primary" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
-            <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
-          </svg>
-        </Link>
-      </div>
+      <Suspense fallback={<p role='status' className='rounded-2xl px-5 py-4 text-sm' style={{background:'var(--bg-card)'}}>Loading photo log…</p>}>
+        <DashboardPhotoLog supabase={supabase} userId={user.id} photos={photos} />
+      </Suspense>
 
       {/* ── Quick links row ── */}
       <div className="grid grid-cols-2 gap-3 ">
