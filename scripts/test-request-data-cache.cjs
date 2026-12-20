@@ -52,7 +52,8 @@ async function request(owner,pro=false,fail=false){
     for(let i=0;i<links.length;i++){
       const path=['/dashboard','/photos','/log','/coach','/account'][i]
       assert.equal(links[i].props.href,isPro||path==='/account'?path:'/upgrade?from='+encodeURIComponent(path))
-      assert.equal(links[i].props.prefetch,!isPro&&path!=='/account'?false:undefined,'Local locked tabs must not preload duplicate paywall renders')
+      const expectedPrefetch = path === '/photos' || (!isPro && path !== '/account') ? false : isPro ? true : undefined
+      assert.equal(links[i].props.prefetch, expectedPrefetch, 'Only inactive, accessible Pro tabs should request full preloading')
       let prevented=false
       links[i].props.onNavigate({preventDefault(){prevented=true}})
       assert.equal(prevented,!isPro&&currentPath==='/upgrade'&&path!=='/account')
