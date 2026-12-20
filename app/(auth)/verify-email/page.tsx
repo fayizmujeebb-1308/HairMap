@@ -6,7 +6,11 @@ import { createClient } from '@/lib/supabase/client'
 
 function VerifyEmailContent() {
   const searchParams = useSearchParams()
-  const email = searchParams.get('email') || ''
+  const [email, setEmail] = useState(searchParams.get('email') || '')
+  useEffect(() => {
+    if (searchParams.has('email')) return
+    try { setEmail(window.sessionStorage.getItem('hairmap-verification-email') || '') } catch { /* The address can be entered manually. */ }
+  }, [searchParams])
   const [cooldown, setCooldown] = useState(0)
   const [sent, setSent] = useState(false)
   const [error, setError] = useState('')
@@ -22,11 +26,12 @@ function VerifyEmailContent() {
 
   async function resend() {
     if (cooldown > 0 || busy.current) return
-    if (!email || email.length > 320) { setError('Return to sign up and enter your email address.'); return }
+    const address = email.trim()
+    if (!address || address.length > 320 || !/^[^\s@]+@[^\s@]+$/.test(address)) { setError('Enter the email address you used to sign up.'); return }
     busy.current = true; setSending(true); setError(''); setSent(false)
     try {
       const supabase = createClient()
-      const { error } = await supabase.auth.resend({ type: 'signup', email })
+      const { error } = await supabase.auth.resend({ type: 'signup', email: address })
       if (error) { setError('The email could not be resent. Please try again later.'); return }
       setSent(true); setCooldown(60)
     } catch { setError('Check your connection and try again.') }
@@ -43,8 +48,11 @@ function VerifyEmailContent() {
         </div>
 
         <h1 className="font-serif text-2xl text-gray-900 mb-2">Check your email</h1>
-        <p className="text-gray-500 text-sm mb-2">We sent a verification link to</p>
-        <p className="font-medium text-gray-900 text-sm mb-8">{email}</p>
+        <label className="block text-gray-500 text-sm mb-6">Email used to sign up
+          <input type="email" autoComplete="email" maxLength={320} value={email}
+            onChange={event => setEmail(event.target.value)}
+            className="block w-full mt-2 rounded-lg border bg-transparent px-3 py-2 text-gray-900" />
+        </label>
 
         <p className="text-gray-500 text-sm mb-6">
           Click the link in the email to verify your account and continue to HairMap.

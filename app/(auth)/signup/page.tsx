@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
@@ -34,6 +34,7 @@ const inputFocus: React.CSSProperties = {
 
 export default function SignupPage() {
   const router = useRouter()
+  const busy = useRef(false)
   const [firstName, setFirstName] = useState('')
   const [lastName, setLastName] = useState('')
   const [email, setEmail] = useState('')
@@ -49,44 +50,64 @@ export default function SignupPage() {
 
   async function handleSignup(e: React.FormEvent) {
     e.preventDefault()
+    if (busy.current) return
     if (password.length < MIN_PASSWORD_LENGTH) { setError('Password must be at least 8 characters'); return }
     if (!firstName.trim() || !lastName.trim() || firstName.trim().length > 80 || lastName.trim().length > 80) { setError('Enter your first and last name, up to 80 characters each.'); return }
     if (password !== confirm) { setError('Passwords do not match'); return }
     if (!terms) { setError('Please agree to the Terms of Service'); return }
     if (strength.score < 2) { setError('Please choose a stronger password'); return }
 
+    busy.current = true
     setLoading(true)
     setError('')
 
-    const supabase = createClient()
-    const { data, error } = await supabase.auth.signUp({
-      email: email.trim(),
-      password,
-      options: {
-        data: { first_name: firstName.trim(), last_name: lastName.trim() },
-        emailRedirectTo: `${window.location.origin}/auth/callback`,
-      },
-    })
+    try {
+      const supabase = createClient()
+      const { data, error } = await supabase.auth.signUp({
+        email: email.trim(),
+        password,
+        options: {
+          data: { first_name: firstName.trim(), last_name: lastName.trim() },
+          emailRedirectTo: `${window.location.origin}/auth/callback`,
+        },
+      })
 
-    if (error) {
-      setError(error.message)
+      if (error) {
+        setError('Sign-up could not finish. If you already have a HairMap account, sign in or reset your password.')
+        return
+      }
+
+      if (data.session) {
+        try {
+          await fetch('/api/set-session', {
+            method: 'POST',
+            signal: AbortSignal.timeout(5000),
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ access_token: data.session.access_token, refresh_token: data.session.refresh_token }),
+          })
+        } catch { /* The browser client also writes the session cookies. */ }
+        router.push('/onboarding?intro=2')
+        router.refresh()
+      } else {
+        try { window.sessionStorage.setItem('hairmap-verification-email', email.trim()) } catch { /* The verification page can ask for the address. */ }
+        router.push('/verify-email?intro=2')
+      }
+    } catch {
+      setError('Sign-up could not finish. Check your connection and try again.')
+    } finally {
+      busy.current = false
       setLoading(false)
-      return
     }
-
-    if(data.session){
-      try{await fetch('/api/set-session',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({access_token:data.session.access_token,refresh_token:data.session.refresh_token})})}catch{/* The browser client also writes the session cookies. */}
-      router.push('/onboarding?intro=2');router.refresh()
-    }
-    else router.push(`/verify-email?email=${encodeURIComponent(email)}&intro=2`)
   }
 
   async function handleGoogle() {
+    if (busy.current) return
+    busy.current = true
     setLoading(true)
     setError('')
     try { await beginGoogleSignIn(createClient()) }
     catch (failure) { setError(failure instanceof Error ? failure.message : 'Google sign-in is unavailable. Please try again.') }
-    finally { setLoading(false) }
+    finally { busy.current = false; setLoading(false) }
   }
 
   return (

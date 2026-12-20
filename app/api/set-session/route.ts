@@ -29,7 +29,7 @@ export async function POST(request: NextRequest) {
                 httpOnly: false,
                 secure: true,
                 sameSite: 'lax',
-                maxAge: options?.maxAge === 0 || value === '' ? 0 : 60 * 60 * 24 * 365,
+                maxAge: options?.maxAge === 0 || value === '' ? 0 : 60 * 60 * 24 * 30,
                 path: '/',
               })
             )
@@ -39,7 +39,7 @@ export async function POST(request: NextRequest) {
     )
     const { error } = await supabase.auth.setSession({ access_token, refresh_token })
     if (error) return NextResponse.json({ error: 'Could not establish your session. Please sign in again.' }, { status: 401 })
-    return NextResponse.json({ ok: true })
+    return NextResponse.json({ ok: true }, { headers: { 'Cache-Control': 'private, no-store' } })
   } catch {
     return NextResponse.json({ error: 'Invalid request' }, { status: 400 })
   }

@@ -7,12 +7,13 @@ export async function GET(request: Request) {
   const requestedNext = searchParams.get('next') ?? '/dashboard'
   // Only allow an ordinary path on this app. Concatenating an untrusted
   // value such as @example.com to the origin can redirect to another host.
-  let next = '/dashboard'
+  let destination = new URL('/dashboard', origin)
   if (requestedNext.startsWith('/') && !requestedNext.startsWith('//') && !requestedNext.includes('\\')) {
-    const destination = new URL(requestedNext, origin)
+    const candidate = new URL(requestedNext, origin)
     // URL parsing removes tabs/newlines, so check the parsed origin too.
-    if (destination.origin === origin) next = `${destination.pathname}${destination.search}${destination.hash}`
+    if (candidate.origin === origin && !candidate.pathname.startsWith('//')) destination = candidate
   }
+  const next = `${destination.pathname}${destination.search}${destination.hash}`
 
   if (code) {
     const supabase = await createClient()
@@ -35,7 +36,6 @@ export async function GET(request: Request) {
         }
       }
       if (user) {
-        const destination = new URL(next, origin)
         destination.searchParams.set('intro','1')
         return NextResponse.redirect(destination)
       }

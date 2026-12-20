@@ -1,13 +1,13 @@
 # HairMap launch checklist
 
-Updated 16 December 2026. This is the current seven-step reference. Older observations are preserved in RELEASE-HISTORY.md; detailed evidence and remaining technical work are in PENDING.md.
+Updated 20 December 2026. See `HAIRMAP-LAUNCH-PROMPT.md` for the handoff and `PENDING.md` for historical work and evidence. Launch Console counts below are from the last verified snapshot.
 
 ## 1. Reconcile code and releases — deployed, acceptance still open
 
-- Web production: https://hair-map.vercel.app. Latest verified application: commit ec1ade4906063612424c3cc656f7b26a5ff348ca, production deployment dpl_9Dsa7DvyAqiYFAgdfHu2bF5Yvk4i, READY. Documentation/test-only commits may follow without a production rebuild.
+- Web production: https://hair-map.vercel.app. The live site includes the alopecia and hair-loss positioning, background loading of Pro tabs, and a static public entry page. Check the active Vercel deployment before running acceptance.
 - Android: com.hairmap.app2, version code 11 / 1.0.9, active and available to existing internal testers on 16 December. Code 10 was a superseded draft, not rolled out. Future uploads need an unused code above 11. Source version alone does not validate an existing bundle.
 - Compact photo/activity summaries and the activity index are applied in production. Large routine histories are tested with isolated synthetic data, not private production records.
-- Startup has improved in sampled phone checks, but these are not controlled speed benchmarks. The OnePlus is connected and was confirmed unlocked, but Android Studio mirroring is blocked; final paid-feature/device acceptance is still open.
+- The user reports slow tab switching. The 500 ms target for usable content on warm tabs remains unverified. Record cold and warm startup, each Pro tab, and large photo history separately on the OnePlus.
 
 ## 2. Finish provider and account setup — blocked on owner/provider actions
 
@@ -52,4 +52,4 @@ The Console requires 12 real testers continuously opted in for 14 days before ap
 - Comparison context: implemented for photo notes, up to 50 personal notes and up to 12 currently active routines. A complete historical routine-change audit is not reconstructed.
 - Appointment PDF export: implemented; two selected photos and bounded context/excerpts, explicit omission labels. Valid PDF generation/rendering tested with synthetic data. Native save requires version 11; real phone PDF/Gallery/share acceptance is pending.
 
-The connected phone was confirmed unlocked but still reports installed version 9 / 1.0.7. Android Studio is awaiting approval at its Confirm Exit prompt for a mirror-host restart. No new device UI, purchase or real screenshot acceptance has been claimed.
+The OnePlus last reported version 11 / 1.0.9 after a USB install. The Google Play install remains necessary for final billing acceptance. Phone access and screen mirroring must be rechecked before physical testing.
