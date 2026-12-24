@@ -1,3 +1,10 @@
+## Tab and authentication follow-up — 24 December 2026
+
+Protected routes now overlap the RLS-scoped profile query with fresh identity verification. A candidate profile is returned only after the verified account matches the session and returned row. Request-scoped deduplication remains in place. Synthetic tests cover parallel execution, rejected identities, account changes, fresh entitlements and owner isolation.
+
+Photos streams the signed-preview grid while the other controls render. You streams the count summary separately from profile controls, theme settings and sign-out. Login and signup skip the additional session bridge when the browser SDK has already changed the shared session cookie. Missing sessions and failed required bridges show a retry message before private navigation. Login trims the email address. Signup errors announce themselves as alerts. Automated auth, recovery, cookie, tracking-gate and photo regressions pass; production dependency audit reports zero known advisories.
+
+No Android device was detected during this pass. Fresh phone timing, live signup/Google sign-in and actual recovery email delivery remain open. The changes do not establish the under-500 ms phone target. Source code is being prepared and verified for release in this continuation.
 
 Phone follow-up: Android Studio was exited and reopened after the user's continuation approval. It detects OnePlus AC2001/API31, but selecting the device still does not open a mirror. Enabled its automatic mirroring-on-connect setting; audio redirection remains off. The IDE error dialog contains four internal Gradle-plugin exceptions (EDT/background-thread and missing ProgressIndicator/Job); their causal relationship to mirroring is unconfirmed. No error report was sent. Installed HairMap was last verified as version 9; update through Play internal testing to 11 remains required. No new phone purchases, Gallery writes or screenshots were completed. Public release checks rerun at 16:21 UTC on 16 December: all nine route/access/header checks pass. The first sandboxed attempt lacked network access; the network-enabled rerun passed. C: last measured about 50.23 GiB free.
 

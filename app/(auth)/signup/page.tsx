@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { beginGoogleSignIn } from '@/lib/google-sign-in'
+import { sessionCookieSnapshot } from '@/lib/session-cookie'
 
 import { getPasswordStrength, MIN_PASSWORD_LENGTH } from '@/lib/password-strength'
 
@@ -63,6 +64,7 @@ export default function SignupPage() {
 
     try {
       const supabase = createClient()
+      const previousCookie = sessionCookieSnapshot()
       const { data, error } = await supabase.auth.signUp({
         email: email.trim(),
         password,
@@ -78,14 +80,19 @@ export default function SignupPage() {
       }
 
       if (data.session) {
-        try {
-          await fetch('/api/set-session', {
+        const currentCookie = sessionCookieSnapshot()
+        if (!currentCookie || currentCookie === previousCookie) try {
+          const response = await fetch('/api/set-session', {
             method: 'POST',
             signal: AbortSignal.timeout(5000),
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ access_token: data.session.access_token, refresh_token: data.session.refresh_token }),
           })
-        } catch { /* The browser client also writes the session cookies. */ }
+          if (!response.ok) throw new Error('Session handoff failed')
+        } catch {
+          setError('Your account was created, but the session could not be saved. Please sign in to continue.')
+          return
+        }
         router.push('/onboarding?intro=2')
         router.refresh()
       } else {
@@ -138,7 +145,7 @@ export default function SignupPage() {
         <p className="text-gray-500 text-sm mb-8">Start tracking your hair health today</p>
 
         {error && (
-          <div className="bg-red-50 border border-red-200 text-red-700 text-sm px-4 py-3 rounded-xl mb-6" style={{ borderWidth: '0.5px' }}>
+          <div role="alert" className="bg-red-50 border border-red-200 text-red-700 text-sm px-4 py-3 rounded-xl mb-6" style={{ borderWidth: '0.5px' }}>
             {error}
           </div>
         )}

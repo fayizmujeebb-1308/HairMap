@@ -12,13 +12,13 @@ const mocks={
   '@/lib/supabase/config':{AUTH_STORAGE_KEY:'fixture'},
   '@supabase/ssr':{createServerClient:(_url,_key,options)=>{
     clients++;const owner=options.cookies.getAll()[0].value
-    return {auth:{getUser:async()=>{authCalls++;return {data:{user:owner==='guest'?null:{id:owner}},error:null}}},from:table=>{
+    return {auth:{getSession:async()=>({data:{session:owner==='guest'?null:{user:{id:owner}}},error:null}),getUser:async()=>{authCalls++;if(current.overlap)await new Promise(resolve=>{current.finishVerification=resolve});return {data:{user:owner==='guest'?null:{id:current.mismatch?'other-owner':owner}},error:current.authFail?new Error('Synthetic rejected identity'):null}}},from:table=>{
       assert.equal(table,'profiles');return {select:columns=>{
         assert.ok(!columns.includes('purchase_token'));assert.ok(!columns.includes('customer_id'));assert.ok(!columns.includes('*'))
         return {eq:(column,id)=>{
           assert.equal(column,'user_id');assert.equal(id,owner)
           return {single:async()=>{
-            profileCalls++
+            profileCalls++;if(current.overlap){assert.equal(typeof current.finishVerification,'function');current.finishVerification()}
             return {data:current.fail?null:{user_id:owner,subscription_status:current.pro?'pro':'free'},error:current.fail?new Error('fixture error'):null}
           }}
         }}
@@ -27,8 +27,8 @@ const mocks={
   }},
 }
 vm.runInNewContext(ts.transpileModule(fs.readFileSync('lib/supabase/server.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS}}).outputText,{module:moduleObject,exports:moduleObject.exports,process:{env:{}},require:name=>mocks[name]||require(name)})
-async function request(owner,pro=false,fail=false){
-  current={owner,pro,fail};const roots=new Map();internals.A={getCacheForType:type=>{if(!roots.has(type))roots.set(type,type());return roots.get(type)}}
+async function request(owner,pro=false,fail=false,identity={}){
+  current={owner,pro,fail,...identity};const roots=new Map();internals.A={getCacheForType:type=>{if(!roots.has(type))roots.set(type,type());return roots.get(type)}}
   try{return await Promise.all([moduleObject.exports.getRequestUser(),moduleObject.exports.getRequestUser(),moduleObject.exports.getRequestProfile(),moduleObject.exports.getRequestProfile(),moduleObject.exports.createClient()])}finally{internals.A=null}
 }
 ;(async()=>{
@@ -37,6 +37,12 @@ async function request(owner,pro=false,fail=false){
   const revoked=await request('owner-A');assert.equal(revoked[2].data.subscription_status,'free','New request must see changed entitlement')
   const guest=await request('guest');assert.equal(guest[0].data.user,null);assert.equal(guest[2].data,null);assert.equal(profileCalls,3)
   const failed=await request('owner-A',false,true);assert.ok(failed[2].error);assert.equal(failed[2].data,null)
+  const overlapped = await request('owner-C', true, false, { overlap: true })
+  assert.equal(overlapped[2].data.user_id, 'owner-C', 'Profile read must start before identity verification finishes')
+  const rejected = await request('owner-C', true, false, { authFail: true })
+  assert.equal(rejected[2].data, null, 'An unverified identity must never receive the candidate profile')
+  const changed = await request('owner-C', true, false, { mismatch: true })
+  assert.equal(changed[2].data, null, 'Account changes must fail closed')
   for(const pathname of ['/','/login','/signup','/dashboard','/log/setup','/progress','/streak']){
     let refreshes=0;const timezoneModule={exports:{}}
     vm.runInNewContext(ts.transpileModule(fs.readFileSync('app/components/TrackingTimezone.tsx','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS}}).outputText,{module:timezoneModule,exports:timezoneModule.exports,Intl,document:{cookie:''},location:{protocol:'https:',pathname},require:name=>name==='react'?{useEffect:fn=>fn()}:name==='next/navigation'?{useRouter:()=>({refresh:()=>refreshes++})}:require(name)})

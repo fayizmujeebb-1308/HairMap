@@ -3,15 +3,24 @@ const vm = require('node:vm')
 const assert = require('node:assert/strict')
 const ts = require('typescript')
 const {createBrowserClient,createServerClient} = require('@supabase/ssr')
-function load(file, imports={}) {
+function load(file, imports={}, globals={}) {
   const module={exports:{}}
   vm.runInNewContext(ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS}}).outputText,{
-    module,exports:module.exports,URL,require:name=>imports[name]||require(name),
+    module,exports:module.exports,URL,...globals,require:name=>imports[name]||require(name),
   })
   return module.exports
 }
 const {AUTH_STORAGE_KEY}=load('lib/supabase/config.ts')
 async function main() {
+  const document = { cookie: 'hairmap-session-code-verifier=synthetic; unrelated=example' }
+  const snapshot = load('lib/session-cookie.ts', {
+    '@/lib/supabase/config': { AUTH_STORAGE_KEY },
+  }, { document }).sessionCookieSnapshot
+  assert.equal(snapshot(), '', 'A PKCE verifier must not count as a persisted session')
+  document.cookie += '; hairmap-session.1=chunk-b; hairmap-session.0=chunk-a'
+  assert.equal(snapshot(), 'hairmap-session.0=chunk-a;hairmap-session.1=chunk-b')
+  document.cookie = 'hairmap-session=session'
+  assert.equal(snapshot(), 'hairmap-session=session')
   const jar=new Map()
   const cookieOptions=[]
   const cookies={getAll:()=>[...jar].map(([name,value])=>({name,value})),setAll:changes=>changes.forEach(({name,value,options})=>{cookieOptions.push(options);if(options?.maxAge===0)jar.delete(name);else jar.set(name,value)})}

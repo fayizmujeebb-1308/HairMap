@@ -22,6 +22,37 @@ const ANGLES = [
   { key: 'right',    label: 'Right',    desc: 'Turn head right 90°' },
 ]
 
+async function PhotoAngleGrid({ photos, userId }: {
+  photos: Array<{ id: string; angle: string; storage_path: string }>
+  userId: string
+}) {
+  const supabase = await createClient()
+  const photoUrls = await signedPhotoUrls(supabase, userId, photos.map(photo => photo.storage_path))
+  const latestByAngle: Record<string, { id: string; url: string }> = {}
+  for (const photo of photos) {
+    latestByAngle[photo.angle] = { id: photo.id, url: photoUrls.get(photo.storage_path) ?? '' }
+  }
+  return (
+      <div id="photo-grid" className="grid grid-cols-2 gap-3 ">
+        {ANGLES.map((angle, i) => {
+          const existing = latestByAngle[angle.key] ?? null
+          return (
+            <div key={angle.key} className={`delay-${i * 75}`}>
+              <PhotoSlot
+                key={existing?.id ?? angle.key}
+                angle={angle.key}
+                label={angle.label}
+                desc={angle.desc}
+                photoUrl={existing?.url ?? null}
+                photoId={existing?.id ?? null}
+              />
+            </div>
+          )
+        })}
+      </div>
+  )
+}
+
 async function PhotosPage() {
   const supabase = await createClient()
   const { data: { user } } = await getRequestUser()
@@ -35,16 +66,7 @@ async function PhotosPage() {
 
   const latestPhotos = photos.filter(photo => ANGLES.some(angle => angle.key === photo.angle))
     .map(photo => ({ ...photo.latest, angle: photo.angle }))
-  const photoUrls = await signedPhotoUrls(supabase, user.id, latestPhotos.map(p => p.storage_path))
-  const latestByAngle: Record<string, { id: string; url: string }> = {}
-  for (const p of latestPhotos) {
-    if (!latestByAngle[p.angle]) {
-      const url = photoUrls.get(p.storage_path) ?? ''
-      latestByAngle[p.angle] = { id: p.id, url }
-    }
-  }
-
-  const doneCount = Object.keys(latestByAngle).length
+  const doneCount = latestPhotos.length
   const isPro = profile?.subscription_status === 'pro' || profile?.subscription_status === 'trialing'
   const progress = (doneCount / 6) * 100
   const preferences=trackingPreferences(profile.onboarding_answers)
@@ -113,24 +135,11 @@ async function PhotosPage() {
 
       <PhotoCheckinGuide photos={photos} cadence={preferences.cadence} today={calendarDay(new Date(), timezone)} timezone={timezone} />
       {/* ── Angle grid ── */}
-      <div id="photo-grid" className="grid grid-cols-2 gap-3 ">
-        {ANGLES.map((angle, i) => {
-          const existing = latestByAngle[angle.key] ?? null
-          return (
-            <div key={angle.key} className={`delay-${i * 75}`}>
-              <PhotoSlot
-                key={existing?.id ?? angle.key}
-                angle={angle.key}
-                label={angle.label}
-                desc={angle.desc}
-                photoUrl={existing?.url ?? null}
-                photoId={existing?.id ?? null}
-              />
-            </div>
-          )
-        })}
-      </div>
-
+      <Suspense fallback={<div className="grid grid-cols-2 gap-3" aria-label="Loading photo previews" role="status">
+        {ANGLES.map(angle => <div key={angle.key} className="rounded-xl h-40" style={{background:'var(--bg-card)'}}><p className="p-3 text-sm">{angle.label}</p></div>)}
+      </div>}>
+        <PhotoAngleGrid photos={latestPhotos} userId={user.id} />
+      </Suspense>
       {/* ── Photo tips ── */}
       <div className="rounded-2xl px-5 py-4 space-y-3 "
         style={{

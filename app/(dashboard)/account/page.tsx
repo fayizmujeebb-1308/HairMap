@@ -1,3 +1,4 @@
+import { Suspense } from 'react'
 import VisitorJournal from '@/app/components/VisitorJournal'
 import { createClient, getRequestUser, getRequestProfile } from '@/lib/supabase/server'
 import { redirect } from 'next/navigation'
@@ -13,23 +14,74 @@ const glassCard = {
   borderRadius: 12,
 } as const
 
+async function AccountTrackingDetails({ supabase, userId, stage, daysTracked }: {
+  supabase: Awaited<ReturnType<typeof createClient>>
+  userId: string
+  stage: string | number | null
+  daysTracked: number
+}) {
+  const results = await Promise.all([
+    supabase.from('treatment_stack').select('id', {count:'exact',head:true}).eq('user_id',userId).eq('is_active',true),
+    supabase.from('treatment_logs').select('id', {count:'exact',head:true}).eq('user_id',userId).eq('skipped',false).eq('entry_kind','completed'),
+    supabase.from('progress_photos').select('id', {count:'exact',head:true}).eq('user_id',userId)
+  ])
+  if (results.some(result => result.error || result.count == null)) {
+    return <p role="status" className="text-sm py-4">Your tracking summary is temporarily unavailable.</p>
+  }
+  const [routineCount, logCount, photoCount] = results.map(result => result.count!)
+  return <>
+      <div className="grid grid-cols-3 gap-3 ">
+        {[
+          { href: '/account/plan', label: 'My Plan', icon: 'profile' as const, iconBg: 'var(--bg-surface)' },
+          { label: 'Treatments', value: routineCount, sub: 'active',   icon: 'treatment' as const },
+          { label: 'Doses',      value: logCount,  sub: 'logged',   icon: 'chart' as const },
+          { label: 'Photos',     value: photoCount, sub: 'uploaded', icon: 'photo' as const },
+        ].map(s => {
+          const content = <>
+            <div className="flex justify-center mb-2 text-primary"><HealthIcon name={s.icon} /></div>
+            <p className="font-serif text-xl text-gray-900 leading-none">{s.value}</p>
+            <p className="text-[9px] text-primary font-semibold mt-0.5 uppercase tracking-wider">{s.sub}</p>
+            <p className="text-[9px] text-gray-400 mt-0.5">{s.label}</p>
+          </>
+          return s.href
+            ? <Link key={s.label} href={s.href} className="rounded-2xl px-3 py-3.5 text-center" style={glassCard}>{content}</Link>
+            : <div key={s.label} className="rounded-2xl px-3 py-3.5 text-center" style={glassCard}>{content}</div>
+        })}
+      </div>
+
+      {/* ── Hair profile ── */}
+      <div className="overflow-hidden " style={{ ...glassCard, padding: 0 }}>
+        <div className="px-5 py-3.5" style={{ borderBottom: '1px solid var(--bg-card-border)' }}>
+          <p className="text-xs font-bold text-gray-500 uppercase tracking-widest">Hair Profile</p>
+        </div>
+        {[
+          { label: 'Norwood Stage',     value: stage ? `NW${stage}` : null },
+          { label: 'Member for', value: `${daysTracked} days` },
+          { label: 'Active treatments', value: routineCount ? `${routineCount} treatment${routineCount !== 1 ? 's' : ''}` : null },
+        ].map((row, i, arr) => (
+          <div key={row.label}
+            className="flex items-center justify-between px-5 py-3.5"
+            style={{
+              borderBottom: i < arr.length - 1 ? '1px solid var(--bg-card-border)' : undefined,
+              background: 'var(--bg-card)',
+            }}>
+            <p className="text-sm text-gray-400">{row.label}</p>
+            <p className="text-sm font-semibold text-gray-900">
+              {row.value ?? <span className="text-gray-200 font-normal">—</span>}
+            </p>
+          </div>
+        ))}
+      </div>
+  </>
+}
+
 export default async function AccountPage() {
   const supabase = await createClient()
   const { data: { user } } = await getRequestUser()
   if (!user) redirect('/login')
 
-  const [profileResult, routineResult, logResult, photoResult] = await Promise.all([
-    getRequestProfile(),
-    supabase.from('treatment_stack').select('id', {count:'exact',head:true}).eq('user_id',user.id).eq('is_active',true),
-    supabase.from('treatment_logs').select('id', {count:'exact',head:true}).eq('user_id',user.id).eq('skipped',false).eq('entry_kind','completed'),
-    supabase.from('progress_photos').select('id', {count:'exact',head:true}).eq('user_id',user.id),
-  ])
-  if ([profileResult,routineResult,logResult,photoResult].some(result=>result.error) || !profileResult.data || routineResult.count == null || logResult.count == null || photoResult.count == null) throw new Error('Your account summary could not be loaded.')
-  const p = profileResult.data
-  const routineCount = routineResult.count
-  const logCount = logResult.count
-  const photoCount = photoResult.count
-
+  const { data: p, error } = await getRequestProfile()
+  if (error || !p) throw new Error('Your profile could not be loaded.')
   const memberSince = p?.created_at
     ? new Date(p.created_at).toLocaleDateString('en-US', { month: 'long', year: 'numeric' })
     : '—'
@@ -88,49 +140,9 @@ export default async function AccountPage() {
       </div>
 
       {/* ── Stats strip ── */}
-      <div className="grid grid-cols-3 gap-3 ">
-        {[
-          { href: '/account/plan', label: 'My Plan', icon: 'profile' as const, iconBg: 'var(--bg-surface)' },
-          { label: 'Treatments', value: routineCount, sub: 'active',   icon: 'treatment' as const },
-          { label: 'Doses',      value: logCount,  sub: 'logged',   icon: 'chart' as const },
-          { label: 'Photos',     value: photoCount, sub: 'uploaded', icon: 'photo' as const },
-        ].map(s => {
-          const content = <>
-            <div className="flex justify-center mb-2 text-primary"><HealthIcon name={s.icon} /></div>
-            <p className="font-serif text-xl text-gray-900 leading-none">{s.value}</p>
-            <p className="text-[9px] text-primary font-semibold mt-0.5 uppercase tracking-wider">{s.sub}</p>
-            <p className="text-[9px] text-gray-400 mt-0.5">{s.label}</p>
-          </>
-          return s.href
-            ? <Link key={s.label} href={s.href} className="rounded-2xl px-3 py-3.5 text-center" style={glassCard}>{content}</Link>
-            : <div key={s.label} className="rounded-2xl px-3 py-3.5 text-center" style={glassCard}>{content}</div>
-        })}
-      </div>
-
-      {/* ── Hair profile ── */}
-      <div className="overflow-hidden " style={{ ...glassCard, padding: 0 }}>
-        <div className="px-5 py-3.5" style={{ borderBottom: '1px solid var(--bg-card-border)' }}>
-          <p className="text-xs font-bold text-gray-500 uppercase tracking-widest">Hair Profile</p>
-        </div>
-        {[
-          { label: 'Norwood Stage',     value: p?.norwood_stage ? `NW${p.norwood_stage}` : null },
-          { label: 'Member for', value: `${daysTracked} days` },
-          { label: 'Active treatments', value: routineCount ? `${routineCount} treatment${routineCount !== 1 ? 's' : ''}` : null },
-        ].map((row, i, arr) => (
-          <div key={row.label}
-            className="flex items-center justify-between px-5 py-3.5"
-            style={{
-              borderBottom: i < arr.length - 1 ? '1px solid var(--bg-card-border)' : undefined,
-              background: 'var(--bg-card)',
-            }}>
-            <p className="text-sm text-gray-400">{row.label}</p>
-            <p className="text-sm font-semibold text-gray-900">
-              {row.value ?? <span className="text-gray-200 font-normal">—</span>}
-            </p>
-          </div>
-        ))}
-      </div>
-
+      <Suspense fallback={<p role="status" className="text-sm py-4">Loading your tracking summary…</p>}>
+        <AccountTrackingDetails supabase={supabase} userId={user.id} stage={p.norwood_stage} daysTracked={daysTracked} />
+      </Suspense>
       {/* ── Quick links ── */}
       <div className="overflow-hidden " style={{ ...glassCard, padding: 0 }}>
         {[

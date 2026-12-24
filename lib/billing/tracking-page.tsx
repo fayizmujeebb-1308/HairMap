@@ -8,9 +8,10 @@ export function withTrackingAccess<Props extends object>(
   Page: (props: Props) => React.ReactElement | null | Promise<React.ReactElement | null>,
 ) {
   return async function TrackingPage(props: Props & { searchParams?: Promise<{ intro?: string }> }) {
+    const profileResult = await getRequestProfile()
     const { data: { user }, error: authError } = await getRequestUser()
     if (authError || !user) redirect('/login')
-    const { data: profile, error } = await getRequestProfile()
+    const { data: profile, error } = profileResult
     if (error || !profile) redirect('/plan-unavailable')
     const target = !profile.onboarding_completed ? '/onboarding'
       : !['pro', 'trialing'].includes(profile.subscription_status) ? '/upgrade' : null

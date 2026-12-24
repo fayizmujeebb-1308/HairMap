@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { beginGoogleSignIn } from '@/lib/google-sign-in'
+import { sessionCookieSnapshot } from '@/lib/session-cookie'
 
 const glassCard = {
   background: 'var(--bg-card)',
@@ -55,37 +56,44 @@ export default function LoginPage() {
     setError('')
 
     try {
-    const supabase = createClient()
-    const { data, error } = await supabase.auth.signInWithPassword({ email, password })
+      const supabase = createClient()
+      const previousCookie = sessionCookieSnapshot()
+      const { data, error } = await supabase.auth.signInWithPassword({ email: email.trim(), password })
 
-    if (error) {
-      setError(error.code === 'invalid_credentials'
-        ? 'Email or password is incorrect. Use your HairMap password, or choose Continue with Google for Google sign-in.'
-        : 'Sign-in could not finish. Please check your connection and try again.')
-      setLoading(false)
-      return
-    }
-
-    // Bridge: write session into cookies so server-side middleware can read it
-    // This fixes the Android/Capacitor WebView sign-in loop
-    if (data.session) {
-      try {
-        await fetch('/api/set-session', {
-          method: 'POST',
-          signal: AbortSignal.timeout(5000),
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            access_token: data.session.access_token,
-            refresh_token: data.session.refresh_token,
-          }),
-        })
-      } catch {
-        // The browser SDK already writes the shared SSR cookie. This bridge is best-effort.
+      if (error) {
+        setError(error.code === 'invalid_credentials'
+          ? 'Email or password is incorrect. Use your HairMap password, or choose Continue with Google for Google sign-in.'
+          : 'Sign-in could not finish. Please check your connection and try again.')
+        setLoading(false)
+        return
       }
-    }
+      if (!data.session) {
+        setError('Sign-in did not create a session. Please try again.')
+        return
+      }
 
-    router.push('/dashboard?intro=1')
-    router.refresh()
+      // Repair the native cookie handoff only when the SDK did not update it.
+      const currentCookie = sessionCookieSnapshot()
+      if (data.session && (!currentCookie || currentCookie === previousCookie)) {
+        try {
+          const response = await fetch('/api/set-session', {
+            method: 'POST',
+            signal: AbortSignal.timeout(5000),
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              access_token: data.session.access_token,
+              refresh_token: data.session.refresh_token,
+            }),
+          })
+          if (!response.ok) throw new Error('Session handoff failed')
+        } catch {
+          setError('Your session could not be saved. Please try signing in again.')
+          return
+        }
+      }
+
+      router.push('/dashboard?intro=1')
+      router.refresh()
     } catch { setError('Sign-in could not finish. Please check your connection and try again.') }
     finally { busy.current = false; setLoading(false) }
   }

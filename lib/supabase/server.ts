@@ -39,9 +39,18 @@ export const getRequestUser = cache(async () => {
 // Purchase tokens and provider/customer identifiers are deliberately excluded.
 export const getRequestProfile = cache(async () => {
   const client = await createClient()
-  const { data: { user }, error } = await getRequestUser()
-  if (error || !user) return { data: null, error }
-  return client.from('profiles')
+  const { data: { session }, error: sessionError } = await client.auth.getSession()
+  if (sessionError || !session?.user) return { data: null, error: sessionError }
+
+  // The session ID selects the RLS-protected row while identity verification
+  // runs in parallel. Only return the row after getUser verifies that ID.
+  const profileQuery = client.from('profiles')
     .select('user_id, subscription_status, onboarding_completed, onboarding_answers, first_name, last_name, created_at, norwood_stage')
-    .eq('user_id', user.id).single()
+    .eq('user_id', session.user.id).single()
+  const [identity, profile] = await Promise.all([getRequestUser(), profileQuery])
+  if (identity.error || !identity.data.user) return { data: null, error: identity.error }
+  if (identity.data.user.id !== session.user.id || (profile.data && profile.data.user_id !== identity.data.user.id)) {
+    return { data: null, error: new Error('Your account changed. Please sign in again.') }
+  }
+  return profile
 })
